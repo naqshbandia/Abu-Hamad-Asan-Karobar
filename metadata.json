@@ -1,0 +1,6 @@
+{
+  "name": "ابوحماد آسان کاروبار - AbuHamad Asaan Karobar",
+  "description": "مکمل آف لائن کاروباری کھاتہ، چک کیلکولیٹر، 5 اور 10 روپے والا حساب، دیہاڑی دار مزدوری، وصولی، بقایا، PDF رسیدیں اور بیک اپ نظام۔",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-deep: #092D26;
+  --color-brand-primary: #155C47;
+  --color-brand-gold: #D4AF37;
+  --color-brand-gold-light: #E4C56E;
+  --color-brand-cream: #F8F0DF;
+  --color-brand-surface: #FFFFFF;
+  --font-nastaliq: "Noto Nastaliq Urdu", "IBM Plex Sans Arabic", serif;
+  --font-urdu: "IBM Plex Sans Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif;
+  --font-num: "JetBrains Mono", "IBM Plex Sans Arabic", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    direction: rtl;
+    font-family: var(--font-urdu);
+    background-color: #F8F0DF;
+    color: #092D26;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overflow-x: clip;
+    overscroll-behavior-y: contain;
+    min-height: 100dvh;
+    background-color: #F8F0DF;
+    color: #092D26;
+  }
+
+  button, a, input, select, textarea {
+    font-family: inherit;
+  }
+
+  input[type="number"],
+  input[type="tel"],
+  input[type="time"],
+  input[type="date"],
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid #D4AF37;
+    outline-offset: 2px;
+  }
+}
+
+.font-nastaliq {
+  font-family: var(--font-nastaliq);
+  line-height: 1.95;
+}
+
+.font-num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Smooth page enter & modal transitions (compositor-only) */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes splashScale {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-enter {
+  animation: fadeSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.animate-fade-in {
+  animation: fadeIn 180ms ease-out both;
+}
+
+.animate-splash {
+  animation: splashScale 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Safe area padding helpers for mobile bottom navigation */
+.pb-safe {
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+}
+
+/* Hide scrollbars cleanly where appropriate */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Clean print rules for A4 receipts and reports */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+
+  html, body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-sheet {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #FFFFFF !important;
+    overflow: visible !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-enter,
+  .animate-fade-in,
+  .animate-splash {
+    animation: none !important;
+  }
+}

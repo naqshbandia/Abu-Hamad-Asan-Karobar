@@ -1,0 +1,474 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Security Primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonEmptyStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isNum(val) {
+      return (val is int || val is float) && val >= -1000000000 && val <= 1000000000;
+    }
+
+    function isNonNegNum(val) {
+      return (val is int || val is float) && val >= 0 && val <= 1000000000;
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidMetaSummary(data, userId) {
+      return data.keys().hasAll(['ownerId', 'totalCustomers', 'totalRecords', 'appVersion', 'lastBackupAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'totalCustomers', 'totalRecords', 'appVersion', 'lastBackupAt', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isNonNegNum(data.totalCustomers)
+        && isNonNegNum(data.totalRecords)
+        && isNonNegNum(data.appVersion)
+        && data.lastBackupAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'shopName', 'ownerName', 'phone', 'address', 'tagline',
+          'chakRatePerHundred', 'fiveRate', 'tenRate', 'defaultDailyWage',
+          'defaultWorkHours', 'defaultStartTime', 'defaultEndTime',
+          'defaultOvertimeRate', 'currency', 'dateFormat', 'billPrefix',
+          'nextBillSeq', 'nextCustomerSeq', 'receiptFooterNote', 'paperSize',
+          'printerNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'shopName', 'ownerName', 'phone', 'address', 'tagline',
+          'chakRatePerHundred', 'fiveRate', 'tenRate', 'defaultDailyWage',
+          'defaultWorkHours', 'defaultStartTime', 'defaultEndTime',
+          'defaultOvertimeRate', 'currency', 'dateFormat', 'billPrefix',
+          'nextBillSeq', 'nextCustomerSeq', 'receiptFooterNote', 'paperSize',
+          'printerNote', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.id, 32)
+        && isStr(data.shopName, 160)
+        && isStr(data.ownerName, 160)
+        && isStr(data.phone, 40)
+        && isStr(data.address, 300)
+        && isStr(data.tagline, 200)
+        && isNonNegNum(data.chakRatePerHundred)
+        && isNonNegNum(data.fiveRate)
+        && isNonNegNum(data.tenRate)
+        && isNonNegNum(data.defaultDailyWage)
+        && isNonNegNum(data.defaultWorkHours)
+        && isStr(data.defaultStartTime, 10)
+        && isStr(data.defaultEndTime, 10)
+        && isNonNegNum(data.defaultOvertimeRate)
+        && data.currency == 'PKR'
+        && data.dateFormat in ['dd-mm-yyyy', 'yyyy-mm-dd']
+        && isStr(data.billPrefix, 16)
+        && isNonNegNum(data.nextBillSeq)
+        && isNonNegNum(data.nextCustomerSeq)
+        && isStr(data.receiptFooterNote, 300)
+        && data.paperSize == 'A4'
+        && isStr(data.printerNote, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data, userId) {
+      return data.keys().hasAll(['ownerId', 'id', 'code', 'name', 'phone', 'address', 'notes', 'folders', 'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'code', 'name', 'phone', 'address', 'notes', 'folders', 'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.id)
+        && isStr(data.code, 40)
+        && isNonEmptyStr(data.name, 160)
+        && isStr(data.phone, 40)
+        && isStr(data.address, 300)
+        && isStr(data.notes, 500)
+        && data.folders is list
+        && data.folders.size() <= 10
+        && (data.folders.size() == 0 || data.folders[0] is string)
+        && isStr(data.clientCreatedAt, 64)
+        && isStr(data.clientUpdatedAt, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLedgerEntry(data, userId) {
+      return data.keys().hasAll(['ownerId', 'id', 'customerId', 'date', 'timestamp', 'type', 'amount', 'description', 'referenceNo', 'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'customerId', 'date', 'timestamp', 'type', 'amount', 'description', 'referenceNo', 'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.id)
+        && isValidId(data.customerId)
+        && isStr(data.date, 20)
+        && isStr(data.timestamp, 64)
+        && data.type in ['opening', 'credit', 'paid', 'received']
+        && isNonNegNum(data.amount)
+        && isStr(data.description, 500)
+        && isStr(data.referenceNo, 80)
+        && isStr(data.clientCreatedAt, 64)
+        && isStr(data.clientUpdatedAt, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChakBill(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'billNumber', 'customerId', 'date', 'timestamp',
+          'chakType', 'title', 'ratePerHundred', 'items', 'totalQty',
+          'totalFeet', 'totalHundreds', 'totalAmount', 'notes',
+          'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'billNumber', 'customerId', 'date', 'timestamp',
+          'chakType', 'title', 'ratePerHundred', 'items', 'totalQty',
+          'totalFeet', 'totalHundreds', 'totalAmount', 'notes',
+          'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.id)
+        && isStr(data.billNumber, 64)
+        && isValidId(data.customerId)
+        && isStr(data.date, 20)
+        && isStr(data.timestamp, 64)
+        && isStr(data.chakType, 40)
+        && isStr(data.title, 160)
+        && isNonNegNum(data.ratePerHundred)
+        && data.items is list
+        && data.items.size() <= 100
+        && (data.items.size() == 0 || data.items[0] is map)
+        && isNonNegNum(data.totalQty)
+        && isNonNegNum(data.totalFeet)
+        && isNonNegNum(data.totalHundreds)
+        && isNonNegNum(data.totalAmount)
+        && isStr(data.notes, 500)
+        && isStr(data.clientCreatedAt, 64)
+        && isStr(data.clientUpdatedAt, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChakPayment(data, userId) {
+      return data.keys().hasAll(['ownerId', 'id', 'customerId', 'chakBillId', 'date', 'timestamp', 'amount', 'description', 'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'customerId', 'chakBillId', 'date', 'timestamp', 'amount', 'description', 'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.id)
+        && isValidId(data.customerId)
+        && isStr(data.chakBillId, 128)
+        && isStr(data.date, 20)
+        && isStr(data.timestamp, 64)
+        && isNonNegNum(data.amount)
+        && isStr(data.description, 500)
+        && isStr(data.clientCreatedAt, 64)
+        && isStr(data.clientUpdatedAt, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPieceEntry(data, userId) {
+      return data.keys().hasAll(['ownerId', 'id', 'bucket', 'customerId', 'date', 'timestamp', 'kind', 'qty', 'unitRate', 'amount', 'description', 'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'bucket', 'customerId', 'date', 'timestamp', 'kind', 'qty', 'unitRate', 'amount', 'description', 'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.id)
+        && data.bucket in ['five', 'ten']
+        && isValidId(data.customerId)
+        && isStr(data.date, 20)
+        && isStr(data.timestamp, 64)
+        && data.kind in ['work', 'payment']
+        && isNonNegNum(data.qty)
+        && isNonNegNum(data.unitRate)
+        && isNonNegNum(data.amount)
+        && isStr(data.description, 500)
+        && isStr(data.clientCreatedAt, 64)
+        && isStr(data.clientUpdatedAt, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLabourWorker(data, userId) {
+      return data.keys().hasAll(['ownerId', 'id', 'customerId', 'workType', 'dailyWage', 'scheduledHours', 'scheduledStart', 'scheduledEnd', 'overtimeRatePerHour', 'active', 'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'id', 'customerId', 'workType', 'dailyWage', 'scheduledHours', 'scheduledStart', 'scheduledEnd', 'overtimeRatePerHour', 'active', 'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.id)
+        && isValidId(data.customerId)
+        && isStr(data.workType, 120)
+        && isNonNegNum(data.dailyWage)
+        && isNonNegNum(data.scheduledHours)
+        && isStr(data.scheduledStart, 16)
+        && isStr(data.scheduledEnd, 16)
+        && isNonNegNum(data.overtimeRatePerHour)
+        && data.active is bool
+        && isStr(data.clientCreatedAt, 64)
+        && isStr(data.clientUpdatedAt, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLabourEntry(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'id', 'workerId', 'customerId', 'date', 'timestamp', 'kind',
+          'status', 'actualStart', 'actualEnd', 'crossesMidnight', 'totalMinutes',
+          'scheduledMinutes', 'regularMinutes', 'overtimeMinutes', 'dailyWageSnapshot',
+          'hourlyRateSnapshot', 'overtimeRateSnapshot', 'regularWage', 'overtimeWage',
+          'amount', 'description', 'contractorName', 'location', 'linkedPaymentId',
+          'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'id', 'workerId', 'customerId', 'date', 'timestamp', 'kind',
+          'status', 'actualStart', 'actualEnd', 'crossesMidnight', 'totalMinutes',
+          'scheduledMinutes', 'regularMinutes', 'overtimeMinutes', 'dailyWageSnapshot',
+          'hourlyRateSnapshot', 'overtimeRateSnapshot', 'regularWage', 'overtimeWage',
+          'amount', 'description', 'contractorName', 'location', 'linkedPaymentId',
+          'clientCreatedAt', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.id)
+        && isValidId(data.workerId)
+        && isValidId(data.customerId)
+        && isStr(data.date, 20)
+        && isStr(data.timestamp, 64)
+        && data.kind in ['attendance', 'payment']
+        && isStr(data.status, 20)
+        && isStr(data.actualStart, 16)
+        && isStr(data.actualEnd, 16)
+        && data.crossesMidnight is bool
+        && isNum(data.totalMinutes)
+        && isNum(data.scheduledMinutes)
+        && isNum(data.regularMinutes)
+        && isNum(data.overtimeMinutes)
+        && isNonNegNum(data.dailyWageSnapshot)
+        && isNonNegNum(data.hourlyRateSnapshot)
+        && isNonNegNum(data.overtimeRateSnapshot)
+        && isNonNegNum(data.regularWage)
+        && isNonNegNum(data.overtimeWage)
+        && isNonNegNum(data.amount)
+        && isStr(data.description, 500)
+        && isStr(data.contractorName, 160)
+        && isStr(data.location, 240)
+        && isStr(data.linkedPaymentId, 128)
+        && isStr(data.clientCreatedAt, 64)
+        && isStr(data.clientUpdatedAt, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Strictly Owner-Isolated Backup Collections ----
+    match /users/{userId} {
+      match /metaSummary/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(docId)
+          && isValidMetaSummary(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().lastBackupAt == request.time;
+        allow update: if isOwner(userId) && isValidId(docId)
+          && isValidMetaSummary(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().lastBackupAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['totalCustomers', 'totalRecords', 'appVersion', 'lastBackupAt', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
+      match /businessSettings/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(docId)
+          && isValidBusinessSettings(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(docId)
+          && isValidBusinessSettings(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'shopName', 'ownerName', 'phone', 'address', 'tagline',
+            'chakRatePerHundred', 'fiveRate', 'tenRate', 'defaultDailyWage',
+            'defaultWorkHours', 'defaultStartTime', 'defaultEndTime',
+            'defaultOvertimeRate', 'currency', 'dateFormat', 'billPrefix',
+            'nextBillSeq', 'nextCustomerSeq', 'receiptFooterNote', 'paperSize',
+            'printerNote', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
+      match /customers/{customerId} {
+        allow get: if isOwner(userId) && isValidId(customerId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(customerId)
+          && isValidCustomer(incoming(), userId)
+          && incoming().id == customerId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(customerId)
+          && isValidCustomer(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['code', 'name', 'phone', 'address', 'notes', 'folders', 'clientUpdatedAt', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(customerId);
+      }
+
+      match /ledgerEntries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(entryId)
+          && isValidLedgerEntry(incoming(), userId)
+          && incoming().id == entryId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(entryId)
+          && isValidLedgerEntry(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['customerId', 'date', 'timestamp', 'type', 'amount', 'description', 'referenceNo', 'clientUpdatedAt', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /chakBills/{billId} {
+        allow get: if isOwner(userId) && isValidId(billId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(billId)
+          && isValidChakBill(incoming(), userId)
+          && incoming().id == billId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(billId)
+          && isValidChakBill(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'billNumber', 'customerId', 'date', 'timestamp', 'chakType',
+            'title', 'ratePerHundred', 'items', 'totalQty', 'totalFeet',
+            'totalHundreds', 'totalAmount', 'notes', 'clientUpdatedAt', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(billId);
+      }
+
+      match /chakPayments/{paymentId} {
+        allow get: if isOwner(userId) && isValidId(paymentId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(paymentId)
+          && isValidChakPayment(incoming(), userId)
+          && incoming().id == paymentId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(paymentId)
+          && isValidChakPayment(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['customerId', 'chakBillId', 'date', 'timestamp', 'amount', 'description', 'clientUpdatedAt', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(paymentId);
+      }
+
+      match /pieceEntries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(entryId)
+          && isValidPieceEntry(incoming(), userId)
+          && incoming().id == entryId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(entryId)
+          && isValidPieceEntry(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['bucket', 'customerId', 'date', 'timestamp', 'kind', 'qty', 'unitRate', 'amount', 'description', 'clientUpdatedAt', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /labourWorkers/{workerId} {
+        allow get: if isOwner(userId) && isValidId(workerId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(workerId)
+          && isValidLabourWorker(incoming(), userId)
+          && incoming().id == workerId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(workerId)
+          && isValidLabourWorker(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['customerId', 'workType', 'dailyWage', 'scheduledHours', 'scheduledStart', 'scheduledEnd', 'overtimeRatePerHour', 'active', 'clientUpdatedAt', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(workerId);
+      }
+
+      match /labourEntries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) && isValidId(entryId)
+          && isValidLabourEntry(incoming(), userId)
+          && incoming().id == entryId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(entryId)
+          && isValidLabourEntry(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'workerId', 'customerId', 'date', 'timestamp', 'kind', 'status',
+            'actualStart', 'actualEnd', 'crossesMidnight', 'totalMinutes',
+            'scheduledMinutes', 'regularMinutes', 'overtimeMinutes',
+            'dailyWageSnapshot', 'hourlyRateSnapshot', 'overtimeRateSnapshot',
+            'regularWage', 'overtimeWage', 'amount', 'description',
+            'contractorName', 'location', 'linkedPaymentId', 'clientUpdatedAt', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+    }
+  }
+}

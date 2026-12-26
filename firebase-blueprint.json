@@ -1,0 +1,260 @@
+{
+  "entities": {
+    "CloudBackupSummary": {
+      "title": "CloudBackupSummary",
+      "description": "Metadata tracking a user's last cloud backup and record counts.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "totalCustomers": { "type": "number" },
+        "totalRecords": { "type": "number" },
+        "appVersion": { "type": "number" },
+        "lastBackupAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "totalCustomers", "totalRecords", "appVersion", "lastBackupAt", "createdAt", "updatedAt"]
+    },
+    "BusinessSettings": {
+      "title": "BusinessSettings",
+      "description": "Shop profile, default rates, and invoice sequence settings (excludes large logo blob).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "shopName": { "type": "string", "maxLength": 160 },
+        "ownerName": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 300 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "chakRatePerHundred": { "type": "number" },
+        "fiveRate": { "type": "number" },
+        "tenRate": { "type": "number" },
+        "defaultDailyWage": { "type": "number" },
+        "defaultWorkHours": { "type": "number" },
+        "defaultStartTime": { "type": "string", "maxLength": 10 },
+        "defaultEndTime": { "type": "string", "maxLength": 10 },
+        "defaultOvertimeRate": { "type": "number" },
+        "currency": { "type": "string", "enum": ["PKR"] },
+        "dateFormat": { "type": "string", "enum": ["dd-mm-yyyy", "yyyy-mm-dd"] },
+        "billPrefix": { "type": "string", "maxLength": 16 },
+        "nextBillSeq": { "type": "number" },
+        "nextCustomerSeq": { "type": "number" },
+        "receiptFooterNote": { "type": "string", "maxLength": 300 },
+        "paperSize": { "type": "string", "enum": ["A4"] },
+        "printerNote": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "shopName", "ownerName", "phone", "address", "tagline", "chakRatePerHundred", "fiveRate", "tenRate", "defaultDailyWage", "defaultWorkHours", "defaultStartTime", "defaultEndTime", "defaultOvertimeRate", "currency", "dateFormat", "billPrefix", "nextBillSeq", "nextCustomerSeq", "receiptFooterNote", "paperSize", "printerNote", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Private customer or worker profile belonging to a business owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 300 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "folders": { "type": "array", "description": "Folder keys up to 10 items" },
+        "clientCreatedAt": { "type": "string", "maxLength": 64 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "code", "name", "phone", "address", "notes", "folders", "clientCreatedAt", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "LedgerEntry": {
+      "title": "LedgerEntry",
+      "description": "Private general ledger transaction (excludes large base64 bill photo).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 20 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "type": { "type": "string", "enum": ["opening", "credit", "paid", "received"] },
+        "amount": { "type": "number" },
+        "description": { "type": "string", "maxLength": 500 },
+        "referenceNo": { "type": "string", "maxLength": 80 },
+        "clientCreatedAt": { "type": "string", "maxLength": 64 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "customerId", "date", "timestamp", "type", "amount", "description", "referenceNo", "clientCreatedAt", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "ChakBill": {
+      "title": "ChakBill",
+      "description": "Chak measurement bill with bounded items list.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "billNumber": { "type": "string", "maxLength": 64 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 20 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "chakType": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 160 },
+        "ratePerHundred": { "type": "number" },
+        "items": { "type": "array" },
+        "totalQty": { "type": "number" },
+        "totalFeet": { "type": "number" },
+        "totalHundreds": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "clientCreatedAt": { "type": "string", "maxLength": 64 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "billNumber", "customerId", "date", "timestamp", "chakType", "title", "ratePerHundred", "items", "totalQty", "totalFeet", "totalHundreds", "totalAmount", "notes", "clientCreatedAt", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "ChakPayment": {
+      "title": "ChakPayment",
+      "description": "Chak bill payment record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chakBillId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 20 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "amount": { "type": "number" },
+        "description": { "type": "string", "maxLength": 500 },
+        "clientCreatedAt": { "type": "string", "maxLength": 64 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "customerId", "chakBillId", "date", "timestamp", "amount", "description", "clientCreatedAt", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "PieceEntry": {
+      "title": "PieceEntry",
+      "description": "5-rupee or 10-rupee piecework / payment entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bucket": { "type": "string", "enum": ["five", "ten"] },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 20 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "kind": { "type": "string", "enum": ["work", "payment"] },
+        "qty": { "type": "number" },
+        "unitRate": { "type": "number" },
+        "amount": { "type": "number" },
+        "description": { "type": "string", "maxLength": 500 },
+        "clientCreatedAt": { "type": "string", "maxLength": 64 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "bucket", "customerId", "date", "timestamp", "kind", "qty", "unitRate", "amount", "description", "clientCreatedAt", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "LabourWorker": {
+      "title": "LabourWorker",
+      "description": "Worker profile linked to a customer ID for daily labour accounting.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workType": { "type": "string", "maxLength": 120 },
+        "dailyWage": { "type": "number" },
+        "scheduledHours": { "type": "number" },
+        "scheduledStart": { "type": "string", "maxLength": 16 },
+        "scheduledEnd": { "type": "string", "maxLength": 16 },
+        "overtimeRatePerHour": { "type": "number" },
+        "active": { "type": "boolean" },
+        "clientCreatedAt": { "type": "string", "maxLength": 64 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "customerId", "workType", "dailyWage", "scheduledHours", "scheduledStart", "scheduledEnd", "overtimeRatePerHour", "active", "clientCreatedAt", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "LabourEntry": {
+      "title": "LabourEntry",
+      "description": "Daily labour attendance or payment record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "maxLength": 20 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "kind": { "type": "string", "enum": ["attendance", "payment"] },
+        "status": { "type": "string", "maxLength": 20 },
+        "actualStart": { "type": "string", "maxLength": 16 },
+        "actualEnd": { "type": "string", "maxLength": 16 },
+        "crossesMidnight": { "type": "boolean" },
+        "totalMinutes": { "type": "number" },
+        "scheduledMinutes": { "type": "number" },
+        "regularMinutes": { "type": "number" },
+        "overtimeMinutes": { "type": "number" },
+        "dailyWageSnapshot": { "type": "number" },
+        "hourlyRateSnapshot": { "type": "number" },
+        "overtimeRateSnapshot": { "type": "number" },
+        "regularWage": { "type": "number" },
+        "overtimeWage": { "type": "number" },
+        "amount": { "type": "number" },
+        "description": { "type": "string", "maxLength": 500 },
+        "contractorName": { "type": "string", "maxLength": 160 },
+        "location": { "type": "string", "maxLength": 240 },
+        "linkedPaymentId": { "type": "string", "maxLength": 128 },
+        "clientCreatedAt": { "type": "string", "maxLength": 64 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "id", "workerId", "customerId", "date", "timestamp", "kind", "status", "actualStart", "actualEnd", "crossesMidnight", "totalMinutes", "scheduledMinutes", "regularMinutes", "overtimeMinutes", "dailyWageSnapshot", "hourlyRateSnapshot", "overtimeRateSnapshot", "regularWage", "overtimeWage", "amount", "description", "contractorName", "location", "linkedPaymentId", "clientCreatedAt", "clientUpdatedAt", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/metaSummary/{docId}": {
+      "schema": { "$ref": "#/entities/CloudBackupSummary" },
+      "description": "Private summary of the owner's last cloud backup."
+    },
+    "/users/{userId}/businessSettings/{docId}": {
+      "schema": { "$ref": "#/entities/BusinessSettings" },
+      "description": "Private business settings synced to the cloud."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Private customer records owned by userId."
+    },
+    "/users/{userId}/ledgerEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerEntry" },
+      "description": "Private general ledger entries owned by userId."
+    },
+    "/users/{userId}/chakBills/{billId}": {
+      "schema": { "$ref": "#/entities/ChakBill" },
+      "description": "Private chak bills owned by userId."
+    },
+    "/users/{userId}/chakPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/ChakPayment" },
+      "description": "Private chak payments owned by userId."
+    },
+    "/users/{userId}/pieceEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/PieceEntry" },
+      "description": "Private 5/10 rupee piece entries owned by userId."
+    },
+    "/users/{userId}/labourWorkers/{workerId}": {
+      "schema": { "$ref": "#/entities/LabourWorker" },
+      "description": "Private daily labour workers owned by userId."
+    },
+    "/users/{userId}/labourEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/LabourEntry" },
+      "description": "Private daily labour attendance and payment entries owned by userId."
+    }
+  }
+}
