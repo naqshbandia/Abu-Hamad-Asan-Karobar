@@ -9,7 +9,7 @@ export const BRAND_COLORS = {
   white: '#FFFFFF',
 } as const;
 
-export const DEFAULT_LOGO_PATH = '/app-icon.png';
+export const DEFAULT_LOGO_PATH = `${import.meta.env.BASE_URL}app-icon.png`;
 
 export const CHAK_TYPES: ChakType[] = ['ناڑی چک', 'کانا چک', 'پشاوری چک'];
 
