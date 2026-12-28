@@ -314,16 +314,14 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
     }
 
     const q = detailQuery.trim().toLowerCase();
-    return chronological
-      .filter((r) => {
-        if (filterDate && r.date !== filterDate) return false;
-        if (q) {
-          const hay = `${r.location} ${r.notes} ${r.earned} ${r.received}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      })
-      .reverse();
+    return chronological.filter((r) => {
+      if (filterDate && r.date !== filterDate) return false;
+      if (q) {
+        const hay = `${r.location} ${r.notes} ${r.earned} ${r.received}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
   }, [activeWorker, labourEntries, detailQuery, filterDate]);
 
   // Live wage preview inside sheet

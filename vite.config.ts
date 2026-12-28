@@ -10,6 +10,9 @@ export default defineConfig(() => {
   const basePath = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
   return {
     base: basePath,
+    define: {
+      'import.meta.env.VITE_APP_VERSION': JSON.stringify(process.env.VITE_APP_VERSION || '0'),
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -60,13 +63,17 @@ export default defineConfig(() => {
         },
         workbox: {
           navigateFallback: `${basePath}index.html`,
-          navigateFallbackDenylist: [/^\/__\/auth\//, /^\/api\//],
+          navigateFallbackDenylist: [/^\/__\/auth\//, /^\/api\//, /\/ota\//],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2}'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
+            {
+              urlPattern: /\/ota\/version\.json/i,
+              handler: 'NetworkOnly',
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',

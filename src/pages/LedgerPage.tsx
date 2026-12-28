@@ -204,7 +204,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
   const [detailQuery, setDetailQuery] = useState('');
   const [showDateFilter, setShowDateFilter] = useState(false);
   const [filterDate, setFilterDate] = useState('');
-  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('asc');
 
   // Screen 3: Entry detail ("حساب کا پرچہ") viewer
   const [viewingEntryId, setViewingEntryId] = useState<string | null>(null);
@@ -529,7 +529,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
         },
       ],
       tableHeaders: ['تاریخ و وقت', 'تفصیل', 'میں نے دیے', 'میں نے لیے', 'بقایا'],
-      tableRows: entriesWithBalance.map((e) => {
+      tableRows: (sortOrder === 'desc' ? entriesWithBalance.slice().reverse() : entriesWithBalance).map((e) => {
         const wk = getUrduWeekday(e.date);
         const rLabel =
           e.runningBalance > 0 ? 'لینے ہیں' : e.runningBalance < 0 ? 'دینے ہیں' : 'برابر';

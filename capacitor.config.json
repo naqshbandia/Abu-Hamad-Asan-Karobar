@@ -1,0 +1,15 @@
+{
+  "appId": "com.abuhamad.asaankarobar",
+  "appName": "ابوحماد آسان کاروبار",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#092D26",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

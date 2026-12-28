@@ -88,7 +88,7 @@ export const PieceAccountPage: React.FC<PieceAccountPageProps> = ({bucket, initi
       else running -= p.amount;
       return {...p, runningBalance: round2(running)};
     });
-    return mapped.reverse();
+    return mapped;
   }, [pieceEntries, bucket, customerId]);
 
   const pendingQty = Math.max(0, Number(qty) || 0);

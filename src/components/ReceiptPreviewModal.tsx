@@ -341,10 +341,12 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                               <td
                                 key={cIdx}
                                 style={{
-                                  padding: '9px 6px',
+                                  padding: '8px 5px',
                                   textAlign: cIdx === 0 || cIdx === 1 ? 'right' : 'center',
                                   verticalAlign: 'top',
-                                  whiteSpace: isLastCol ? 'nowrap' : 'normal',
+                                  whiteSpace: 'normal',
+                                  lineHeight: 1.45,
+                                  wordBreak: 'break-word',
                                   backgroundColor: isLastCol ? '#F3F4F6' : 'transparent',
                                   color: isLastCol
                                     ? isRed

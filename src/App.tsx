@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import {BrandLogo} from './components/BrandLogo';
 import {CustomerFormModal} from './components/CustomerFormModal';
+import {OtaUpdateBanner} from './components/OtaUpdateBanner';
 import {OfflineNotice, PWAInstallButton} from './components/PWAInstallButton';
 import {PullToRefresh} from './components/PullToRefresh';
 import {AppDataProvider, useAppData} from './context/AppDataContext';
@@ -551,6 +552,7 @@ const AppShell: React.FC = () => {
         ))}
       </div>
 
+      <OtaUpdateBanner />
       <OfflineNotice />
     </div>
   );

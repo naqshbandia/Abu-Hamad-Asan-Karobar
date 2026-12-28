@@ -1,0 +1,177 @@
+name: Build Android APK & Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install web dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --legacy-peer-deps --no-audit --no-fund
+          else
+            npm install --legacy-peer-deps --no-audit --no-fund
+          fi
+
+      - name: Build Vite web app for Capacitor
+        env:
+          VITE_BASE_PATH: /
+          VITE_APP_VERSION: ${{ github.run_number }}
+        run: |
+          npm run build
+          mkdir -p dist/ota
+          cat <<EOF > dist/ota/version.json
+          {
+            "version": ${{ github.run_number }},
+            "versionName": "1.0.${{ github.run_number }}",
+            "buildId": "${GITHUB_SHA::7}",
+            "updatedAt": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
+            "apkReleaseUrl": "https://github.com/${{ github.repository }}/releases/tag/latest-apk",
+            "pwaUrl": "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          }
+          EOF
+
+      - name: Install Capacitor 6 CLI & Android platform
+        run: npm install --no-save --legacy-peer-deps --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+      - name: Add and sync Android project
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Copy app icon into all Android mipmap folders
+        run: |
+          RES_DIR="android/app/src/main/res"
+          ICON_SRC="public/pwa-512x512.png"
+          if [ ! -f "$ICON_SRC" ]; then
+            echo "Missing $ICON_SRC"
+            exit 1
+          fi
+          for dir in "$RES_DIR"/mipmap-mdpi "$RES_DIR"/mipmap-hdpi "$RES_DIR"/mipmap-xhdpi "$RES_DIR"/mipmap-xxhdpi "$RES_DIR"/mipmap-xxxhdpi; do
+            mkdir -p "$dir"
+            cp "$ICON_SRC" "$dir/ic_launcher.png"
+            cp "$ICON_SRC" "$dir/ic_launcher_round.png"
+            cp "$ICON_SRC" "$dir/ic_launcher_foreground.png"
+          done
+          # Remove adaptive XML overrides so all Android versions render our crisp white-background icon directly
+          rm -f "$RES_DIR/mipmap-anydpi-v26/ic_launcher.xml" "$RES_DIR/mipmap-anydpi-v26/ic_launcher_round.xml"
+          mkdir -p "$RES_DIR/values"
+          cat <<EOF > "$RES_DIR/values/ic_launcher_background.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#FFFFFF</color>
+          </resources>
+          EOF
+
+      - name: Configure Android SDK path and versionCode
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+          GRADLE_FILE="android/app/build.gradle"
+          sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode ${{ github.run_number }}/" "$GRADLE_FILE"
+          sed -i -E "s/versionName[[:space:]]+\"[^\"]+\"/versionName \"1.0.${{ github.run_number }}\"/" "$GRADLE_FILE"
+          grep -E "versionCode|versionName" "$GRADLE_FILE" || true
+
+      - name: Build signed Release APK (or Debug APK if keystore secrets missing)
+        id: build_apk
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x android/gradlew
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "Keystore secrets found — configuring permanent Release signing..."
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+            python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          gradle_path = Path("android/app/build.gradle")
+          content = gradle_path.read_text(encoding="utf-8")
+
+          signing_block = """
+              signingConfigs {
+                  release {
+                      storeFile file("release.keystore")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          """
+
+          if "signingConfig signingConfigs.release" not in content:
+              content = re.sub(
+                  r"(buildTypes\s*\{\s*release\s*\{)",
+                  r"\1\n            signingConfig signingConfigs.release",
+                  content,
+                  count=1,
+              )
+
+          if "signingConfigs {" not in content:
+              content = re.sub(
+                  r"(buildTypes\s*\{)",
+                  signing_block + r"\n    \1",
+                  content,
+                  count=1,
+              )
+
+          gradle_path.write_text(content, encoding="utf-8")
+          PY
+            cd android && ./gradlew assembleRelease --no-daemon && cd ..
+            cp android/app/build/outputs/apk/release/app-release.apk abuhamad-asaan-karobar.apk
+            echo "build_type=Signed Release APK" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Keystore secrets not configured yet — building installable Debug APK. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD in GitHub Repo Secrets for permanent in-place Release updates."
+            cd android && ./gradlew assembleDebug --no-daemon && cd ..
+            cp android/app/build/outputs/apk/debug/app-debug.apk abuhamad-asaan-karobar.apk
+            echo "build_type=Debug APK (Add keystore secrets for signed Release)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Clean up decoded keystore
+        if: always()
+        run: rm -f android/app/release.keystore
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: abuhamad-asaan-karobar-apk-v${{ github.run_number }}
+          path: abuhamad-asaan-karobar.apk
+          retention-days: 90
+
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: ابوحماد آسان کاروبار — v1.0.${{ github.run_number }} (${{ steps.build_apk.outputs.build_type }})
+          body: |
+            **ابوحماد آسان کاروبار** کا نیا اینڈرائیڈ APK تیار ہے (`v1.0.${{ github.run_number }}`)۔
+            - بلڈ کی قسم: ${{ steps.build_apk.outputs.build_type }}
+            - نیچے **Assets** میں سے **`abuhamad-asaan-karobar.apk`** ڈاؤن لوڈ کر کے انسٹال کریں۔
+            - مستقل Release Keystore شامل ہونے پر نیا APK پرانے ایپ کے اوپر سیدھا اپڈیٹ ہو جاتا ہے اور تمام ڈیٹا محفوظ رہتا ہے۔
+          make_latest: "true"
+          files: abuhamad-asaan-karobar.apk

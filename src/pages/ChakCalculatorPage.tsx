@@ -100,12 +100,24 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
   );
 
   const customerBills = useMemo(
-    () => (customerId ? chakBills.filter((b) => b.customerId === customerId) : []),
+    () =>
+      customerId
+        ? chakBills
+            .filter((b) => b.customerId === customerId)
+            .slice()
+            .sort((a, b) => a.date.localeCompare(b.date) || a.billNumber.localeCompare(b.billNumber))
+        : [],
     [chakBills, customerId]
   );
 
   const customerPayments = useMemo(
-    () => (customerId ? chakPayments.filter((p) => p.customerId === customerId) : []),
+    () =>
+      customerId
+        ? chakPayments
+            .filter((p) => p.customerId === customerId)
+            .slice()
+            .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+        : [],
     [chakPayments, customerId]
   );
 

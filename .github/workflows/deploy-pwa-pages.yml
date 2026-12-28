@@ -1,4 +1,4 @@
-name: Deploy Free Live PWA (GitHub Pages)
+name: Deploy PWA & Live OTA (GitHub Pages)
 
 on:
   push:
@@ -15,6 +15,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  private-notice:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notice for private repository
+        run: echo "::notice::GitHub Pages requires a Public repository (Settings -> Change visibility -> Make public) and Pages Source set to GitHub Actions. Once public, this workflow automatically deploys the live PWA and ota/version.json."
+
   build-pages:
     if: github.event.repository.private == false
     runs-on: ubuntu-latest
@@ -22,7 +29,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -35,10 +42,23 @@ jobs:
             npm install --legacy-peer-deps --no-audit --no-fund
           fi
 
-      - name: Build for GitHub Pages
+      - name: Build PWA with Live OTA version metadata
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
-        run: npm run build
+          VITE_APP_VERSION: ${{ github.run_number }}
+        run: |
+          npm run build
+          mkdir -p dist/ota
+          cat <<EOF > dist/ota/version.json
+          {
+            "version": ${{ github.run_number }},
+            "versionName": "1.0.${{ github.run_number }}",
+            "buildId": "${GITHUB_SHA::7}",
+            "updatedAt": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
+            "apkReleaseUrl": "https://github.com/${{ github.repository }}/releases/tag/latest-apk",
+            "pwaUrl": "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          }
+          EOF
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
