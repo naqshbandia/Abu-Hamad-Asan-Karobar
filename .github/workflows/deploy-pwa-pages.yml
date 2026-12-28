@@ -6,9 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
@@ -20,9 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Notice for private repository
-        run: echo "::notice::GitHub Pages requires a Public repository (Settings -> Change visibility -> Make public) and Pages Source set to GitHub Actions. Once public, this workflow automatically deploys the live PWA and ota/version.json."
+        run: echo "::notice::GitHub Pages requires a Public repository (Settings -> Change visibility -> Make public). Once public, this workflow automatically publishes dist/ to the gh-pages branch."
 
-  build-pages:
+  deploy-pages:
     if: github.event.repository.private == false
     runs-on: ubuntu-latest
     steps:
@@ -48,6 +46,7 @@ jobs:
           VITE_APP_VERSION: ${{ github.run_number }}
         run: |
           npm run build
+          touch dist/.nojekyll
           mkdir -p dist/ota
           cat <<EOF > dist/ota/version.json
           {
@@ -61,24 +60,20 @@ jobs:
           }
           EOF
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./dist
-
-  deploy-pages:
-    if: github.event.repository.private == false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build-pages
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Publish dist/ to gh-pages branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TMP_DIR=$(mktemp -d)
+          cp -r dist/. "$TMP_DIR/"
+          cd "$TMP_DIR"
+          git init -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Deploy PWA & Admin Panel v1.0.${{ github.run_number }} (${GITHUB_SHA::7})"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" gh-pages
+          echo "Published successfully!"
+          echo "Customer PWA: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          echo "Admin Panel PWA: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/admin.html"
