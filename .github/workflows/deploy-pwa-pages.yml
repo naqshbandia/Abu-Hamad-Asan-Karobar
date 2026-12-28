@@ -56,7 +56,8 @@ jobs:
             "buildId": "${GITHUB_SHA::7}",
             "updatedAt": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
             "apkReleaseUrl": "https://github.com/${{ github.repository }}/releases/tag/latest-apk",
-            "pwaUrl": "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+            "pwaUrl": "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/",
+            "adminPwaUrl": "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/admin.html"
           }
           EOF
 

@@ -12,8 +12,8 @@ import {isCapacitorNative} from './otaUpdate';
 
 export const ADMIN_EMAIL = 'mirakhel2023@gmail.com';
 export const LICENSE_CONFIG = {
-  newCustomerFee: 500,
-  reunlockFee: 150,
+  newCustomerFee: 300,
+  reunlockFee: 100,
   easypaisaNumber: '03329106002',
   easypaisaAccountTitle: 'Qudrat Ullah Khan',
   adminWhatsappNumber: '03329106002',
@@ -250,6 +250,12 @@ async function upsertDeviceHeartbeat(params: {
           lastError: (params.lastError || '').slice(0, 200),
           lastSeenAt: serverTimestamp(),
           createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        await updateDoc(ref, {
+          attempts: increment(1),
+          lastError: (params.lastError || '').slice(0, 200),
+          lastSeenAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
       } catch {

@@ -4,6 +4,8 @@ import {
   CheckCircle2,
   ChevronLeft,
   Copy,
+  Eye,
+  EyeOff,
   KeyRound,
   Lock,
   Menu,
@@ -41,21 +43,27 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
   const [phone, setPhone] = useState(initialState.phone || '');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
   const [copied, setCopied] = useState(false);
   const [online, setOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [showQuickMenu, setShowQuickMenu] = useState(false);
   const [submittedState, setSubmittedState] = useState<LocalLicenseState | null>(
-    initialState.status === 'pending' ? initialState : null
+    initialState.status === 'pending' && initialState.phone ? initialState : null
   );
+
+  // Security Lock / Waiting-for-Code View state (Screenshot 1)
+  const [pendingCode, setPendingCode] = useState('');
+  const [showPendingCode, setShowPendingCode] = useState(false);
+  const [pendingUnlockBusy, setPendingUnlockBusy] = useState(false);
+  const [pendingUnlockError, setPendingUnlockError] = useState('');
 
   // Separate Unlock / Old Customer Modal
   const [showUnlockModal, setShowUnlockModal] = useState(false);
   const [unlockFeeMode, setUnlockFeeMode] = useState<'new' | 'reunlock'>('reunlock');
   const [unlockPhone, setUnlockPhone] = useState(initialState.phone || '');
   const [unlockCode, setUnlockCode] = useState('');
+  const [showModalCode, setShowModalCode] = useState(false);
   const [unlockBusy, setUnlockBusy] = useState(false);
   const [unlockError, setUnlockError] = useState('');
 
@@ -100,7 +108,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    setSuccessMsg('');
+    setPendingUnlockError('');
     setBusy(true);
     try {
       const res = await submitRegistration({name, phone, feeType: 'new'});
@@ -114,9 +122,33 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
         onStateUpdated(res.state);
       }
       setUnlockPhone(phone);
-      setSuccessMsg(res.message);
+      setPendingCode('');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handlePendingUnlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!submittedState) return;
+    setPendingUnlockError('');
+    setPendingUnlockBusy(true);
+    try {
+      const res = await verifyAndBindLicenseOnline({
+        phone: submittedState.phone,
+        code: pendingCode,
+        name: submittedState.name,
+      });
+      if (!res.ok) {
+        setPendingUnlockError(res.message);
+        if (res.state) onStateUpdated(res.state);
+        return;
+      }
+      if (res.state) {
+        onUnlocked(res.state);
+      }
+    } finally {
+      setPendingUnlockBusy(false);
     }
   };
 
@@ -168,86 +200,251 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
     `پلیٹ فارم: ${platform}`,
   ].join('\n');
 
+  const HeaderBar = (
+    <header className="relative flex items-center justify-between gap-2 rounded-[22px] bg-white px-3 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
+      {/* Right (RTL Start): AH Monogram + Brand Title */}
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="w-11 h-11 rounded-[14px] bg-[#0f1f24] text-white flex items-center justify-center font-extrabold text-base tracking-tight shrink-0 shadow-sm">
+          AH
+        </div>
+        <div className="min-w-0 leading-tight">
+          <h1 className="text-[17px] font-extrabold text-[#0b1f1c] truncate">
+            ابوحماد گرافکس
+          </h1>
+          <p className="text-[11px] font-medium text-[#526965] truncate">
+            آسان کاروبار و حساب کتاب
+          </p>
+        </div>
+      </div>
+
+      {/* Left (RTL End): Online Status + Menu Button */}
+      <div className="flex items-center gap-2 shrink-0">
+        <div
+          title={online ? 'آن لائن' : 'آف لائن'}
+          className={`w-10 h-10 rounded-[13px] border flex items-center justify-center ${
+            online
+              ? 'bg-[#f4fbf8] border-[#cde8db] text-[#0f8a5f]'
+              : 'bg-amber-50 border-amber-200 text-amber-600'
+          }`}
+        >
+          {online ? <Wifi className="w-[18px] h-[18px]" /> : <WifiOff className="w-[18px] h-[18px]" />}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowQuickMenu((prev) => !prev)}
+          aria-label="مینیو"
+          className="w-10 h-10 rounded-[13px] bg-[#0f1f24] text-white flex items-center justify-center cursor-pointer hover:bg-[#173139] active:scale-95 transition"
+        >
+          <Menu className="w-[18px] h-[18px]" />
+        </button>
+      </div>
+
+      {/* Compact Dropdown Quick Menu */}
+      {showQuickMenu && (
+        <div className="absolute left-3 top-[64px] z-30 w-56 rounded-2xl bg-white border border-[#cde8db] shadow-xl p-1.5 space-y-1 animate-fade-in">
+          {submittedState && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowQuickMenu(false);
+                setName(submittedState.name);
+                setPhone(submittedState.phone);
+                setSubmittedState(null);
+              }}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#092D26] hover:bg-[#f2fbf7] cursor-pointer text-right"
+            >
+              <RefreshCw className="w-4 h-4 text-[#047857] shrink-0" />
+              <span>نام / نمبر تبدیل کریں</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => openUnlockModal('reunlock')}
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#092D26] hover:bg-[#f2fbf7] cursor-pointer text-right"
+          >
+            <KeyRound className="w-4 h-4 text-[#b47800] shrink-0" />
+            <span>6 ہندسوں کا کوڈ لگائیں</span>
+          </button>
+          <a
+            href={buildWhatsAppHref(LICENSE_CONFIG.adminWhatsappNumber, waSupportText)}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setShowQuickMenu(false)}
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#092D26] hover:bg-[#f2fbf7]"
+          >
+            <MessageCircle className="w-4 h-4 text-[#16a34a] shrink-0" />
+            <span>واٹس ایپ سپورٹ</span>
+          </a>
+          <div className="px-3 py-2 rounded-xl bg-[#f4f7f8] text-[11px] font-semibold text-[#475569] flex items-center justify-between">
+            <span>ڈیوائس آئی ڈی</span>
+            <span className="font-num font-bold text-[#092D26]">{deviceId}</span>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+
+  // Immediately after submitting Name & Phone (matching Screenshot 1: Security Lock Waiting View)
+  if (submittedState) {
+    return (
+      <div
+        dir="rtl"
+        className="min-h-dvh bg-gradient-to-b from-[#04362f] via-[#064339] to-[#02201c] text-[#092D26] flex flex-col items-center justify-start px-3 py-3.5 sm:py-6"
+      >
+        <div className="w-full max-w-[430px] space-y-3 animate-enter">
+          {HeaderBar}
+
+          <main className="relative overflow-hidden rounded-[26px] bg-white shadow-[0_14px_38px_rgba(0,0,0,0.3)] border border-white/80">
+            <div className="h-[4px] w-full bg-gradient-to-l from-[#10b981] via-[#34d399] to-[#f59e0b]" />
+
+            <div className="px-4 py-6 sm:px-6 text-center space-y-4">
+              {/* Gold Lock Square Badge */}
+              <div className="flex justify-center">
+                <div className="w-[62px] h-[62px] rounded-[18px] bg-gradient-to-b from-[#fde047] via-[#eab308] to-[#ca8a04] shadow-[0_8px_20px_rgba(202,138,4,0.35)] flex items-center justify-center text-[#0b231f]">
+                  <Lock className="w-7 h-7 stroke-[2.2]" />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <h2 className="text-[24px] font-extrabold text-[#0b1f1c]">سیکیورٹی لاک</h2>
+                <p className="text-[13.5px] font-semibold leading-[1.75] text-[#243d38]">
+                  محترم{' '}
+                  <span className="font-extrabold text-[#047857]">{submittedState.name}</span>!
+                  فیس ادا کرنے کے بعد واٹس ایپ پر اسکرین شاٹ بھیجیں اور ایڈمن سے موصول شدہ اپنا
+                  مستقل کوڈ درج کریں۔
+                </p>
+              </div>
+
+              {/* Offline Pill */}
+              <div className="rounded-full bg-[#eefaf4] border border-[#b8e6d1] px-4 py-2 text-[12px] font-extrabold text-[#065f46] inline-flex items-center justify-center gap-2 max-w-full">
+                <Wifi className="w-3.5 h-3.5 shrink-0" />
+                <span>صرف پہلی بار تصدیق کے لیے نیٹ • بعد میں زندگی بھر آف لائن</span>
+              </div>
+
+              {/* Customer Info Box */}
+              <div className="rounded-2xl bg-[#f4f7f8] border border-[#e2e8f0] px-4 py-3.5 space-y-2.5 text-center">
+                <div className="flex items-center justify-center gap-2 text-[13.5px]">
+                  <span className="font-bold text-[#1e293b]">موبائل نمبر:</span>
+                  <span className="font-num font-extrabold text-[#c26d00]">
+                    {submittedState.phone}
+                  </span>
+                </div>
+                <div className="flex items-center justify-center gap-2 text-[13.5px]">
+                  <span className="font-bold text-[#1e293b]">آپ کی ڈیوائس آئی ڈی:</span>
+                  <span className="rounded-lg bg-[#fffbeb] border-[1.5px] border-[#eab308] px-2.5 py-0.5 font-num font-extrabold text-[#92400e] tracking-wider">
+                    {deviceId}
+                  </span>
+                </div>
+              </div>
+
+              {pendingUnlockError && (
+                <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs font-bold text-red-800">
+                  {pendingUnlockError}
+                </div>
+              )}
+
+              {/* 6-Digit Permanent Code Form */}
+              <form onSubmit={handlePendingUnlock} className="space-y-3 pt-1">
+                <label className="block text-[13px] font-extrabold text-[#112925]">
+                  مستقل لائسنس کوڈ (6 ہندسے):
+                </label>
+
+                <div className="relative">
+                  <input
+                    type={showPendingCode ? 'text' : 'password'}
+                    required
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={pendingCode}
+                    onChange={(e) =>
+                      setPendingCode(e.target.value.replace(/\D/g, '').slice(0, 6))
+                    }
+                    placeholder="••••••"
+                    className="w-full h-[58px] rounded-[18px] bg-white border-[2px] border-[#10b981] px-11 text-center text-[24px] tracking-[0.45em] font-extrabold font-num text-[#092D26] placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#10b981]/35"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPendingCode((prev) => !prev)}
+                    aria-label={showPendingCode ? 'کوڈ چھپائیں' : 'کوڈ دیکھیں'}
+                    className="w-9 h-9 rounded-lg flex items-center justify-center text-[#64748b] hover:text-[#092D26] absolute left-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                  >
+                    {showPendingCode ? (
+                      <EyeOff className="w-[18px] h-[18px]" />
+                    ) : (
+                      <Eye className="w-[18px] h-[18px]" />
+                    )}
+                  </button>
+                </div>
+
+                {/* Glossy Gold Unlock Button */}
+                <button
+                  type="submit"
+                  disabled={pendingUnlockBusy || pendingCode.length !== 6}
+                  className="w-full h-[50px] rounded-2xl bg-gradient-to-b from-[#fcd34d] via-[#eab308] to-[#ca8a04] hover:brightness-105 text-[#0b231f] font-extrabold text-[15.5px] shadow-[0_6px_16px_rgba(202,138,4,0.38)] cursor-pointer disabled:opacity-65 inline-flex items-center justify-center gap-2 active:scale-[0.99] transition"
+                >
+                  <Lock className="w-4.5 h-4.5" />
+                  <span>
+                    {pendingUnlockBusy ? 'تصدیق ہو رہی ہے...' : 'ان لاک کریں (Unlock App)'}
+                  </span>
+                </button>
+              </form>
+
+              {/* Solid Emerald WhatsApp Screenshot & Code Button */}
+              <a
+                href={buildWhatsAppHref(LICENSE_CONFIG.adminWhatsappNumber, waText)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full h-[48px] rounded-2xl bg-[#047857] hover:bg-[#065f46] text-white font-extrabold text-[14.5px] shadow-sm inline-flex items-center justify-center gap-2 transition"
+              >
+                <MessageCircle className="w-4.5 h-4.5 fill-current" />
+                <span>واٹس ایپ پر اسکرین شاٹ اور کوڈ حاصل کریں</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setName(submittedState.name);
+                  setPhone(submittedState.phone);
+                  setSubmittedState(null);
+                  setPendingUnlockError('');
+                }}
+                className="text-xs font-bold text-[#64748b] hover:text-[#047857] underline underline-offset-4 cursor-pointer"
+              >
+                نام یا موبائل نمبر تبدیل کریں
+              </button>
+            </div>
+          </main>
+
+          <footer className="pt-1 pb-2 text-center space-y-1">
+            <a
+              href={buildWhatsAppHref(LICENSE_CONFIG.adminWhatsappNumber, waSupportText)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 text-[12px] font-bold text-[#d1fae5] hover:text-[#fde047] transition"
+            >
+              <MessageCircle className="w-3.5 h-3.5 text-[#34d399]" />
+              <span>رہنمائی و واٹس ایپ رابطہ • ابوحماد گرافکس ڈیزائنر</span>
+            </a>
+            <div className="text-[11px] font-semibold text-[#99d5c4]/85">
+              سافٹ ویئر پروموٹڈ: ابوحماد گرافکس ڈیزائنر
+            </div>
+          </footer>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       dir="rtl"
       className="min-h-dvh bg-gradient-to-b from-[#04362f] via-[#064339] to-[#02201c] text-[#092D26] flex flex-col items-center justify-start px-3 py-3.5 sm:py-6"
     >
       <div className="w-full max-w-[430px] space-y-3 animate-enter">
-        {/* Top Floating Brand Pill Bar */}
-        <header className="relative flex items-center justify-between gap-2 rounded-[22px] bg-white px-3 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
-          {/* Right (RTL Start): AH Monogram + Brand Title */}
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-11 h-11 rounded-[14px] bg-[#0f1f24] text-white flex items-center justify-center font-extrabold text-base tracking-tight shrink-0 shadow-sm">
-              AH
-            </div>
-            <div className="min-w-0 leading-tight">
-              <h1 className="text-[17px] font-extrabold text-[#0b1f1c] truncate">
-                ابوحماد گرافکس
-              </h1>
-              <p className="text-[11px] font-medium text-[#526965] truncate">
-                آسان کاروبار و حساب کتاب
-              </p>
-            </div>
-          </div>
-
-          {/* Left (RTL End): Online Status + Menu Button */}
-          <div className="flex items-center gap-2 shrink-0">
-            <div
-              title={online ? 'آن لائن' : 'آف لائن'}
-              className={`w-10 h-10 rounded-[13px] border flex items-center justify-center ${
-                online
-                  ? 'bg-[#f4fbf8] border-[#cde8db] text-[#0f8a5f]'
-                  : 'bg-amber-50 border-amber-200 text-amber-600'
-              }`}
-            >
-              {online ? <Wifi className="w-[18px] h-[18px]" /> : <WifiOff className="w-[18px] h-[18px]" />}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowQuickMenu((prev) => !prev)}
-              aria-label="مینیو"
-              className="w-10 h-10 rounded-[13px] bg-[#0f1f24] text-white flex items-center justify-center cursor-pointer hover:bg-[#173139] active:scale-95 transition"
-            >
-              <Menu className="w-[18px] h-[18px]" />
-            </button>
-          </div>
-
-          {/* Compact Dropdown Quick Menu */}
-          {showQuickMenu && (
-            <div
-              className="absolute left-3 top-[64px] z-30 w-56 rounded-2xl bg-white border border-[#cde8db] shadow-xl p-1.5 space-y-1 animate-fade-in"
-            >
-              <button
-                type="button"
-                onClick={() => openUnlockModal('reunlock')}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#092D26] hover:bg-[#f2fbf7] cursor-pointer text-right"
-              >
-                <KeyRound className="w-4 h-4 text-[#b47800] shrink-0" />
-                <span>6 ہندسوں کا کوڈ لگائیں</span>
-              </button>
-              <a
-                href={buildWhatsAppHref(LICENSE_CONFIG.adminWhatsappNumber, waSupportText)}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setShowQuickMenu(false)}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#092D26] hover:bg-[#f2fbf7]"
-              >
-                <MessageCircle className="w-4 h-4 text-[#16a34a] shrink-0" />
-                <span>واٹس ایپ سپورٹ</span>
-              </a>
-              <div className="px-3 py-2 rounded-xl bg-[#f4f7f8] text-[11px] font-semibold text-[#475569] flex items-center justify-between">
-                <span>ڈیوائس آئی ڈی</span>
-                <span className="font-num font-bold text-[#092D26]">{deviceId}</span>
-              </div>
-            </div>
-          )}
-        </header>
+        {HeaderBar}
 
         {/* Main White Registration Card */}
         <main className="relative overflow-hidden rounded-[26px] bg-white shadow-[0_14px_38px_rgba(0,0,0,0.3)] border border-white/80">
-          {/* Thin Emerald-to-Gold Top Accent Ribbon */}
           <div className="h-[4px] w-full bg-gradient-to-l from-[#10b981] via-[#34d399] to-[#f59e0b]" />
 
           <div className="p-3.5 sm:p-4 space-y-3">
@@ -276,7 +473,6 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
 
             {/* Side-by-Side New vs Old Customers Cards */}
             <div className="grid grid-cols-2 gap-2.5">
-              {/* New Customers Card (Right in RTL) */}
               <div className="rounded-2xl bg-[#f4fbf8] border border-[#b8e6d1] p-2.5 flex flex-col justify-between gap-2">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-1">
@@ -296,7 +492,6 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 </div>
               </div>
 
-              {/* Old Customers / Re-Unlock Card (Left in RTL) */}
               <div className="rounded-2xl bg-[#fffdf4] border border-[#f0cf65] p-2.5 flex flex-col justify-between gap-2">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-1">
@@ -382,35 +577,9 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
               </div>
             )}
 
-            {successMsg && (
-              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2.5 text-xs font-bold text-[#065f46] space-y-2">
-                <p>{successMsg}</p>
-                <div className="grid grid-cols-1 gap-2">
-                  <a
-                    href={buildWhatsAppHref(LICENSE_CONFIG.adminWhatsappNumber, waText)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full h-[40px] rounded-xl bg-[#25D366] text-[#052e16] font-extrabold text-xs inline-flex items-center justify-center gap-1.5 hover:opacity-95"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>واٹس ایپ پر اسکرین شاٹ بھیجیں</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => openUnlockModal('new')}
-                    className="w-full h-[38px] rounded-xl bg-[#092D26] text-[#fde047] font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <KeyRound className="w-3.5 h-3.5" />
-                    <span>کوڈ مل گیا؟ ایپ ان لاک کریں</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
             {/* Registration Form */}
             <form onSubmit={handleRegister} className="space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
-                {/* Name Field (Right in RTL) */}
                 <div>
                   <label className="block text-[12px] font-extrabold text-[#112925] mb-1 pr-0.5">
                     اپنا نام:
@@ -428,7 +597,6 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                   </div>
                 </div>
 
-                {/* Mobile Field (Left in RTL) */}
                 <div>
                   <label className="block text-[12px] font-extrabold text-[#112925] mb-1 pr-0.5">
                     موبائل نمبر:
@@ -448,7 +616,6 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 </div>
               </div>
 
-              {/* Device ID Display Bar */}
               <div className="h-[40px] rounded-xl bg-[#f4f7f8] border border-[#e2e8f0] px-3 flex items-center justify-center gap-2">
                 <span className="text-[12.5px] font-bold text-[#1e293b]">
                   آپ کی ڈیوائس آئی ڈی:
@@ -458,7 +625,6 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 </span>
               </div>
 
-              {/* Primary Glossy Gold CTA Button */}
               <button
                 type="submit"
                 disabled={busy}
@@ -468,33 +634,9 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 <span>{busy ? 'رجسٹریشن محفوظ ہو رہی ہے...' : 'فارم رجسٹر کریں اور آگے بڑھیں'}</span>
               </button>
             </form>
-
-            {/* Existing pending hint when reopened without fresh successMsg */}
-            {submittedState && !successMsg && (
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <a
-                  href={buildWhatsAppHref(LICENSE_CONFIG.adminWhatsappNumber, waText)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 h-[38px] rounded-xl bg-[#25D366] text-[#052e16] font-extrabold text-xs inline-flex items-center justify-center gap-1.5"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>واٹس ایپ اسکرین شاٹ</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => openUnlockModal('new')}
-                  className="flex-1 h-[38px] rounded-xl bg-[#092D26] text-[#fde047] font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <KeyRound className="w-3.5 h-3.5" />
-                  <span>OTP کوڈ لگائیں</span>
-                </button>
-              </div>
-            )}
           </div>
         </main>
 
-        {/* Bottom Branding & WhatsApp Support Footer */}
         <footer className="pt-1 pb-2 text-center space-y-1">
           <a
             href={buildWhatsAppHref(LICENSE_CONFIG.adminWhatsappNumber, waSupportText)}
@@ -511,7 +653,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
         </footer>
       </div>
 
-      {/* Inline Unlock / Existing Customer Modal (strict Firestore verification, no bypass) */}
+      {/* Inline Unlock / Existing Customer Modal */}
       {showUnlockModal && (
         <div
           role="dialog"
@@ -575,16 +717,26 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 <label className="block text-xs font-bold text-[#092D26] mb-1">
                   6 ہندسوں کا مستقل کوڈ
                 </label>
-                <input
-                  type="text"
-                  required
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={unlockCode}
-                  onChange={(e) => setUnlockCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="••••••"
-                  className="w-full h-[48px] rounded-xl border-[1.5px] border-[#eab308] px-3.5 text-center text-xl tracking-[0.4em] font-extrabold font-num focus:outline-none focus:ring-2 focus:ring-[#eab308]/50"
-                />
+                <div className="relative">
+                  <input
+                    type={showModalCode ? 'text' : 'password'}
+                    required
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={unlockCode}
+                    onChange={(e) => setUnlockCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="••••••"
+                    className="w-full h-[48px] rounded-xl border-[1.5px] border-[#10b981] px-10 text-center text-xl tracking-[0.4em] font-extrabold font-num focus:outline-none focus:ring-2 focus:ring-[#10b981]/35"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowModalCode((prev) => !prev)}
+                    aria-label={showModalCode ? 'کوڈ چھپائیں' : 'کوڈ دیکھیں'}
+                    className="w-8 h-8 rounded-lg flex items-center justify-center text-[#64748b] absolute left-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                  >
+                    {showModalCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
 
               <button

@@ -1,10 +1,17 @@
-const CACHE_NAME = 'abuhamad-admin-v1';
+const CACHE_NAME = 'abuhamad-admin-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(['./admin.html', './admin-manifest.webmanifest', './pwa-192x192.png']))
+      .then((cache) =>
+        cache.addAll([
+          './admin.html',
+          './admin-manifest.webmanifest',
+          './admin-icon-192.png',
+          './admin-icon-512.png',
+        ])
+      )
       .catch(() => {})
   );
   self.skipWaiting();
