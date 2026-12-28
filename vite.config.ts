@@ -63,7 +63,7 @@ export default defineConfig(() => {
         },
         workbox: {
           navigateFallback: `${basePath}index.html`,
-          navigateFallbackDenylist: [/^\/__\/auth\//, /^\/api\//, /\/ota\//],
+          navigateFallbackDenylist: [/^\/__\/auth\//, /^\/api\//, /\/ota\//, /\/admin/],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
@@ -137,6 +137,14 @@ export default defineConfig(() => {
       dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, '.'),
+      },
+    },
+    build: {
+      rollupOptions: {
+        input: {
+          main: path.resolve(__dirname, 'index.html'),
+          admin: path.resolve(__dirname, 'admin.html'),
+        },
       },
     },
     server: {

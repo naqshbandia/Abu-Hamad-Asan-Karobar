@@ -19,6 +19,10 @@ service cloud.firestore {
       return isVerified() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'mirakhel2023@gmail.com';
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -469,6 +473,220 @@ service cloud.firestore {
           ]);
         allow delete: if isOwner(userId) && isValidId(entryId);
       }
+    }
+
+    // ---- Registration, Single-Device Licensing & Admin Collections ----
+    function isValidRegistration(data, regId) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'phoneLast10', 'deviceId', 'platform', 'status', 'feeType', 'attempts', 'lastError', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'phone', 'phoneLast10', 'deviceId', 'platform', 'status', 'feeType', 'attempts', 'lastError', 'createdAt', 'updatedAt'])
+        && data.id == regId
+        && isValidId(regId)
+        && isNonEmptyStr(data.name, 160)
+        && data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 24
+        && data.phoneLast10 is string && data.phoneLast10.matches('^[0-9]{10}$')
+        && data.deviceId is string && data.deviceId.matches('^[0-9]{4}$')
+        && data.platform in ['APK', 'PWA', 'WEB']
+        && data.status in ['pending', 'verified', 'blocked']
+        && data.feeType in ['new', 'reunlock']
+        && data.attempts is int && data.attempts >= 0 && data.attempts <= 1000
+        && isStr(data.lastError, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLicense(data, licenseId) {
+      return data.keys().hasAll(['id', 'phone', 'phoneLast10', 'code', 'customerName', 'active', 'boundDeviceId', 'regId', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'phone', 'phoneLast10', 'code', 'customerName', 'active', 'boundDeviceId', 'regId', 'notes', 'boundAt', 'createdAt', 'updatedAt'])
+        && data.id == licenseId
+        && licenseId.matches('^lic_[0-9]{10}_[0-9]{6}$')
+        && data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 24
+        && data.phoneLast10 is string && data.phoneLast10.matches('^[0-9]{10}$')
+        && data.code is string && data.code.matches('^[0-9]{6}$')
+        && isStr(data.customerName, 160)
+        && data.active is bool
+        && data.boundDeviceId is string && (data.boundDeviceId == '' || data.boundDeviceId.matches('^[0-9]{4}$'))
+        && isStr(data.regId, 128)
+        && isStr(data.notes, 300)
+        && (!('boundAt' in data) || data.boundAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBlacklist(data, key) {
+      return data.keys().hasAll(['key', 'kind', 'blocked', 'reason', 'updatedAt'])
+        && data.keys().hasOnly(['key', 'kind', 'blocked', 'reason', 'updatedAt'])
+        && data.key == key
+        && key.matches('^[0-9]{4,15}$')
+        && data.kind in ['phone', 'device']
+        && data.blocked is bool
+        && isStr(data.reason, 240)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeviceRecord(data, deviceId) {
+      return data.keys().hasAll(['deviceId', 'name', 'phone', 'phoneLast10', 'platform', 'appVersion', 'blocked', 'attempts', 'lastError', 'lastSeenAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['deviceId', 'name', 'phone', 'phoneLast10', 'platform', 'appVersion', 'blocked', 'attempts', 'lastError', 'lastSeenAt', 'createdAt', 'updatedAt'])
+        && data.deviceId == deviceId
+        && deviceId.matches('^[0-9]{4}$')
+        && isStr(data.name, 160)
+        && isStr(data.phone, 24)
+        && isStr(data.phoneLast10, 10)
+        && data.platform in ['APK', 'PWA', 'WEB']
+        && isStr(data.appVersion, 32)
+        && data.blocked is bool
+        && data.attempts is int && data.attempts >= 0 && data.attempts <= 10000
+        && isStr(data.lastError, 200)
+        && data.lastSeenAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFeedback(data, feedbackId) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'deviceId', 'message', 'type', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'name', 'phone', 'deviceId', 'message', 'type', 'status', 'createdAt'])
+        && data.id == feedbackId
+        && isValidId(feedbackId)
+        && isStr(data.name, 160)
+        && isStr(data.phone, 24)
+        && isStr(data.deviceId, 4)
+        && isNonEmptyStr(data.message, 1000)
+        && data.type in ['feedback', 'alert', 'support']
+        && data.status in ['new', 'read']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'phoneLast10', 'deviceId', 'plan', 'amount', 'status', 'note', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'phone', 'phoneLast10', 'deviceId', 'plan', 'amount', 'status', 'note', 'createdAt', 'updatedAt'])
+        && data.id == orderId
+        && isValidId(orderId)
+        && isNonEmptyStr(data.name, 160)
+        && data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 24
+        && data.phoneLast10 is string && data.phoneLast10.matches('^[0-9]{10}$')
+        && data.deviceId is string && data.deviceId.matches('^[0-9]{4}$')
+        && data.plan in ['new', 'reunlock']
+        && (data.amount is int || data.amount is float) && data.amount >= 0 && data.amount <= 1000000
+        && data.status in ['pending', 'approved', 'rejected']
+        && isStr(data.note, 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /registrations/{regId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isValidRegistration(incoming(), regId)
+        && incoming().status == 'pending'
+        && incoming().attempts == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if (
+        isAdmin()
+        && isValidRegistration(incoming(), regId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+      ) || (
+        isValidRegistration(incoming(), regId)
+        && incoming().id == existing().id
+        && incoming().name == existing().name
+        && incoming().phone == existing().phone
+        && incoming().phoneLast10 == existing().phoneLast10
+        && incoming().deviceId == existing().deviceId
+        && incoming().platform == existing().platform
+        && incoming().status == existing().status
+        && incoming().feeType == existing().feeType
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().attempts == existing().attempts + 1
+        && incoming().diff(existing()).affectedKeys().hasOnly(['attempts', 'lastError', 'updatedAt'])
+      );
+    }
+
+    match /licenses/{licenseId} {
+      // Public may only fetch one exact license doc when knowing BOTH phoneLast10 and 6-digit code
+      allow get: if isAdmin() || (licenseId.matches('^lic_[0-9]{10}_[0-9]{6}$'));
+      allow list, delete: if isAdmin();
+      allow create: if isAdmin()
+        && isValidLicense(incoming(), licenseId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if (
+        isAdmin()
+        && isValidLicense(incoming(), licenseId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+      ) || (
+        // First-time single-device bind only when active == true and unbound
+        licenseId.matches('^lic_[0-9]{10}_[0-9]{6}$')
+        && existing().active == true
+        && existing().boundDeviceId == ''
+        && incoming().boundDeviceId is string
+        && incoming().boundDeviceId.matches('^[0-9]{4}$')
+        && incoming().boundAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['boundDeviceId', 'boundAt', 'updatedAt'])
+      );
+    }
+
+    match /blacklist/{key} {
+      // Public may only check a single normalized key (phoneLast10 or 4-digit deviceId)
+      allow get: if isAdmin() || key.matches('^[0-9]{4,15}$');
+      allow list, delete: if isAdmin();
+      allow create: if isAdmin()
+        && isValidBlacklist(incoming(), key)
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidBlacklist(incoming(), key)
+        && incoming().key == existing().key
+        && incoming().updatedAt == request.time;
+    }
+
+    match /devices/{deviceId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isValidDeviceRecord(incoming(), deviceId)
+        && incoming().blocked == false
+        && incoming().attempts == 0
+        && incoming().lastSeenAt == request.time
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if (
+        isAdmin()
+        && isValidDeviceRecord(incoming(), deviceId)
+        && incoming().deviceId == existing().deviceId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+      ) || (
+        isValidDeviceRecord(incoming(), deviceId)
+        && incoming().deviceId == existing().deviceId
+        && incoming().blocked == existing().blocked
+        && incoming().createdAt == existing().createdAt
+        && incoming().attempts >= existing().attempts
+        && incoming().attempts <= existing().attempts + 1
+        && incoming().lastSeenAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'phoneLast10', 'platform', 'appVersion', 'attempts', 'lastError', 'lastSeenAt', 'updatedAt'])
+      );
+    }
+
+    match /feedback/{feedbackId} {
+      allow get, list, update, delete: if isAdmin();
+      allow create: if isValidFeedback(incoming(), feedbackId)
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+    }
+
+    match /orders/{orderId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isValidOrder(incoming(), orderId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidOrder(incoming(), orderId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
     }
   }
 }

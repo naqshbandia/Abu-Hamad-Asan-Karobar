@@ -6,6 +6,7 @@ import {
   Grid3x3,
   HardHat,
   Home,
+  Lock,
   MapPin,
   Menu,
   Search,
@@ -20,6 +21,8 @@ import {CustomerFormModal} from './components/CustomerFormModal';
 import {OtaUpdateBanner} from './components/OtaUpdateBanner';
 import {OfflineNotice, PWAInstallButton} from './components/PWAInstallButton';
 import {PullToRefresh} from './components/PullToRefresh';
+import {RegistrationCard} from './components/RegistrationCard';
+import {SecurityLockCard} from './components/SecurityLockCard';
 import {AppDataProvider, useAppData} from './context/AppDataContext';
 import {ChakCalculatorPage} from './pages/ChakCalculatorPage';
 import {CustomersPage} from './pages/CustomersPage';
@@ -29,6 +32,13 @@ import {LedgerPage} from './pages/LedgerPage';
 import {PieceAccountPage} from './pages/PieceAccountPage';
 import {ReportsPage} from './pages/ReportsPage';
 import {SettingsPage} from './pages/SettingsPage';
+import {
+  checkBlacklistOnline,
+  getLocalLicenseState,
+  saveLocalLicenseState,
+  setLocalAppLocked,
+  type LocalLicenseState,
+} from './services/licenseService';
 import type {Customer, PageKey} from './types/business';
 import {describeBalance} from './utils/format';
 
@@ -76,11 +86,59 @@ const AppShell: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
+  const [licenseState, setLicenseState] = useState<LocalLicenseState>(() => getLocalLicenseState());
 
   useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 1100);
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const verifyBlacklist = async () => {
+      const current = getLocalLicenseState();
+      const result = await checkBlacklistOnline(current.phoneLast10, current.deviceId);
+      if (!active) return;
+      if (result.blocked) {
+        const next: LocalLicenseState = {
+          ...current,
+          blocked: true,
+          blockReason: result.reason,
+          status: 'blocked',
+        };
+        saveLocalLicenseState(next);
+        setLicenseState(next);
+      } else if (current.blocked) {
+        const next: LocalLicenseState = {
+          ...current,
+          blocked: false,
+          blockReason: '',
+          status: current.unlocked ? 'verified' : current.status === 'blocked' ? 'pending' : current.status,
+        };
+        saveLocalLicenseState(next);
+        setLicenseState(next);
+      }
+    };
+
+    void verifyBlacklist();
+    const onOnline = () => void verifyBlacklist();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void verifyBlacklist();
+    };
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+
+  const handleLockApp = () => {
+    const locked = setLocalAppLocked(true);
+    setLicenseState(locked);
+    setDrawerOpen(false);
+  };
 
   const handlePullRefresh = async () => {
     await refreshAll();
@@ -171,6 +229,26 @@ const AppShell: React.FC = () => {
     );
   }
 
+  if (licenseState.blocked || (licenseState.unlocked && licenseState.locked)) {
+    return (
+      <SecurityLockCard
+        state={licenseState}
+        onUnlocked={(next) => setLicenseState(next)}
+        onStateUpdated={(next) => setLicenseState(next)}
+      />
+    );
+  }
+
+  if (!licenseState.unlocked) {
+    return (
+      <RegistrationCard
+        initialState={licenseState}
+        onUnlocked={(next) => setLicenseState(next)}
+        onStateUpdated={(next) => setLicenseState(next)}
+      />
+    );
+  }
+
   const renderPage = () => {
     if (loading) {
       return (
@@ -253,7 +331,15 @@ const AppShell: React.FC = () => {
           })}
         </nav>
 
-        <div className="p-4 border-t border-white/10">
+        <div className="p-4 border-t border-white/10 space-y-2">
+          <button
+            type="button"
+            onClick={handleLockApp}
+            className="w-full h-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-[#E4C56E] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Lock className="w-3.5 h-3.5" />
+            <span>ایپ لاک کریں</span>
+          </button>
           <PWAInstallButton compact />
         </div>
       </aside>
@@ -416,6 +502,14 @@ const AppShell: React.FC = () => {
               >
                 <UserPlus className="w-4 h-4" />
                 <span>نیا کسٹمر شامل کریں</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleLockApp}
+                className="w-full h-[40px] rounded-xl bg-white/10 hover:bg-white/20 text-[#E4C56E] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Lock className="w-4 h-4" />
+                <span>ایپ لاک کریں</span>
               </button>
               <PWAInstallButton />
             </div>

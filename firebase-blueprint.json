@@ -217,6 +217,114 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerId", "id", "workerId", "customerId", "date", "timestamp", "kind", "status", "actualStart", "actualEnd", "crossesMidnight", "totalMinutes", "scheduledMinutes", "regularMinutes", "overtimeMinutes", "dailyWageSnapshot", "hourlyRateSnapshot", "overtimeRateSnapshot", "regularWage", "overtimeWage", "amount", "description", "contractorName", "location", "linkedPaymentId", "clientCreatedAt", "clientUpdatedAt", "createdAt", "updatedAt"]
+    },
+    "Registration": {
+      "title": "Registration",
+      "description": "Customer app registration request tracked by admin with attempt counter.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 24 },
+        "phoneLast10": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{10}$" },
+        "deviceId": { "type": "string", "minLength": 4, "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "platform": { "type": "string", "enum": ["APK", "PWA", "WEB"] },
+        "status": { "type": "string", "enum": ["pending", "verified", "blocked"] },
+        "feeType": { "type": "string", "enum": ["new", "reunlock"] },
+        "attempts": { "type": "number" },
+        "lastError": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "phoneLast10", "deviceId", "platform", "status", "feeType", "attempts", "lastError", "createdAt", "updatedAt"]
+    },
+    "License": {
+      "title": "License",
+      "description": "Single-device 6-digit license document keyed as lic_{phoneLast10}_{code}.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 22, "maxLength": 22, "pattern": "^lic_[0-9]{10}_[0-9]{6}$" },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 24 },
+        "phoneLast10": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{10}$" },
+        "code": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[0-9]{6}$" },
+        "customerName": { "type": "string", "maxLength": 160 },
+        "active": { "type": "boolean" },
+        "boundDeviceId": { "type": "string", "maxLength": 4 },
+        "regId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "boundAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "phone", "phoneLast10", "code", "customerName", "active", "boundDeviceId", "regId", "notes", "createdAt", "updatedAt"]
+    },
+    "BlacklistEntry": {
+      "title": "BlacklistEntry",
+      "description": "Remote block entry keyed by 10-digit phone or 4-digit deviceId.",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "minLength": 4, "maxLength": 15, "pattern": "^[0-9]{4,15}$" },
+        "kind": { "type": "string", "enum": ["phone", "device"] },
+        "blocked": { "type": "boolean" },
+        "reason": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["key", "kind", "blocked", "reason", "updatedAt"]
+    },
+    "DeviceRecord": {
+      "title": "DeviceRecord",
+      "description": "Device tracking record for admin monitoring and suspicious attempts.",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 4, "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "phoneLast10": { "type": "string", "maxLength": 10 },
+        "platform": { "type": "string", "enum": ["APK", "PWA", "WEB"] },
+        "appVersion": { "type": "string", "maxLength": 32 },
+        "blocked": { "type": "boolean" },
+        "attempts": { "type": "number" },
+        "lastError": { "type": "string", "maxLength": 200 },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "name", "phone", "phoneLast10", "platform", "appVersion", "blocked", "attempts", "lastError", "lastSeenAt", "createdAt", "updatedAt"]
+    },
+    "FeedbackItem": {
+      "title": "FeedbackItem",
+      "description": "Customer feedback or security support alert submitted to admin inbox.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "deviceId": { "type": "string", "maxLength": 4 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "type": { "type": "string", "enum": ["feedback", "alert", "support"] },
+        "status": { "type": "string", "enum": ["new", "read"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "deviceId", "message", "type", "status", "createdAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Registration or re-unlock fee order tracked in admin dashboard.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 24 },
+        "phoneLast10": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{10}$" },
+        "deviceId": { "type": "string", "minLength": 4, "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "plan": { "type": "string", "enum": ["new", "reunlock"] },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "note": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "phoneLast10", "deviceId", "plan", "amount", "status", "note", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -255,6 +363,30 @@
     "/users/{userId}/labourEntries/{entryId}": {
       "schema": { "$ref": "#/entities/LabourEntry" },
       "description": "Private daily labour attendance and payment entries owned by userId."
+    },
+    "/registrations/{regId}": {
+      "schema": { "$ref": "#/entities/Registration" },
+      "description": "Customer registration requests reviewed by admin."
+    },
+    "/licenses/{licenseId}": {
+      "schema": { "$ref": "#/entities/License" },
+      "description": "Single-device 6-digit license documents keyed as lic_{phoneLast10}_{code}."
+    },
+    "/blacklist/{key}": {
+      "schema": { "$ref": "#/entities/BlacklistEntry" },
+      "description": "Remote phone/device block entries."
+    },
+    "/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/DeviceRecord" },
+      "description": "Device tracking and attempt logs."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackItem" },
+      "description": "Customer feedback and security alert inbox."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Registration and re-unlock fee orders."
     }
   }
 }
