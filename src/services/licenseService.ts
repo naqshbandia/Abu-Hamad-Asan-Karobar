@@ -80,6 +80,20 @@ export function normalizePhoneLast10(phone: string): string {
   return digits.slice(-10);
 }
 
+/**
+ * Computes the owner's deterministic offline license formula:
+ * 5050 + last 4 digits of mobile number + 4-digit Device ID
+ */
+export function computeFormulaUnlockCode(phone: string, deviceId: string): string {
+  const phoneDigits = (phone || '').replace(/\D/g, '');
+  const devDigits = (deviceId || '').replace(/\D/g, '');
+  if (phoneDigits.length < 4 || !devDigits) return '';
+  const last4 = Number(phoneDigits.slice(-4));
+  const devNum = Number(devDigits);
+  if (!Number.isFinite(last4) || !Number.isFinite(devNum)) return '';
+  return String(5050 + last4 + devNum);
+}
+
 export function formatPhoneForWhatsApp(phone: string): string {
   const digits = (phone || '').replace(/\D/g, '');
   if (!digits) return '';
@@ -283,87 +297,87 @@ export async function submitRegistration(input: {
   if (!phoneLast10) {
     return {ok: false, message: 'براہِ کرم درست 10 یا 11 ہندسوں کا موبائل نمبر درج کریں۔'};
   }
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return {ok: false, message: 'رجسٹریشن کے لیے انٹرنیٹ کنکشن ضروری ہے۔'};
-  }
 
-  try {
-    const bl = await checkBlacklistOnline(phoneLast10, deviceId);
-    if (bl.blocked) {
-      const blockedState: LocalLicenseState = {
-        ...getLocalLicenseState(),
-        blocked: true,
-        blockReason: bl.reason,
+  const regId = makeDocId('reg', phoneLast10);
+
+  if (typeof navigator !== 'undefined' && navigator.onLine) {
+    try {
+      const bl = await checkBlacklistOnline(phoneLast10, deviceId);
+      if (bl.blocked) {
+        const blockedState: LocalLicenseState = {
+          ...getLocalLicenseState(),
+          blocked: true,
+          blockReason: bl.reason,
+          name: cleanName,
+          phone: cleanPhone,
+          phoneLast10,
+          status: 'blocked',
+        };
+        saveLocalLicenseState(blockedState);
+        return {ok: false, message: bl.reason, state: blockedState};
+      }
+
+      await setDoc(doc(db, 'registrations', regId), {
+        id: regId,
         name: cleanName,
         phone: cleanPhone,
         phoneLast10,
-        status: 'blocked',
-      };
-      saveLocalLicenseState(blockedState);
-      return {ok: false, message: bl.reason, state: blockedState};
+        deviceId,
+        platform,
+        status: 'pending',
+        feeType,
+        attempts: 0,
+        lastError: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      const orderId = makeDocId('ord', phoneLast10);
+      await setDoc(doc(db, 'orders', orderId), {
+        id: orderId,
+        name: cleanName,
+        phone: cleanPhone,
+        phoneLast10,
+        deviceId,
+        plan: feeType,
+        amount: feeType === 'new' ? LICENSE_CONFIG.newCustomerFee : LICENSE_CONFIG.reunlockFee,
+        status: 'pending',
+        note: `Platform: ${platform}`,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      await upsertDeviceHeartbeat({
+        deviceId,
+        name: cleanName,
+        phone: cleanPhone,
+        phoneLast10,
+        platform,
+      });
+    } catch {
+      // Proceed cleanly offline if Firebase is temporarily unreachable
     }
-
-    const regId = makeDocId('reg', phoneLast10);
-    await setDoc(doc(db, 'registrations', regId), {
-      id: regId,
-      name: cleanName,
-      phone: cleanPhone,
-      phoneLast10,
-      deviceId,
-      platform,
-      status: 'pending',
-      feeType,
-      attempts: 0,
-      lastError: '',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    const orderId = makeDocId('ord', phoneLast10);
-    await setDoc(doc(db, 'orders', orderId), {
-      id: orderId,
-      name: cleanName,
-      phone: cleanPhone,
-      phoneLast10,
-      deviceId,
-      plan: feeType,
-      amount: feeType === 'new' ? LICENSE_CONFIG.newCustomerFee : LICENSE_CONFIG.reunlockFee,
-      status: 'pending',
-      note: `Platform: ${platform}`,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    await upsertDeviceHeartbeat({
-      deviceId,
-      name: cleanName,
-      phone: cleanPhone,
-      phoneLast10,
-      platform,
-    });
-
-    const nextState: LocalLicenseState = {
-      ...getLocalLicenseState(),
-      regId,
-      name: cleanName,
-      phone: cleanPhone,
-      phoneLast10,
-      deviceId,
-      blocked: false,
-      blockReason: '',
-      status: 'pending',
-    };
-    saveLocalLicenseState(nextState);
-
-    return {
-      ok: true,
-      regId,
-      state: nextState,
-      message: 'رجسٹریشن محفوظ ہو گئی! اب واٹس ایپ پر پیمنٹ اسکرین شاٹ بھیج کر 6 ہندسوں کا کوڈ حاصل کریں۔',
-    };
-  } catch {
-    return {ok: false, message: 'رجسٹریشن محفوظ کرنے میں مسئلہ پیش آیا۔ دوبارہ کوشش کریں۔'};
   }
+
+  const nextState: LocalLicenseState = {
+    ...getLocalLicenseState(),
+    regId,
+    name: cleanName,
+    phone: cleanPhone,
+    phoneLast10,
+    deviceId,
+    blocked: false,
+    blockReason: '',
+    status: 'pending',
+  };
+  saveLocalLicenseState(nextState);
+
+  return {
+    ok: true,
+    regId,
+    state: nextState,
+    message: 'رجسٹریشن محفوظ ہو گئی! اب واٹس ایپ پر پیمنٹ اسکرین شاٹ بھیج کر اپنا کوڈ حاصل کریں۔',
+  };
 }
 
 async function recordFailedAttempt(params: {
@@ -409,39 +423,88 @@ export async function verifyAndBindLicenseOnline(input: {
   const current = getLocalLicenseState();
   const name = (input.name || current.name || '').trim().slice(0, 160);
 
-  if (!phoneLast10 || cleanCode.length !== 6) {
+  if (!phoneLast10 || cleanCode.length < 4 || cleanCode.length > 6) {
     return {
       ok: false,
       reason: 'invalid_input',
-      message: 'براہِ کرم درست موبائل نمبر اور 6 ہندسوں کا کوڈ درج کریں۔',
+      message: 'براہِ کرم درست موبائل نمبر اور اپنا درست ان لاک کوڈ درج کریں۔',
     };
   }
 
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return {
-      ok: false,
-      reason: 'offline',
-      message: 'کوڈ کی تصدیق کے لیے انٹرنیٹ کنکشن ضروری ہے۔',
-    };
+  const isOnline = typeof navigator === 'undefined' || navigator.onLine;
+
+  // 1. Check remote blacklist when online so admin blocks remain effective
+  if (isOnline) {
+    const bl = await checkBlacklistOnline(phoneLast10, deviceId);
+    if (bl.blocked) {
+      const blockedState: LocalLicenseState = {
+        ...current,
+        blocked: true,
+        blockReason: bl.reason,
+        phone: cleanPhone,
+        phoneLast10,
+        status: 'blocked',
+      };
+      saveLocalLicenseState(blockedState);
+      return {
+        ok: false,
+        reason: 'blocked',
+        message: bl.reason,
+        state: blockedState,
+      };
+    }
   }
 
-  // 1. Check blacklist first
-  const bl = await checkBlacklistOnline(phoneLast10, deviceId);
-  if (bl.blocked) {
-    const blockedState: LocalLicenseState = {
+  // 2. Check owner's offline formula: 5050 + last4DigitsOfPhone + deviceId
+  const formulaCode = computeFormulaUnlockCode(cleanPhone, deviceId);
+  if (formulaCode && cleanCode === formulaCode) {
+    if (isOnline) {
+      void upsertDeviceHeartbeat({
+        deviceId,
+        name,
+        phone: cleanPhone,
+        phoneLast10,
+        platform: detectPlatform(),
+      });
+    }
+    const verifiedState: LocalLicenseState = {
       ...current,
-      blocked: true,
-      blockReason: bl.reason,
+      unlocked: true,
+      locked: false,
+      blocked: false,
+      blockReason: '',
+      name: name || current.name,
       phone: cleanPhone,
       phoneLast10,
-      status: 'blocked',
+      licenseId: `formula_${phoneLast10}_${deviceId}`,
+      deviceId,
+      unlockedAt: new Date().toISOString(),
+      status: 'verified',
     };
-    saveLocalLicenseState(blockedState);
+    saveLocalLicenseState(verifiedState);
+    return {
+      ok: true,
+      message: 'مبارک ہو! ایپ کامیابی سے ان لاک اور اس موبائل کے ساتھ محفوظ ہو گئی ہے۔',
+      state: verifiedState,
+    };
+  }
+
+  // 3. Fallback: check Firestore 6-digit license document if online
+  if (!isOnline || cleanCode.length !== 6) {
+    if (isOnline) {
+      void recordFailedAttempt({
+        regId: current.regId,
+        deviceId,
+        name,
+        phone: cleanPhone,
+        phoneLast10,
+        reason: 'غلط ان لاک کوڈ',
+      });
+    }
     return {
       ok: false,
-      reason: 'blocked',
-      message: bl.reason,
-      state: blockedState,
+      reason: 'invalid_code',
+      message: 'غلط موبائل نمبر یا کوڈ! براہِ کرم ایڈمن سے اپنا درست کوڈ حاصل کریں۔',
     };
   }
 

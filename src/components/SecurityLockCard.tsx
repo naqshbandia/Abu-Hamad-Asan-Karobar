@@ -82,7 +82,7 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
                   <span className="font-extrabold text-[#047857]">
                     {state.name || 'کسٹمر'}
                   </span>
-                  ! ایپ دوبارہ کھولنے کے لیے اپنا 6 ہندسوں کا مستقل کوڈ درج کریں۔
+                  ! ایپ دوبارہ کھولنے کے لیے اپنا مستقل لائسنس / OTP کوڈ درج کریں۔
                 </p>
               )}
             </div>
@@ -145,7 +145,7 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
                 )}
 
                 <label className="block text-[13px] font-extrabold text-[#112925]">
-                  مستقل لائسنس کوڈ (6 ہندسے):
+                  مستقل لائسنس / OTP کوڈ:
                 </label>
 
                 <div className="relative">
@@ -156,7 +156,7 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
                     maxLength={6}
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="••••••"
+                    placeholder="•••••"
                     className="w-full h-[56px] rounded-[18px] bg-white border-[2px] border-[#10b981] px-11 text-center text-[24px] tracking-[0.45em] font-extrabold font-num text-[#092D26] placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#10b981]/35"
                   />
                   <button
@@ -171,7 +171,7 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
 
                 <button
                   type="submit"
-                  disabled={busy || code.length !== 6}
+                  disabled={busy || code.length < 4}
                   className="w-full h-[48px] rounded-2xl bg-gradient-to-b from-[#fcd34d] via-[#eab308] to-[#ca8a04] text-[#0b231f] font-extrabold text-[15px] shadow-[0_6px_16px_rgba(202,138,4,0.38)] cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
                 >
                   <Lock className="w-4 h-4" />

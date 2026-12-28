@@ -46,6 +46,7 @@ import {auth, db, googleProvider, handleFirestoreError, OperationType} from './f
 import {
   ADMIN_EMAIL,
   buildWhatsAppHref,
+  computeFormulaUnlockCode,
   LICENSE_CONFIG,
   normalizePhoneLast10,
 } from './services/licenseService';
@@ -216,9 +217,10 @@ export default function AdminDashboardApp() {
   const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
 
-  // Manual code generator form
+  // Manual code generator & offline formula calculator
   const [manualName, setManualName] = useState('');
   const [manualPhone, setManualPhone] = useState('');
+  const [manualDeviceId, setManualDeviceId] = useState('');
   const [manualBusy, setManualBusy] = useState(false);
   const [lastIssued, setLastIssued] = useState<{
     name: string;
@@ -677,8 +679,8 @@ export default function AdminDashboardApp() {
       `السلام علیکم ${name}!`,
       'آپ کی *ابوحماد آسان کاروبار* ایپ منظور ہو گئی ہے۔',
       `موبائل نمبر: ${phone}`,
-      `آپ کا مستقل 6 ہندسوں کا کوڈ: *${code}*`,
-      'ایپ کھول کر یہ 6 ہندسوں کا کوڈ درج کریں۔ یہ کوڈ صرف آپ کے ایک موبائل کے لیے محفوظ رہے گا۔ شکریہ!',
+      `آپ کا مستقل ان لاک کوڈ: *${code}*`,
+      'ایپ کھول کر یہ کوڈ درج کریں۔ شکریہ!',
     ].join('\n');
 
   if (!authReady) {
@@ -1077,40 +1079,90 @@ export default function AdminDashboardApp() {
           </button>
         </section>
 
-        {/* Collapsible Manual 6-Digit Code Generator */}
-        {showGenerator && (
-          <form
-            onSubmit={handleManualGenerate}
-            className="rounded-[20px] bg-[#06281f] border border-[#eab308]/70 p-3.5 space-y-2.5 animate-enter"
-          >
-            <div className="text-sm font-extrabold text-[#fde047] inline-flex items-center gap-2">
-              <KeyRound className="w-4 h-4" />
-              <span>دستی 6 ہندسوں کا لائسنس کوڈ بنائیں</span>
-            </div>
-            <input
-              type="text"
-              value={manualName}
-              onChange={(e) => setManualName(e.target.value)}
-              placeholder="کسٹمر کا نام"
-              className="w-full h-[42px] rounded-xl bg-[#031712] border border-white/20 px-3 text-sm text-white placeholder:text-white/45"
-            />
-            <input
-              type="tel"
-              required
-              value={manualPhone}
-              onChange={(e) => setManualPhone(e.target.value)}
-              placeholder="موبائل نمبر (مثلاً 03001234567)"
-              className="w-full h-[42px] rounded-xl bg-[#031712] border border-white/20 px-3 text-sm font-num text-left text-white placeholder:text-white/45"
-            />
-            <button
-              type="submit"
-              disabled={manualBusy}
-              className="w-full h-[42px] rounded-xl bg-gradient-to-b from-[#fde047] via-[#eab308] to-[#ca8a04] text-[#052019] font-extrabold text-sm cursor-pointer disabled:opacity-60"
+        {/* Collapsible Formula Code Calculator & License Generator */}
+        {showGenerator && (() => {
+          const liveFormula = computeFormulaUnlockCode(manualPhone, manualDeviceId);
+          const phoneDigits = manualPhone.replace(/\D/g, '');
+          const last4 = phoneDigits.length >= 4 ? phoneDigits.slice(-4) : '';
+          return (
+            <form
+              onSubmit={handleManualGenerate}
+              className="rounded-[20px] bg-[#06281f] border border-[#eab308]/70 p-3.5 space-y-2.5 animate-enter"
             >
-              {manualBusy ? 'بن رہا ہے...' : '6 ہندسوں کا کوڈ بنائیں'}
-            </button>
-          </form>
-        )}
+              <div className="text-sm font-extrabold text-[#fde047] inline-flex items-center gap-2">
+                <KeyRound className="w-4 h-4" />
+                <span>فارمولا کوڈ کیلکولیٹر (5050 + آخری 4 + Device ID)</span>
+              </div>
+              <input
+                type="text"
+                value={manualName}
+                onChange={(e) => setManualName(e.target.value)}
+                placeholder="کسٹمر کا نام"
+                className="w-full h-[42px] rounded-xl bg-[#031712] border border-white/20 px-3 text-sm text-white placeholder:text-white/45"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="tel"
+                  required
+                  value={manualPhone}
+                  onChange={(e) => setManualPhone(e.target.value)}
+                  placeholder="موبائل (03001234567)"
+                  className="w-full h-[42px] rounded-xl bg-[#031712] border border-white/20 px-3 text-sm font-num text-left text-white placeholder:text-white/45"
+                />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={manualDeviceId}
+                  onChange={(e) => setManualDeviceId(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder="ڈیوائس ID (0437)"
+                  className="w-full h-[42px] rounded-xl bg-[#031712] border border-white/20 px-3 text-sm font-num text-center text-white placeholder:text-white/45"
+                />
+              </div>
+
+              {liveFormula && (
+                <div className="rounded-xl bg-[#031410] border border-[#10b981] p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#a7f3d0]">
+                    <span className="font-num">5050 + {last4} + {Number(manualDeviceId)} =</span>
+                    <span className="font-num text-2xl font-extrabold text-[#fde047] tracking-wider">
+                      {liveFormula}
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void copyCode(liveFormula)}
+                      className="flex-1 h-[36px] rounded-xl bg-white/10 border border-white/25 text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>کاپی</span>
+                    </button>
+                    <a
+                      href={buildWhatsAppHref(
+                        manualPhone,
+                        welcomeMessage(manualName.trim() || 'کسٹمر', manualPhone.trim(), liveFormula)
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-[1.5] h-[36px] rounded-xl bg-[#059669] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 fill-current" />
+                      <span>واٹس ایپ کوڈ</span>
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={manualBusy}
+                className="w-full h-[40px] rounded-xl bg-gradient-to-b from-[#fde047] via-[#eab308] to-[#ca8a04] text-[#052019] font-extrabold text-xs cursor-pointer disabled:opacity-60"
+              >
+                {manualBusy ? 'بن رہا ہے...' : 'اختیاری: Firestore میں 6 ہندسوں کا کوڈ بھی محفوظ کریں'}
+              </button>
+            </form>
+          );
+        })()}
 
         {/* Section Switcher Pills */}
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
@@ -1251,71 +1303,78 @@ export default function AdminDashboardApp() {
                     )}
 
                     {/* License Code & Action Row */}
-                    <div className="space-y-2 pt-0.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11.5px] font-bold text-white/75">لائسنس کوڈ:</span>
-                        {matchedLic ? (
-                          <div className="flex items-center gap-1.5">
-                            <span className="rounded-lg bg-[#042f26] border border-[#10b981] px-3 py-1 font-num font-extrabold text-[15px] tracking-[0.14em] text-[#34d399]">
-                              {matchedLic.code}
+                    {(() => {
+                      const formulaCode = computeFormulaUnlockCode(r.phone, r.deviceId);
+                      const activeCode = matchedLic?.code || formulaCode;
+                      return (
+                        <div className="space-y-2 pt-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11.5px] font-bold text-white/75">
+                              {matchedLic ? 'لائسنس کوڈ:' : 'فارمولا OTP کوڈ:'}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => void copyCode(matchedLic.code)}
-                              className="w-8 h-8 rounded-lg bg-[#0a2d25] border border-white/20 text-white flex items-center justify-center cursor-pointer"
-                              aria-label="کاپی"
-                            >
-                              <Copy className="w-3.5 h-3.5" />
-                            </button>
+                            {activeCode ? (
+                              <div className="flex items-center gap-1.5">
+                                <span className="rounded-lg bg-[#042f26] border border-[#10b981] px-3 py-1 font-num font-extrabold text-[15px] tracking-[0.14em] text-[#34d399]">
+                                  {activeCode}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => void copyCode(activeCode)}
+                                  className="w-8 h-8 rounded-lg bg-[#0a2d25] border border-white/20 text-white flex items-center justify-center cursor-pointer"
+                                  aria-label="کاپی"
+                                >
+                                  <Copy className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="rounded-lg bg-[#3b2606] border border-[#d97706]/55 px-2.5 py-1 text-[11px] font-extrabold text-[#fde047]">
+                                منظوری کے انتظار میں
+                              </span>
+                            )}
                           </div>
-                        ) : (
-                          <span className="rounded-lg bg-[#3b2606] border border-[#d97706]/55 px-2.5 py-1 text-[11px] font-extrabold text-[#fde047]">
-                            منظوری کے انتظار میں
-                          </span>
-                        )}
-                      </div>
 
-                      {/* Action Buttons */}
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {matchedLic ? (
-                          <>
-                            <a
-                              href={buildWhatsAppHref(
-                                r.phone,
-                                welcomeMessage(r.name, r.phone, matchedLic.code)
-                              )}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex-1 h-[38px] px-2.5 rounded-xl bg-[#059669] hover:bg-[#10b981] text-white text-[12px] font-extrabold inline-flex items-center justify-center gap-1.5"
-                            >
-                              <MessageCircle className="w-3.5 h-3.5 fill-current" />
-                              <span>واٹس ایپ کوڈ</span>
-                            </a>
-                            <button
-                              type="button"
-                              onClick={() => void handleResetDevice(matchedLic)}
-                              className="flex-1 h-[38px] px-2.5 rounded-xl bg-[#0369a1] hover:bg-[#0284c7] text-white text-[12px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                            >
-                              <RefreshCw className="w-3.5 h-3.5" />
-                              <span>ڈیوائس ری سیٹ</span>
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void issueLicenseForCustomer({
-                                name: r.name,
-                                phone: r.phone,
-                                regId: r.id,
-                              })
-                            }
-                            className="flex-1 h-[38px] px-3 rounded-xl bg-gradient-to-b from-[#fde047] via-[#eab308] to-[#ca8a04] text-[#052019] text-[12px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                          >
-                            <KeyRound className="w-3.5 h-3.5" />
-                            <span>منظور کریں اور کوڈ بنائیں</span>
-                          </button>
-                        )}
+                          {/* Action Buttons */}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {activeCode && (
+                              <a
+                                href={buildWhatsAppHref(
+                                  r.phone,
+                                  welcomeMessage(r.name, r.phone, activeCode)
+                                )}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex-1 h-[38px] px-2.5 rounded-xl bg-[#059669] hover:bg-[#10b981] text-white text-[12px] font-extrabold inline-flex items-center justify-center gap-1.5"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5 fill-current" />
+                                <span>واٹس ایپ کوڈ</span>
+                              </a>
+                            )}
+
+                            {matchedLic ? (
+                              <button
+                                type="button"
+                                onClick={() => void handleResetDevice(matchedLic)}
+                                className="flex-1 h-[38px] px-2.5 rounded-xl bg-[#0369a1] hover:bg-[#0284c7] text-white text-[12px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                              >
+                                <RefreshCw className="w-3.5 h-3.5" />
+                                <span>ڈیوائس ری سیٹ</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void issueLicenseForCustomer({
+                                    name: r.name,
+                                    phone: r.phone,
+                                    regId: r.id,
+                                  })
+                                }
+                                className="flex-1 h-[38px] px-3 rounded-xl bg-gradient-to-b from-[#fde047] via-[#eab308] to-[#ca8a04] text-[#052019] text-[12px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                              >
+                                <KeyRound className="w-3.5 h-3.5" />
+                                <span>منظور کریں</span>
+                              </button>
+                            )}
 
                         <button
                           type="button"
@@ -1361,6 +1420,8 @@ export default function AdminDashboardApp() {
                         )}
                       </div>
                     </div>
+                  );
+                })()}
                   </article>
                 );
               })
