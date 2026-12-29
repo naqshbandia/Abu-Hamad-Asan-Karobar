@@ -3,7 +3,6 @@ import {GoogleAuthProvider, getAuth} from 'firebase/auth';
 import {
   getFirestore,
   initializeFirestore,
-  memoryLocalCache,
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -12,13 +11,11 @@ const app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
 
 function createFirestoreInstance(): Firestore {
   try {
-    // Auto-detect HTTP long-polling so mobile networks, WebViews, and iframes
-    // that block WebChannel streams connect reliably without [code=unavailable].
     return initializeFirestore(
       app,
       {
-        experimentalAutoDetectLongPolling: true,
-        localCache: memoryLocalCache(),
+        experimentalForceLongPolling: true,
+        ignoreUndefinedProperties: true,
       },
       firebaseConfig.firestoreDatabaseId
     );
@@ -27,7 +24,7 @@ function createFirestoreInstance(): Firestore {
   }
 }
 
-// CRITICAL: explicitly pass firestoreDatabaseId provisioned for this app
+// Always connect explicitly to the master databaseId (never "(default)")
 export const db = createFirestoreInstance();
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();

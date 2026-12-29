@@ -13,7 +13,7 @@ import {
 } from '../utils/format';
 
 type PeriodKey = 'today' | 'week' | 'month' | 'year' | 'all' | 'custom';
-type DeptKey = 'all' | 'ledger' | 'chak' | 'five' | 'ten' | 'labour';
+type DeptKey = 'all' | 'ledger' | 'chak' | 'labour';
 
 export const ReportsPage: React.FC = () => {
   const {
@@ -21,7 +21,6 @@ export const ReportsPage: React.FC = () => {
     ledgerEntries,
     chakBills,
     chakPayments,
-    pieceEntries,
     labourEntries,
     settings,
   } = useAppData();
@@ -46,10 +45,6 @@ export const ReportsPage: React.FC = () => {
     let ledgerReceived = 0;
     let chakGross = 0;
     let chakReceived = 0;
-    let fiveGross = 0;
-    let fiveReceived = 0;
-    let tenGross = 0;
-    let tenReceived = 0;
     let labourGross = 0;
     let labourReceived = 0;
 
@@ -66,26 +61,14 @@ export const ReportsPage: React.FC = () => {
       if (!matchCustomer(p.customerId) || !matchDate(p.date)) continue;
       chakReceived += p.amount;
     }
-    for (const p of pieceEntries) {
-      if (!matchCustomer(p.customerId) || !matchDate(p.date)) continue;
-      if (p.bucket === 'five') {
-        if (p.kind === 'work') fiveGross += p.amount;
-        else fiveReceived += p.amount;
-      } else {
-        if (p.kind === 'work') tenGross += p.amount;
-        else tenReceived += p.amount;
-      }
-    }
     for (const l of labourEntries) {
       if (!matchCustomer(l.customerId) || !matchDate(l.date)) continue;
       if (l.kind === 'attendance') labourGross += l.amount;
       else labourReceived += l.amount;
     }
 
-    const totalBusinessGross = round2(ledgerGross + chakGross + fiveGross + tenGross);
-    const totalBusinessReceived = round2(
-      ledgerReceived + chakReceived + fiveReceived + tenReceived
-    );
+    const totalBusinessGross = round2(ledgerGross + chakGross);
+    const totalBusinessReceived = round2(ledgerReceived + chakReceived);
     const totalBusinessBalance = round2(totalBusinessGross - totalBusinessReceived);
 
     return {
@@ -95,12 +78,6 @@ export const ReportsPage: React.FC = () => {
       chakGross: round2(chakGross),
       chakReceived: round2(chakReceived),
       chakBal: round2(chakGross - chakReceived),
-      fiveGross: round2(fiveGross),
-      fiveReceived: round2(fiveReceived),
-      fiveBal: round2(fiveGross - fiveReceived),
-      tenGross: round2(tenGross),
-      tenReceived: round2(tenReceived),
-      tenBal: round2(tenGross - tenReceived),
       labourGross: round2(labourGross),
       labourReceived: round2(labourReceived),
       labourBal: round2(labourGross - labourReceived),
@@ -112,7 +89,6 @@ export const ReportsPage: React.FC = () => {
     ledgerEntries,
     chakBills,
     chakPayments,
-    pieceEntries,
     labourEntries,
     range,
     filterCustomerId,
@@ -120,10 +96,8 @@ export const ReportsPage: React.FC = () => {
 
   const deptRows = useMemo(() => {
     const all = [
-      {key: 'ledger', label: 'کسٹمر کھاتہ (ادھار)', gross: summary.ledgerGross, rec: summary.ledgerReceived, bal: summary.ledgerBal},
+      {key: 'ledger', label: 'عام کھاتہ (ادھار و وصول)', gross: summary.ledgerGross, rec: summary.ledgerReceived, bal: summary.ledgerBal},
       {key: 'chak', label: 'چک کیلکولیٹر مزدوری', gross: summary.chakGross, rec: summary.chakReceived, bal: summary.chakBal},
-      {key: 'five', label: '5 روپے والا حساب', gross: summary.fiveGross, rec: summary.fiveReceived, bal: summary.fiveBal},
-      {key: 'ten', label: '10 روپے والا حساب', gross: summary.tenGross, rec: summary.tenReceived, bal: summary.tenBal},
       {key: 'labour', label: 'دیہاڑی دار مزدوری', gross: summary.labourGross, rec: summary.labourReceived, bal: summary.labourBal},
     ];
     return dept === 'all' ? all : all.filter((r) => r.key === dept);
@@ -133,8 +107,6 @@ export const ReportsPage: React.FC = () => {
     1,
     summary.ledgerGross,
     summary.chakGross,
-    summary.fiveGross,
-    summary.tenGross,
     summary.labourGross
   );
 
@@ -257,10 +229,8 @@ export const ReportsPage: React.FC = () => {
               className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 bg-white px-3.5 text-sm"
             >
               <option value="all">تمام کاروباری شعبے</option>
-              <option value="ledger">کسٹمر کھاتہ</option>
+              <option value="ledger">عام کھاتہ</option>
               <option value="chak">چک کیلکولیٹر</option>
-              <option value="five">5 روپے والا حساب</option>
-              <option value="ten">10 روپے والا حساب</option>
               <option value="labour">دیہاڑی دار مزدوری</option>
             </select>
           </div>

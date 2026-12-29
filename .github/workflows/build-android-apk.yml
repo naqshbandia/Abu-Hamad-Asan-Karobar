@@ -174,8 +174,7 @@ jobs:
             - نیچے **Assets** میں سے **`abuhamad-asaan-karobar.apk`** ڈاؤن لوڈ کر کے انسٹال کریں۔
             - مستقل Release Keystore شامل ہونے پر نیا APK پرانے ایپ کے اوپر سیدھا اپڈیٹ ہو جاتا ہے اور تمام ڈیٹا محفوظ رہتا ہے۔
 
-            **لائیو ویب / PWA لنکس:**
+            **لائیو ویب / PWA لنک:**
             - 📱 کسٹمر ایپ (PWA): https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-            - 🔐 ایڈمن پینل (Admin PWA): https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/admin.html
           make_latest: "true"
           files: abuhamad-asaan-karobar.apk

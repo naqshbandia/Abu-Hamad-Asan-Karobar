@@ -2,7 +2,6 @@ import React, {useEffect, useMemo, useState} from 'react';
 import {
   BarChart3,
   BookOpenCheck,
-  Coins,
   Grid3x3,
   HardHat,
   Home,
@@ -13,7 +12,6 @@ import {
   Settings,
   UserPlus,
   Users,
-  Wallet,
   X,
 } from 'lucide-react';
 import {BrandLogo} from './components/BrandLogo';
@@ -29,7 +27,6 @@ import {CustomersPage} from './pages/CustomersPage';
 import {DailyLabourPage} from './pages/DailyLabourPage';
 import {HomePage} from './pages/HomePage';
 import {LedgerPage} from './pages/LedgerPage';
-import {PieceAccountPage} from './pages/PieceAccountPage';
 import {ReportsPage} from './pages/ReportsPage';
 import {SettingsPage} from './pages/SettingsPage';
 import {
@@ -46,12 +43,10 @@ const PRIMARY_ITEMS: Array<{key: PageKey; label: string; icon: React.FC<{classNa
   {key: 'home', label: 'ہوم', icon: Home},
   {key: 'ledger', label: 'عام کھاتہ', icon: BookOpenCheck},
   {key: 'labour', label: 'دیہاڑی کھاتہ', icon: HardHat},
-  {key: 'five', label: '5 روپے والا', icon: Coins},
-  {key: 'ten', label: '10 روپے والا', icon: Wallet},
+  {key: 'chak', label: 'چک کیلکولیٹر', icon: Grid3x3},
 ];
 
 const MORE_ITEMS: Array<{key: PageKey; label: string; icon: React.FC<{className?: string}>}> = [
-  {key: 'chak', label: 'چک کیلکولیٹر', icon: Grid3x3},
   {key: 'customers', label: 'تمام کسٹمرز', icon: Users},
   {key: 'reports', label: 'کاروباری رپورٹ', icon: BarChart3},
   {key: 'settings', label: 'سیٹنگز و بیک اپ', icon: Settings},
@@ -63,8 +58,6 @@ const BOTTOM_TABS: Array<{key: PageKey; label: string; icon: React.FC<{className
   {key: 'home', label: 'ہوم', icon: Home},
   {key: 'ledger', label: 'کھاتہ', icon: BookOpenCheck},
   {key: 'labour', label: 'دیہاڑی', icon: HardHat},
-  {key: 'five', label: '5 روپے', icon: Coins},
-  {key: 'ten', label: '10 روپے', icon: Wallet},
   {key: 'chak', label: 'چک', icon: Grid3x3},
 ];
 
@@ -97,7 +90,11 @@ const AppShell: React.FC = () => {
     let active = true;
     const verifyBlacklist = async () => {
       const current = getLocalLicenseState();
-      const result = await checkBlacklistOnline(current.phoneLast10, current.deviceId);
+      const result = await checkBlacklistOnline(
+        current.phoneLast10,
+        current.deviceId,
+        current.phone
+      );
       if (!active) return;
       if (result.blocked) {
         const next: LocalLicenseState = {
@@ -270,10 +267,6 @@ const AppShell: React.FC = () => {
         return <LedgerPage initialCustomerId={focusedCustomerId} />;
       case 'chak':
         return <ChakCalculatorPage initialCustomerId={focusedCustomerId} />;
-      case 'five':
-        return <PieceAccountPage key="five" bucket="five" initialCustomerId={focusedCustomerId} />;
-      case 'ten':
-        return <PieceAccountPage key="ten" bucket="ten" initialCustomerId={focusedCustomerId} />;
       case 'labour':
         return <DailyLabourPage initialCustomerId={focusedCustomerId} />;
       case 'reports':
@@ -390,7 +383,7 @@ const AppShell: React.FC = () => {
         aria-label="فوری صفحات"
         className="no-print lg:hidden fixed bottom-0 right-0 left-0 z-40 bg-[#092D26]/92 backdrop-blur-md border-t border-[#D4AF37]/25 pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-6 h-[52px]">
+        <div className="grid grid-cols-4 h-[52px]">
           {BOTTOM_TABS.map((tab) => {
             const Icon = tab.icon;
             const active = page === tab.key;

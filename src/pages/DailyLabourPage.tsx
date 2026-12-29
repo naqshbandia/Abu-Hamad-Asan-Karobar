@@ -766,7 +766,14 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
             ? r.notes || 'ادائیگی / وصول'
             : r.entry.status === 'absent'
             ? 'غیر حاضر'
-            : `${formatMinutesAsUrdu(r.workedMinutes)}${r.location ? ` · ${r.location}` : ''}`,
+            : (() => {
+                const startLbl = formatClockTime24To12(r.startTime);
+                const endLbl = formatClockTime24To12(r.endTime);
+                const durLbl = formatMinutesAsUrdu(r.workedMinutes);
+                const timingLine = `${startLbl} تا ${endLbl}${r.crossesMidnight ? ' (اگلا دن)' : ''} (${durLbl})`;
+                const extra = [r.location, r.notes].filter(Boolean).join(' · ');
+                return extra ? `${timingLine}\n${extra}` : timingLine;
+              })(),
           r.earned > 0 ? formatNumber(r.earned, 0) : '-',
           r.received > 0 ? formatNumber(r.received, 0) : '-',
           rText,

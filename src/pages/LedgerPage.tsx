@@ -37,12 +37,14 @@ import {ReceiptPreviewModal, type ReceiptPreviewData} from '../components/Receip
 import {useAppData} from '../context/AppDataContext';
 import type {Customer, LedgerEntry, LedgerEntryType} from '../types/business';
 import {
+  extractQtyRateFromEntry,
   formatDisplayDate,
   formatDisplayTime,
   formatMoney,
   formatNumber,
   getUrduWeekday,
   openWhatsAppShare,
+  parseQtyRateFormula,
   round2,
   todayISO,
 } from '../utils/format';
@@ -219,6 +221,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
   const [date, setDate] = useState(todayISO());
   const [description, setDescription] = useState('');
   const [referenceNo, setReferenceNo] = useState('');
+  const [savedFormula, setSavedFormula] = useState('');
   const [billImage, setBillImage] = useState<string | undefined>(undefined);
   const billInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -312,6 +315,17 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
 
   const computedAmount = useMemo(() => evaluateExpression(expr), [expr]);
   const hasOperator = /[+\-×÷]/.test(expr.slice(1));
+  const activeFormula = useMemo(() => {
+    const live = parseQtyRateFormula(expr);
+    if (live) return live;
+    if (savedFormula) {
+      const fromSaved = parseQtyRateFormula(savedFormula);
+      if (fromSaved && Math.abs(fromSaved.total - computedAmount) <= 0.05) {
+        return fromSaved;
+      }
+    }
+    return null;
+  }, [expr, savedFormula, computedAmount]);
 
   // Open full-screen calculator for new entry or editing
   const openCalculator = (mode: 'gave' | 'took', entry?: LedgerEntry) => {
@@ -320,7 +334,9 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
     if (entry) {
       setEditingId(entry.id);
       setEntryType(entry.type);
-      setExpr(String(entry.amount));
+      const parsed = extractQtyRateFromEntry(entry.referenceNo, undefined, entry.amount);
+      setExpr(parsed ? parsed.compact : String(entry.amount));
+      setSavedFormula(parsed ? parsed.compact : '');
       setDate(entry.date);
       setDescription(entry.description);
       setReferenceNo(entry.referenceNo);
@@ -329,6 +345,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
       setEditingId(null);
       setEntryType(mode === 'took' ? 'received' : 'credit');
       setExpr('');
+      setSavedFormula('');
       setDate(todayISO());
       setDescription('');
       setReferenceNo('');
@@ -340,6 +357,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
     setCalcMode(null);
     setEditingId(null);
     setExpr('');
+    setSavedFormula('');
     setDescription('');
     setReferenceNo('');
     setBillImage(undefined);
@@ -349,13 +367,17 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
   const pressKey = (key: string) => {
     if (key === 'C') {
       setExpr('');
+      setSavedFormula('');
       return;
     }
     if (key === 'BACK') {
       setExpr((prev) => prev.slice(0, -1));
+      setSavedFormula('');
       return;
     }
     if (key === '=') {
+      const mul = parseQtyRateFormula(expr);
+      setSavedFormula(mul ? mul.compact : '');
       const val = evaluateExpression(expr);
       setExpr(val > 0 ? String(val) : '');
       return;
@@ -409,6 +431,9 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
       return;
     }
     await assignCustomerToFolder(customerId, 'ledger');
+    const finalFormula = activeFormula?.compact || '';
+    const wasOldFormula = parseQtyRateFormula(referenceNo) !== null;
+    const nextReferenceNo = finalFormula || (wasOldFormula ? '' : referenceNo);
     await saveLedgerEntry({
       id: editingId || undefined,
       customerId,
@@ -416,7 +441,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
       type: calcMode === 'took' ? 'received' : entryType,
       amount: finalAmount,
       description,
-      referenceNo,
+      referenceNo: nextReferenceNo,
       billImageDataUrl: billImage,
     });
     closeCalculator();
@@ -507,6 +532,12 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
       netBalance > 0 ? 'red' : netBalance < 0 ? 'green' : 'default';
     const absFormatted = formatNumber(Math.abs(netBalance), 0);
 
+    const orderedRows =
+      sortOrder === 'desc' ? entriesWithBalance.slice().reverse() : entriesWithBalance;
+    const hasQtyRate = orderedRows.some(
+      (e) => extractQtyRateFromEntry(e.referenceNo, e.description, e.amount) !== null
+    );
+
     setReceipt({
       title: 'عام کھاتہ اسٹیٹمنٹ',
       dateLabel: `${formatDisplayDate(todayISO(), settings.dateFormat)} (بروز ${getUrduWeekday(todayISO())})`,
@@ -520,7 +551,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
           value: formatMoney(bal.ledgerOpening + bal.ledgerCredit + bal.ledgerPaid),
           tone: 'red',
         },
-        {label: 'کل میں نے لیے', value: formatMoney(bal.ledgerReceived), tone: 'green'},
+        {label: 'کل میں نے لیے (وصول)', value: formatMoney(bal.ledgerReceived), tone: 'green'},
         {
           label: 'صافی بقایا',
           value: `${absFormatted} روپے`,
@@ -528,19 +559,39 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
           tone: balanceTone,
         },
       ],
-      tableHeaders: ['تاریخ و وقت', 'تفصیل', 'میں نے دیے', 'میں نے لیے', 'بقایا'],
-      tableRows: (sortOrder === 'desc' ? entriesWithBalance.slice().reverse() : entriesWithBalance).map((e) => {
+      tableHeaders: hasQtyRate
+        ? ['تاریخ و وقت', 'تفصیل', 'تعداد', 'ریٹ', 'کل رقم (دیے)', 'وصول (لیے)', 'بقایا']
+        : ['تاریخ و وقت', 'تفصیل', 'میں نے دیے', 'میں نے لیے', 'بقایا'],
+      tableRows: orderedRows.map((e) => {
         const wk = getUrduWeekday(e.date);
         const rLabel =
           e.runningBalance > 0 ? 'لینے ہیں' : e.runningBalance < 0 ? 'دینے ہیں' : 'برابر';
-        return [
-          `${formatDisplayDate(e.date, settings.dateFormat)}${wk ? ` (${wk})` : ''} · ${formatDisplayTime(e.timestamp)}`,
+        const formula = extractQtyRateFromEntry(e.referenceNo, e.description, e.amount);
+        const dateText = `${formatDisplayDate(e.date, settings.dateFormat)}${wk ? ` (${wk})` : ''}\n${formatDisplayTime(e.timestamp)}`;
+        const descText =
           e.description ||
-            (e.type === 'opening' ? 'پچھلا بقایا' : e.type === 'received' ? 'میں نے لیے' : 'میں نے دیے'),
-          e.type === 'received' ? '-' : formatNumber(e.amount, 0),
-          e.type === 'received' ? formatNumber(e.amount, 0) : '-',
-          `${rLabel}: ${formatNumber(Math.abs(e.runningBalance), 0)}`,
-        ];
+          (formula
+            ? `${formula.display}`
+            : e.type === 'opening'
+            ? 'پچھلا بقایا'
+            : e.type === 'received'
+            ? 'وصول (لیے)'
+            : 'میں نے دیے');
+        const gaveText = e.type === 'received' ? '-' : formatNumber(e.amount, 2);
+        const recText = e.type === 'received' ? formatNumber(e.amount, 2) : '-';
+        const balText = `${rLabel}: ${formatNumber(Math.abs(e.runningBalance), 2)}`;
+        if (hasQtyRate) {
+          return [
+            dateText,
+            descText,
+            formula ? formatNumber(formula.qty, 2) : '-',
+            formula ? formatNumber(formula.rate, 2) : '-',
+            gaveText,
+            recText,
+            balText,
+          ];
+        }
+        return [dateText, descText, gaveText, recText, balText];
       }),
       footerTotalLabel: statusLabel,
       footerTotalValue: `${absFormatted} روپے`,
@@ -1096,12 +1147,33 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                           ? `بقایا دینے: ${formatNumber(Math.abs(entry.runningBalance), 0)} روپے`
                           : 'حساب برابر'}
                       </span>
-                      {(entry.description || entry.billImageDataUrl) && (
-                        <div className="text-[11px] text-[#092D26]/75 truncate mt-1 inline-flex items-center gap-1 max-w-full">
-                          {entry.billImageDataUrl && <Camera className="w-3 h-3 text-[#8F6E17] shrink-0" />}
-                          <span className="truncate">{entry.description || 'بل کی تصویر'}</span>
-                        </div>
-                      )}
+                      {(() => {
+                        const f = extractQtyRateFromEntry(
+                          entry.referenceNo,
+                          entry.description,
+                          entry.amount
+                        );
+                        return (
+                          <>
+                            {f && (
+                              <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F8F0DF] border border-[#D4AF37]/45 text-[10px] font-bold text-[#092D26] font-num">
+                                <span>{f.display}</span>
+                                <span className="text-[#8F6E17]">
+                                  (تعداد {formatNumber(f.qty, 2)} · ریٹ {formatNumber(f.rate, 2)})
+                                </span>
+                              </div>
+                            )}
+                            {(entry.description || entry.billImageDataUrl) && (
+                              <div className="text-[11px] text-[#092D26]/75 truncate mt-1 inline-flex items-center gap-1 max-w-full">
+                                {entry.billImageDataUrl && (
+                                  <Camera className="w-3 h-3 text-[#8F6E17] shrink-0" />
+                                )}
+                                <span className="truncate">{entry.description || 'بل کی تصویر'}</span>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -1233,9 +1305,16 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                     {expr || '0'}
                   </div>
                 </div>
-                {hasOperator && (
-                  <div className="text-left text-xs font-bold text-[#155C47] mt-0.5 tabular-nums">
-                    = {formatNumber(computedAmount, 2)} روپے
+                {(hasOperator || activeFormula) && (
+                  <div className="flex items-center justify-between gap-2 text-xs font-bold mt-0.5 tabular-nums">
+                    <span className="text-[#8F6E17]">
+                      {activeFormula
+                        ? `تعداد: ${formatNumber(activeFormula.qty, 2)} × ریٹ: ${formatNumber(activeFormula.rate, 2)}`
+                        : ''}
+                    </span>
+                    <span className="text-[#155C47]">
+                      = {formatNumber(computedAmount, 2)} روپے
+                    </span>
                   </div>
                 )}
               </div>
@@ -1557,8 +1636,21 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                         {viewingEntry.type === 'received' ? 'آپ نے دیے (وصولی)' : 'آپ نے لیے (ادھار)'}
                       </div>
                       <div style={{fontSize: '28px', fontWeight: 800, marginTop: '2px'}}>
-                        {formatNumber(viewingEntry.amount, 0)} روپے
+                        {formatNumber(viewingEntry.amount, 2)} روپے
                       </div>
+                      {(() => {
+                        const f = extractQtyRateFromEntry(
+                          viewingEntry.referenceNo,
+                          viewingEntry.description,
+                          viewingEntry.amount
+                        );
+                        if (!f) return null;
+                        return (
+                          <div style={{fontSize: '12px', marginTop: '3px', opacity: 0.95}}>
+                            تعداد: {formatNumber(f.qty, 2)} × ریٹ: {formatNumber(f.rate, 2)}
+                          </div>
+                        );
+                      })()}
                     </div>
                     <div
                       style={{

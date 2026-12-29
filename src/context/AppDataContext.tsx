@@ -244,11 +244,9 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
       }
       const labourBalance = round2(labourTotal - labourReceived);
 
-      const totalCustomerGross = round2(
-        ledgerOpening + ledgerCredit + ledgerPaid + chakTotal + fiveTotal + tenTotal
-      );
-      const totalCustomerReceived = round2(ledgerReceived + chakReceived + fiveReceived + tenReceived);
-      const totalCustomerReceivable = round2(ledgerBalance + chakBalance + fiveBalance + tenBalance);
+      const totalCustomerGross = round2(ledgerOpening + ledgerCredit + ledgerPaid + chakTotal);
+      const totalCustomerReceived = round2(ledgerReceived + chakReceived);
+      const totalCustomerReceivable = round2(ledgerBalance + chakBalance);
 
       return {
         ledgerOpening: round2(ledgerOpening),

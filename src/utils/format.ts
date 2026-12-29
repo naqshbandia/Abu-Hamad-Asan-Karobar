@@ -194,6 +194,69 @@ export function formatMinutesAsUrdu(totalMinutes = 0): string {
   return `${h} گھنٹے ${m} منٹ`;
 }
 
+export interface QtyRateFormula {
+  qty: number;
+  rate: number;
+  total: number;
+  compact: string;
+  display: string;
+}
+
+/**
+ * Parses a strict multiplication expression such as "120×5", "120 * 5", or "120x5".
+ */
+export function parseQtyRateFormula(raw?: string): QtyRateFormula | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().replace(/\s+/g, '').replace(/[xX×*]/g, '×');
+  const match = cleaned.match(/^(\d+(?:\.\d+)?)×(\d+(?:\.\d+)?)$/);
+  if (!match) return null;
+  const qty = Number(match[1]);
+  const rate = Number(match[2]);
+  if (!Number.isFinite(qty) || !Number.isFinite(rate) || qty <= 0 || rate <= 0) return null;
+  const qtyStr = formatNumber(qty, 2);
+  const rateStr = formatNumber(rate, 2);
+  return {
+    qty: round2(qty),
+    rate: round2(rate),
+    total: round2(qty * rate),
+    compact: `${qty}×${rate}`,
+    display: `${qtyStr} × ${rateStr}`,
+  };
+}
+
+/**
+ * Extracts a qty × rate formula from a ledger entry's referenceNo or description.
+ */
+export function extractQtyRateFromEntry(
+  referenceNo?: string,
+  description?: string,
+  expectedAmount?: number
+): QtyRateFormula | null {
+  const check = (candidate?: string): QtyRateFormula | null => {
+    const parsed = parseQtyRateFormula(candidate);
+    if (!parsed) return null;
+    if (
+      typeof expectedAmount === 'number' &&
+      expectedAmount > 0 &&
+      Math.abs(parsed.total - expectedAmount) > 0.05
+    ) {
+      return null;
+    }
+    return parsed;
+  };
+
+  const fromRef = check(referenceNo);
+  if (fromRef) return fromRef;
+
+  if (description) {
+    const embedded = description.match(/(\d+(?:\.\d+)?)\s*[xX×*]\s*(\d+(?:\.\d+)?)/);
+    if (embedded) {
+      return check(`${embedded[1]}×${embedded[2]}`);
+    }
+  }
+  return null;
+}
+
 export function calculateChakRow(size: number, cutting: number, qty: number, ratePerHundred: number): ChakSizeRow {
   const safeQty = Math.max(0, Number(qty) || 0);
   const totalFeet = round2(size * cutting * safeQty);

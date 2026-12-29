@@ -111,7 +111,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
     setPendingUnlockError('');
     setBusy(true);
     try {
-      const res = await submitRegistration({name, phone, feeType: 'new'});
+      const res = await submitRegistration({name, phone});
       if (!res.ok) {
         setErrorMsg(res.message);
         if (res.state) onStateUpdated(res.state);
@@ -264,7 +264,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
             className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#092D26] hover:bg-[#f2fbf7] cursor-pointer text-right"
           >
             <KeyRound className="w-4 h-4 text-[#b47800] shrink-0" />
-            <span>لائسنس / OTP کوڈ لگائیں</span>
+            <span>6 ہندسوں کا کوڈ لگائیں</span>
           </button>
           <a
             href={buildWhatsAppHref(LICENSE_CONFIG.adminWhatsappNumber, waSupportText)}
@@ -347,7 +347,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
               {/* 6-Digit Permanent Code Form */}
               <form onSubmit={handlePendingUnlock} className="space-y-3 pt-1">
                 <label className="block text-[13px] font-extrabold text-[#112925]">
-                  مستقل لائسنس / OTP کوڈ:
+                  مستقل لائسنس کوڈ (6 ہندسے):
                 </label>
 
                 <div className="relative">
@@ -380,7 +380,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 {/* Glossy Gold Unlock Button */}
                 <button
                   type="submit"
-                  disabled={pendingUnlockBusy || pendingCode.length < 4}
+                  disabled={pendingUnlockBusy || pendingCode.length !== 6}
                   className="w-full h-[50px] rounded-2xl bg-gradient-to-b from-[#fcd34d] via-[#eab308] to-[#ca8a04] hover:brightness-105 text-[#0b231f] font-extrabold text-[15.5px] shadow-[0_6px_16px_rgba(202,138,4,0.38)] cursor-pointer disabled:opacity-65 inline-flex items-center justify-center gap-2 active:scale-[0.99] transition"
                 >
                   <Lock className="w-4.5 h-4.5" />
@@ -715,7 +715,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
 
               <div>
                 <label className="block text-xs font-bold text-[#092D26] mb-1">
-                  مستقل لائسنس / OTP کوڈ
+                  6 ہندسوں کا مستقل لائسنس کوڈ
                 </label>
                 <div className="relative">
                   <input
@@ -725,7 +725,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                     maxLength={6}
                     value={unlockCode}
                     onChange={(e) => setUnlockCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="•••••"
+                    placeholder="••••••"
                     className="w-full h-[48px] rounded-xl border-[1.5px] border-[#10b981] px-10 text-center text-xl tracking-[0.4em] font-extrabold font-num focus:outline-none focus:ring-2 focus:ring-[#10b981]/35"
                   />
                   <button
@@ -741,7 +741,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
 
               <button
                 type="submit"
-                disabled={unlockBusy || unlockCode.length < 4}
+                disabled={unlockBusy || unlockCode.length !== 6}
                 className="w-full h-[46px] rounded-2xl bg-gradient-to-b from-[#fcd34d] via-[#eab308] to-[#ca8a04] text-[#0b231f] font-extrabold text-sm cursor-pointer disabled:opacity-60 shadow-sm"
               >
                 {unlockBusy ? 'تصدیق ہو رہی ہے...' : 'تصدیق کریں اور کھولیں'}

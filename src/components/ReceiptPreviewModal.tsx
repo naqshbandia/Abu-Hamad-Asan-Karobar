@@ -298,7 +298,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                     style={{
                       width: '100%',
                       borderCollapse: 'collapse',
-                      fontSize: '11px',
+                      fontSize: colCount >= 6 ? '10.5px' : '11px',
                     }}
                   >
                     <thead>
@@ -307,7 +307,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                           <th
                             key={i}
                             style={{
-                              padding: '8px 6px',
+                              padding: colCount >= 6 ? '8px 4px' : '8px 6px',
                               textAlign: i === 0 || i === 1 ? 'right' : 'center',
                               fontWeight: 700,
                               color: '#111827',
@@ -341,10 +341,10 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                               <td
                                 key={cIdx}
                                 style={{
-                                  padding: '8px 5px',
+                                  padding: colCount >= 6 ? '7px 4px' : '8px 5px',
                                   textAlign: cIdx === 0 || cIdx === 1 ? 'right' : 'center',
                                   verticalAlign: 'top',
-                                  whiteSpace: 'normal',
+                                  whiteSpace: 'pre-line',
                                   lineHeight: 1.45,
                                   wordBreak: 'break-word',
                                   backgroundColor: isLastCol ? '#F3F4F6' : 'transparent',

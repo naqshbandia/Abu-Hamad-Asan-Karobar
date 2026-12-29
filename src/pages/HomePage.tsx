@@ -1,5 +1,5 @@
 import React, {useMemo} from 'react';
-import {BookOpenCheck, Coins, Grid3x3, HardHat, Wallet} from 'lucide-react';
+import {BookOpenCheck, Grid3x3, HardHat} from 'lucide-react';
 import {useAppData} from '../context/AppDataContext';
 import type {PageKey} from '../types/business';
 import {describeBalance, formatNumber, round2} from '../utils/format';
@@ -9,7 +9,7 @@ interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
-  const {ledgerEntries, pieceEntries, labourEntries, chakBills, chakPayments} = useAppData();
+  const {ledgerEntries, labourEntries, chakBills, chakPayments} = useAppData();
 
   const stats = useMemo(() => {
     let ledgerGross = 0;
@@ -17,20 +17,6 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
     for (const e of ledgerEntries) {
       if (e.type === 'received') ledgerRec += e.amount;
       else ledgerGross += e.amount;
-    }
-
-    let fiveGross = 0;
-    let fiveRec = 0;
-    let tenGross = 0;
-    let tenRec = 0;
-    for (const p of pieceEntries) {
-      if (p.bucket === 'five') {
-        if (p.kind === 'work') fiveGross += p.amount;
-        else fiveRec += p.amount;
-      } else {
-        if (p.kind === 'work') tenGross += p.amount;
-        else tenRec += p.amount;
-      }
     }
 
     let labourGross = 0;
@@ -56,10 +42,6 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
       ledgerGross: round2(ledgerGross),
       ledgerRec: round2(ledgerRec),
       ledgerBal: round2(ledgerGross - ledgerRec),
-      fiveRec: round2(fiveRec),
-      fiveBal: round2(fiveGross - fiveRec),
-      tenRec: round2(tenRec),
-      tenBal: round2(tenGross - tenRec),
       labourRec: round2(labourRec),
       labourBal: round2(labourGross - labourRec),
       labourDays,
@@ -67,7 +49,7 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
       chakRec: round2(chakRec),
       chakBal: round2(chakGross - chakRec),
     };
-  }, [ledgerEntries, pieceEntries, labourEntries, chakBills, chakPayments]);
+  }, [ledgerEntries, labourEntries, chakBills, chakPayments]);
 
   const folders: Array<{
     key: PageKey;
@@ -107,30 +89,6 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
       balMode: 'work',
       recLabel: 'ادائیگی / وصول',
       extraLine: `${stats.labourDays} دن محفوظ`,
-    },
-    {
-      key: 'five',
-      title: '5 روپے والا',
-      subtitle: '5 روپے فی عدد',
-      icon: <Coins className="w-7 h-7" />,
-      accent: 'bg-[#B48A1E] text-white',
-      cardBg: 'border-[#D4AF37]/35 hover:border-[#155C47]',
-      rec: stats.fiveRec,
-      bal: stats.fiveBal,
-      balMode: 'work',
-      recLabel: 'وصول',
-    },
-    {
-      key: 'ten',
-      title: '10 روپے والا',
-      subtitle: '10 روپے فی عدد',
-      icon: <Wallet className="w-7 h-7" />,
-      accent: 'bg-[#155C47] text-[#E4C56E]',
-      cardBg: 'border-[#155C47]/20 hover:border-[#D4AF37]',
-      rec: stats.tenRec,
-      bal: stats.tenBal,
-      balMode: 'work',
-      recLabel: 'وصول',
     },
   ];
 

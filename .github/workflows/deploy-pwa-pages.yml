@@ -47,6 +47,7 @@ jobs:
         run: |
           npm run build
           touch dist/.nojekyll
+          cp dist/index.html dist/404.html
           mkdir -p dist/ota
           cat <<EOF > dist/ota/version.json
           {
@@ -55,8 +56,7 @@ jobs:
             "buildId": "${GITHUB_SHA::7}",
             "updatedAt": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
             "apkReleaseUrl": "https://github.com/${{ github.repository }}/releases/tag/latest-apk",
-            "pwaUrl": "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/",
-            "adminPwaUrl": "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/admin.html"
+            "pwaUrl": "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
           }
           EOF
 
@@ -72,8 +72,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Deploy PWA & Admin Panel v1.0.${{ github.run_number }} (${GITHUB_SHA::7})"
+          git commit -m "Deploy PWA v1.0.${{ github.run_number }} (${GITHUB_SHA::7})"
           git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" gh-pages
           echo "Published successfully!"
           echo "Customer PWA: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
-          echo "Admin Panel PWA: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/admin.html"

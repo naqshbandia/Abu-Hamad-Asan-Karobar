@@ -246,26 +246,6 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">5 روپے والے کام کا ریٹ</label>
-              <input
-                type="number"
-                step="0.01"
-                value={form.fiveRate}
-                onChange={(e) => setForm((p) => ({...p, fiveRate: Number(e.target.value)}))}
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 font-bold font-num text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">10 روپے والے کام کا ریٹ</label>
-              <input
-                type="number"
-                step="0.01"
-                value={form.tenRate}
-                onChange={(e) => setForm((p) => ({...p, tenRate: Number(e.target.value)}))}
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 font-bold font-num text-sm"
-              />
-            </div>
-            <div>
               <label className="block text-xs font-semibold mb-1">ابتدائی دیہاڑی (روپے)</label>
               <input
                 type="number"

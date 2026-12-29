@@ -2,7 +2,6 @@ import React, {useMemo, useState} from 'react';
 import {
   ArrowRight,
   BookOpenCheck,
-  Coins,
   Edit3,
   FileText,
   Grid3x3,
@@ -11,7 +10,6 @@ import {
   Trash2,
   UserPlus,
   Users,
-  Wallet,
 } from 'lucide-react';
 import {ConfirmModal} from '../components/ConfirmModal';
 import {CustomerFormModal} from '../components/CustomerFormModal';
@@ -37,7 +35,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
     ledgerEntries,
     chakBills,
     chakPayments,
-    pieceEntries,
     labourEntries,
     settings,
     getCustomerBalances,
@@ -69,16 +66,12 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
     const bal = getCustomerBalances(c.id);
     const lInfo = describeBalance(bal.ledgerBalance, 'ledger');
     const cInfo = describeBalance(bal.chakBalance, 'work');
-    const fInfo = describeBalance(bal.fiveBalance, 'work');
-    const tInfo = describeBalance(bal.tenBalance, 'work');
     const lbInfo = describeBalance(bal.labourBalance, 'work');
     const totalInfo = describeBalance(bal.totalCustomerReceivable, 'work');
 
     const rows: string[][] = [
       ['کسٹمر کھاتہ (ادھار و ادائیگی)', formatMoney(bal.ledgerOpening + bal.ledgerCredit + bal.ledgerPaid), formatMoney(bal.ledgerReceived), `${lInfo.shortLabel}: ${lInfo.formattedAbs}`],
       [`چک کیلکولیٹر (${bal.chakBillCount} بل)`, formatMoney(bal.chakTotal), formatMoney(bal.chakReceived), `${cInfo.shortLabel}: ${cInfo.formattedAbs}`],
-      [`5 روپے والا حساب (${formatNumber(bal.fiveTotalQty, 0)} عدد)`, formatMoney(bal.fiveTotal), formatMoney(bal.fiveReceived), `${fInfo.shortLabel}: ${fInfo.formattedAbs}`],
-      [`10 روپے والا حساب (${formatNumber(bal.tenTotalQty, 0)} عدد)`, formatMoney(bal.tenTotal), formatMoney(bal.tenReceived), `${tInfo.shortLabel}: ${tInfo.formattedAbs}`],
     ];
     if (bal.labourDays > 0 || bal.labourTotal > 0 || bal.labourReceived > 0) {
       rows.push([
@@ -117,8 +110,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
     const cLedger = ledgerEntries.filter((e) => e.customerId === selectedCustomer.id).slice(0, 5);
     const cChak = chakBills.filter((b) => b.customerId === selectedCustomer.id).slice(0, 5);
     const cChakPay = chakPayments.filter((p) => p.customerId === selectedCustomer.id).length;
-    const cFive = pieceEntries.filter((p) => p.customerId === selectedCustomer.id && p.bucket === 'five').length;
-    const cTen = pieceEntries.filter((p) => p.customerId === selectedCustomer.id && p.bucket === 'ten').length;
     const cLabour = labourEntries.filter((l) => l.customerId === selectedCustomer.id).length;
 
     return (
@@ -204,8 +195,8 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
           </div>
         </div>
 
-        {/* All 5 Separated Accounts Inside One Profile */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* All Active Accounts Inside One Profile */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
           <div className="rounded-2xl bg-white p-5 border border-[#092D26]/10 flex flex-col justify-between gap-4">
             <div>
               <div className="flex items-center justify-between">
@@ -291,94 +282,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
               className="w-full min-h-[42px] rounded-xl bg-[#092D26] text-[#E4C56E] text-sm font-semibold hover:bg-[#155C47] hover:text-white cursor-pointer"
             >
               چک حساب کھولیں
-            </button>
-          </div>
-
-          <div className="rounded-2xl bg-white p-5 border border-[#092D26]/10 flex flex-col justify-between gap-4">
-            <div>
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-[#092D26] inline-flex items-center gap-2">
-                  <Coins className="w-5 h-5 text-[#B48A1E]" />
-                  <span>5 روپے والا حساب</span>
-                </h3>
-                <span className="text-xs text-[#092D26]/55">{cFive} انٹریز</span>
-              </div>
-              <div className="mt-3 space-y-1.5 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-[#092D26]/65">کل تعداد / مزدوری</span>
-                  <span className="font-semibold tabular-nums">
-                    {formatNumber(bal.fiveTotalQty, 0)} عدد · {formatMoney(bal.fiveTotal)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#092D26]/65">وصول شدہ</span>
-                  <span className="font-semibold text-[#155C47] tabular-nums">
-                    {formatMoney(bal.fiveReceived)}
-                  </span>
-                </div>
-                {(() => {
-                  const info = describeBalance(bal.fiveBalance, 'work');
-                  return (
-                    <div className="flex justify-between pt-1.5 border-t border-[#092D26]/10 font-bold">
-                      <span>{info.shortLabel}</span>
-                      <span className={`tabular-nums ${info.colorClass}`}>
-                        {info.formattedAbs} روپے
-                      </span>
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('five', selectedCustomer.id)}
-              className="w-full min-h-[42px] rounded-xl bg-[#B48A1E] text-white text-sm font-semibold hover:opacity-90 cursor-pointer"
-            >
-              5 روپے کھاتہ کھولیں
-            </button>
-          </div>
-
-          <div className="rounded-2xl bg-white p-5 border border-[#092D26]/10 flex flex-col justify-between gap-4">
-            <div>
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-[#092D26] inline-flex items-center gap-2">
-                  <Wallet className="w-5 h-5 text-[#155C47]" />
-                  <span>10 روپے والا حساب</span>
-                </h3>
-                <span className="text-xs text-[#092D26]/55">{cTen} انٹریز</span>
-              </div>
-              <div className="mt-3 space-y-1.5 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-[#092D26]/65">کل تعداد / مزدوری</span>
-                  <span className="font-semibold tabular-nums">
-                    {formatNumber(bal.tenTotalQty, 0)} عدد · {formatMoney(bal.tenTotal)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#092D26]/65">وصول شدہ</span>
-                  <span className="font-semibold text-[#155C47] tabular-nums">
-                    {formatMoney(bal.tenReceived)}
-                  </span>
-                </div>
-                {(() => {
-                  const info = describeBalance(bal.tenBalance, 'work');
-                  return (
-                    <div className="flex justify-between pt-1.5 border-t border-[#092D26]/10 font-bold">
-                      <span>{info.shortLabel}</span>
-                      <span className={`tabular-nums ${info.colorClass}`}>
-                        {info.formattedAbs} روپے
-                      </span>
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('ten', selectedCustomer.id)}
-              className="w-full min-h-[42px] rounded-xl bg-[#155C47] text-white text-sm font-semibold hover:bg-[#092D26] cursor-pointer"
-            >
-              10 روپے کھاتہ کھولیں
             </button>
           </div>
 
@@ -484,7 +387,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-[#092D26]">مرکزی کسٹمر رجسٹریشن</h2>
           <p className="text-xs sm:text-sm text-[#092D26]/65 mt-0.5">
-            ایک مرتبہ کسٹمر محفوظ کریں اور تمام 7 کاروباری شعبوں میں استعمال کریں
+            ایک مرتبہ کسٹمر محفوظ کریں اور تمام کاروباری شعبوں میں استعمال کریں
           </p>
         </div>
 
@@ -522,7 +425,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
             {customers.length === 0 ? 'ابھی کوئی کسٹمر رجسٹر نہیں' : 'تلاش کے مطابق کوئی کسٹمر نہیں ملا'}
           </h3>
           <p className="mt-1 text-sm text-[#092D26]/65">
-            پہلا کسٹمر شامل کرکے کھاتہ، چک، 5/10 روپے اور مزدوری کا حساب شروع کریں۔
+            پہلا کسٹمر شامل کرکے کھاتہ، چک اور مزدوری کا حساب شروع کریں۔
           </p>
           <button
             type="button"
@@ -543,8 +446,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
             const netInfo = describeBalance(bal.totalCustomerReceivable, 'work');
             const ledgerInfo = describeBalance(bal.ledgerBalance, 'ledger');
             const chakInfo = describeBalance(bal.chakBalance, 'work');
-            const fiveInfo = describeBalance(bal.fiveBalance, 'work');
-            const tenInfo = describeBalance(bal.tenBalance, 'work');
             const labourInfo = describeBalance(bal.labourBalance, 'work');
             return (
               <button
@@ -574,10 +475,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
                   <span>کھاتہ: {ledgerInfo.shortLabel} {ledgerInfo.formattedAbs}</span>
                   <span>·</span>
                   <span>چک: {chakInfo.shortLabel} {chakInfo.formattedAbs}</span>
-                  <span>·</span>
-                  <span>5روپے: {fiveInfo.shortLabel} {fiveInfo.formattedAbs}</span>
-                  <span>·</span>
-                  <span>10روپے: {tenInfo.shortLabel} {tenInfo.formattedAbs}</span>
                   {bal.labourBalance !== 0 && (
                     <>
                       <span>·</span>
