@@ -82,8 +82,15 @@ export function getOrCreateDeviceId(): string {
   }
 }
 
+export function normalizeDigits(value: string): string {
+  return (value || '')
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/\D/g, '');
+}
+
 export function normalizePhoneDigits(phone: string): string {
-  return (phone || '').replace(/\D/g, '');
+  return normalizeDigits(phone);
 }
 
 export function normalizePhoneLast10(phone: string): string {
@@ -394,7 +401,7 @@ export async function verifyAndBindLicenseOnline(input: {
 }): Promise<VerifyLicenseResult> {
   const cleanPhone = input.phone.trim().slice(0, 24);
   const phoneLast10 = normalizePhoneLast10(cleanPhone);
-  const cleanCode = input.code.replace(/\D/g, '').trim();
+  const cleanCode = normalizeDigits(input.code).trim();
   const deviceId = getOrCreateDeviceId();
   const current = getLocalLicenseState();
   const name = (input.name || current.name || '').trim().slice(0, 160);
@@ -501,10 +508,25 @@ export async function verifyAndBindLicenseOnline(input: {
     }
 
     if (!boundDeviceId) {
-      await updateDoc(licRef, {
-        boundDeviceId: deviceId,
-        updatedAt: serverTimestamp(),
-      });
+      try {
+        await updateDoc(licRef, {
+          boundDeviceId: deviceId,
+          boundAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (bindErr) {
+        const bindCode = (bindErr as {code?: string})?.code || '';
+        const bindMsg = bindErr instanceof Error ? bindErr.message.toLowerCase() : '';
+        if (bindCode === 'permission-denied' || bindMsg.includes('permission')) {
+          // Compatibility fallback for rules that only allow ['boundDeviceId', 'updatedAt']
+          await updateDoc(licRef, {
+            boundDeviceId: deviceId,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          throw bindErr;
+        }
+      }
     }
 
     void upsertDeviceHeartbeat({
@@ -538,7 +560,24 @@ export async function verifyAndBindLicenseOnline(input: {
       message: 'مبارک ہو! ایپ کامیابی سے ان لاک اور اس موبائل کے ساتھ مستقل محفوظ ہو گئی ہے۔',
       state: verifiedState,
     };
-  } catch {
+  } catch (err) {
+    const errCode = (err as {code?: string})?.code || '';
+    const errMsg = err instanceof Error ? err.message.toLowerCase() : '';
+    console.error('License verification error:', errCode, err);
+    if (errCode === 'permission-denied' || errMsg.includes('permission')) {
+      return {
+        ok: false,
+        reason: 'error',
+        message: 'لائسنس کی تصدیق یا ڈیوائس بائنڈنگ کی اجازت نہیں ملی۔ ایڈمن (03329106002) سے چیک کروائیں۔',
+      };
+    }
+    if (errCode === 'unavailable' || errMsg.includes('offline') || errMsg.includes('network')) {
+      return {
+        ok: false,
+        reason: 'offline',
+        message: 'سرور سے رابطہ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
+      };
+    }
     return {
       ok: false,
       reason: 'error',

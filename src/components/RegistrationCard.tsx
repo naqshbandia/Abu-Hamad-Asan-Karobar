@@ -22,6 +22,7 @@ import {
   buildWhatsAppHref,
   detectPlatform,
   LICENSE_CONFIG,
+  normalizeDigits,
   submitRegistration,
   verifyAndBindLicenseOnline,
   type LocalLicenseState,
@@ -122,11 +123,18 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
     e.preventDefault();
     if (!submittedState) return;
     setPendingUnlockError('');
+    const cleanCode = normalizeDigits(pendingCode);
+    if (cleanCode.length !== 6) {
+      setPendingUnlockError(
+        tr('براہِ کرم پورا 6 ہندسوں کا کوڈ درج کریں۔', 'Please enter the full 6-digit license code.')
+      );
+      return;
+    }
     setPendingUnlockBusy(true);
     try {
       const res = await verifyAndBindLicenseOnline({
         phone: submittedState.phone,
-        code: pendingCode,
+        code: cleanCode,
         name: submittedState.name,
       });
       if (!res.ok) {
@@ -145,11 +153,18 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
   const handleUnlockSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setUnlockError('');
+    const cleanCode = normalizeDigits(unlockCode);
+    if (cleanCode.length !== 6) {
+      setUnlockError(
+        tr('براہِ کرم پورا 6 ہندسوں کا کوڈ درج کریں۔', 'Please enter the full 6-digit license code.')
+      );
+      return;
+    }
     setUnlockBusy(true);
     try {
       const res = await verifyAndBindLicenseOnline({
         phone: unlockPhone,
-        code: unlockCode,
+        code: cleanCode,
         name: name || submittedState?.name || '',
       });
       if (!res.ok) {
@@ -326,13 +341,16 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                     type={showPendingCode ? 'text' : 'password'}
                     required
                     inputMode="numeric"
-                    maxLength={6}
+                    autoComplete="one-time-code"
+                    maxLength={12}
                     value={pendingCode}
                     onChange={(e) =>
-                      setPendingCode(e.target.value.replace(/\D/g, '').slice(0, 6))
+                      setPendingCode(normalizeDigits(e.target.value).slice(0, 6))
                     }
-                    placeholder="••••••"
-                    className="w-full h-[58px] rounded-[18px] bg-white border-[2px] border-[#10b981] px-11 text-center text-[24px] tracking-[0.45em] font-extrabold font-num text-[#092D26] placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#10b981]/35"
+                    placeholder={tr('6 ہندسوں کا کوڈ یہاں لکھیں', 'Enter 6-digit code')}
+                    className={`w-full h-[58px] rounded-[18px] bg-white border-[2px] border-[#10b981] px-11 text-center font-extrabold font-num text-[#092D26] placeholder:text-[#94a3b8] placeholder:font-sans placeholder:text-[14px] placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-[#10b981]/35 ${
+                      pendingCode.length > 0 ? 'text-[24px] tracking-[0.45em]' : 'text-[16px] tracking-normal'
+                    }`}
                   />
                   <button
                     type="button"
@@ -357,7 +375,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 {/* Glossy Gold Unlock Button */}
                 <button
                   type="submit"
-                  disabled={pendingUnlockBusy || pendingCode.length !== 6}
+                  disabled={pendingUnlockBusy}
                   className="w-full h-[50px] rounded-2xl bg-gradient-to-b from-[#fcd34d] via-[#eab308] to-[#ca8a04] hover:brightness-105 text-[#0b231f] font-extrabold text-[15.5px] shadow-[0_6px_16px_rgba(202,138,4,0.38)] cursor-pointer disabled:opacity-65 inline-flex items-center justify-center gap-2 active:scale-[0.99] transition"
                 >
                   <Lock className="w-4.5 h-4.5" />
@@ -374,9 +392,9 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 href={buildWhatsAppHref(LICENSE_CONFIG.adminWhatsappNumber, waText)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full h-[48px] rounded-2xl bg-[#047857] hover:bg-[#065f46] text-white font-extrabold text-[14.5px] shadow-sm inline-flex items-center justify-center gap-2 transition"
+                className="w-full min-h-[48px] py-2.5 px-3 rounded-2xl bg-[#047857] hover:bg-[#065f46] text-white font-extrabold text-[13.5px] leading-snug text-center shadow-sm inline-flex items-center justify-center gap-2 transition"
               >
-                <MessageCircle className="w-4.5 h-4.5 fill-current" />
+                <MessageCircle className="w-4.5 h-4.5 fill-current shrink-0" />
                 <span>
                   {tr(
                     'واٹس ایپ پر اسکرین شاٹ اور کوڈ حاصل کریں',
@@ -767,11 +785,14 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                     type={showModalCode ? 'text' : 'password'}
                     required
                     inputMode="numeric"
-                    maxLength={6}
+                    autoComplete="one-time-code"
+                    maxLength={12}
                     value={unlockCode}
-                    onChange={(e) => setUnlockCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="••••••"
-                    className="w-full h-[48px] rounded-xl border-[1.5px] border-[#10b981] px-10 text-center text-xl tracking-[0.4em] font-extrabold font-num focus:outline-none focus:ring-2 focus:ring-[#10b981]/35"
+                    onChange={(e) => setUnlockCode(normalizeDigits(e.target.value).slice(0, 6))}
+                    placeholder={tr('6 ہندسوں کا کوڈ یہاں لکھیں', 'Enter 6-digit code')}
+                    className={`w-full h-[48px] rounded-xl border-[1.5px] border-[#10b981] px-10 text-center font-extrabold font-num placeholder:text-[#94a3b8] placeholder:font-sans placeholder:text-[13px] placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-[#10b981]/35 ${
+                      unlockCode.length > 0 ? 'text-xl tracking-[0.4em]' : 'text-sm tracking-normal'
+                    }`}
                   />
                   <button
                     type="button"
@@ -790,7 +811,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
 
               <button
                 type="submit"
-                disabled={unlockBusy || unlockCode.length !== 6}
+                disabled={unlockBusy}
                 className="w-full h-[46px] rounded-2xl bg-gradient-to-b from-[#fcd34d] via-[#eab308] to-[#ca8a04] text-[#0b231f] font-extrabold text-sm cursor-pointer disabled:opacity-60 shadow-sm"
               >
                 {unlockBusy

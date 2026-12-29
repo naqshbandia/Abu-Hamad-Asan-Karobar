@@ -5,6 +5,7 @@ import {useLanguage} from '../i18n/LanguageContext';
 import {
   buildWhatsAppHref,
   LICENSE_CONFIG,
+  normalizeDigits,
   verifyAndBindLicenseOnline,
   type LocalLicenseState,
 } from '../services/licenseService';
@@ -34,9 +35,16 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+    const cleanCode = normalizeDigits(code);
+    if (cleanCode.length !== 6) {
+      setErrorMsg(
+        tr('براہِ کرم پورا 6 ہندسوں کا کوڈ درج کریں۔', 'Please enter the full 6-digit license code.')
+      );
+      return;
+    }
     setBusy(true);
     try {
-      const res = await verifyAndBindLicenseOnline({phone, code, name: state.name});
+      const res = await verifyAndBindLicenseOnline({phone, code: cleanCode, name: state.name});
       if (!res.ok) {
         setErrorMsg(res.message);
         if (res.state) onStateUpdated(res.state);
@@ -184,11 +192,14 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
                     type={showCode ? 'text' : 'password'}
                     required
                     inputMode="numeric"
-                    maxLength={6}
+                    autoComplete="one-time-code"
+                    maxLength={12}
                     value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="••••••"
-                    className="w-full h-[56px] rounded-[18px] bg-white border-[2px] border-[#10b981] px-11 text-center text-[24px] tracking-[0.45em] font-extrabold font-num text-[#092D26] placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#10b981]/35"
+                    onChange={(e) => setCode(normalizeDigits(e.target.value).slice(0, 6))}
+                    placeholder={tr('6 ہندسوں کا کوڈ یہاں لکھیں', 'Enter 6-digit code')}
+                    className={`w-full h-[56px] rounded-[18px] bg-white border-[2px] border-[#10b981] px-11 text-center font-extrabold font-num text-[#092D26] placeholder:text-[#94a3b8] placeholder:font-sans placeholder:text-[14px] placeholder:tracking-normal focus:outline-none focus:ring-2 focus:ring-[#10b981]/35 ${
+                      code.length > 0 ? 'text-[24px] tracking-[0.45em]' : 'text-[16px] tracking-normal'
+                    }`}
                   />
                   <button
                     type="button"
@@ -206,7 +217,7 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
 
                 <button
                   type="submit"
-                  disabled={busy || code.length !== 6}
+                  disabled={busy}
                   className="w-full h-[48px] rounded-2xl bg-gradient-to-b from-[#fcd34d] via-[#eab308] to-[#ca8a04] text-[#0b231f] font-extrabold text-[15px] shadow-[0_6px_16px_rgba(202,138,4,0.38)] cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
                 >
                   <Lock className="w-4 h-4" />
