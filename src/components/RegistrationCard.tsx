@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useState} from 'react';
 import {
   Check,
   CheckCircle2,
@@ -8,7 +8,6 @@ import {
   EyeOff,
   KeyRound,
   Lock,
-  Menu,
   MessageCircle,
   Phone,
   RefreshCw,
@@ -16,9 +15,9 @@ import {
   Smartphone,
   User,
   Wifi,
-  WifiOff,
   X,
 } from 'lucide-react';
+import {AppTopBarAndMenu, type AppThemeMode} from './AppTopBarAndMenu';
 import {
   buildWhatsAppHref,
   detectPlatform,
@@ -27,27 +26,29 @@ import {
   verifyAndBindLicenseOnline,
   type LocalLicenseState,
 } from '../services/licenseService';
+import {useLanguage} from '../i18n/LanguageContext';
 
 interface RegistrationCardProps {
   initialState: LocalLicenseState;
+  themeMode?: AppThemeMode;
+  onThemeModeChange?: (mode: AppThemeMode) => void;
   onUnlocked: (nextState: LocalLicenseState) => void;
   onStateUpdated: (nextState: LocalLicenseState) => void;
 }
 
 export const RegistrationCard: React.FC<RegistrationCardProps> = ({
   initialState,
+  themeMode,
+  onThemeModeChange,
   onUnlocked,
   onStateUpdated,
 }) => {
+  const {dir, isEn, tr} = useLanguage();
   const [name, setName] = useState(initialState.name || '');
   const [phone, setPhone] = useState(initialState.phone || '');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [copied, setCopied] = useState(false);
-  const [online, setOnline] = useState<boolean>(
-    typeof navigator !== 'undefined' ? navigator.onLine : true
-  );
-  const [showQuickMenu, setShowQuickMenu] = useState(false);
   const [submittedState, setSubmittedState] = useState<LocalLicenseState | null>(
     initialState.status === 'pending' && initialState.phone ? initialState : null
   );
@@ -69,17 +70,6 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
 
   const deviceId = initialState.deviceId;
   const platform = detectPlatform();
-
-  useEffect(() => {
-    const handleOnline = () => setOnline(true);
-    const handleOffline = () => setOnline(false);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
 
   const handleCopyEasypaisa = async () => {
     try {
@@ -181,7 +171,6 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
     if (!unlockPhone && (submittedState?.phone || phone)) {
       setUnlockPhone(submittedState?.phone || phone);
     }
-    setShowQuickMenu(false);
     setShowUnlockModal(true);
   };
 
@@ -201,95 +190,56 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
   ].join('\n');
 
   const HeaderBar = (
-    <header className="relative flex items-center justify-between gap-2 rounded-[22px] bg-white px-3 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.22)]">
-      {/* Right (RTL Start): AH Monogram + Brand Title */}
-      <div className="flex items-center gap-2.5 min-w-0">
-        <div className="w-11 h-11 rounded-[14px] bg-[#0f1f24] text-white flex items-center justify-center font-extrabold text-base tracking-tight shrink-0 shadow-sm">
-          AH
-        </div>
-        <div className="min-w-0 leading-tight">
-          <h1 className="text-[17px] font-extrabold text-[#0b1f1c] truncate">
-            ابوحماد گرافکس
-          </h1>
-          <p className="text-[11px] font-medium text-[#526965] truncate">
-            آسان کاروبار و حساب کتاب
-          </p>
-        </div>
-      </div>
-
-      {/* Left (RTL End): Online Status + Menu Button */}
-      <div className="flex items-center gap-2 shrink-0">
-        <div
-          title={online ? 'آن لائن' : 'آف لائن'}
-          className={`w-10 h-10 rounded-[13px] border flex items-center justify-center ${
-            online
-              ? 'bg-[#f4fbf8] border-[#cde8db] text-[#0f8a5f]'
-              : 'bg-amber-50 border-amber-200 text-amber-600'
-          }`}
-        >
-          {online ? <Wifi className="w-[18px] h-[18px]" /> : <WifiOff className="w-[18px] h-[18px]" />}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowQuickMenu((prev) => !prev)}
-          aria-label="مینیو"
-          className="w-10 h-10 rounded-[13px] bg-[#0f1f24] text-white flex items-center justify-center cursor-pointer hover:bg-[#173139] active:scale-95 transition"
-        >
-          <Menu className="w-[18px] h-[18px]" />
-        </button>
-      </div>
-
-      {/* Compact Dropdown Quick Menu */}
-      {showQuickMenu && (
-        <div className="absolute left-3 top-[64px] z-30 w-56 rounded-2xl bg-white border border-[#cde8db] shadow-xl p-1.5 space-y-1 animate-fade-in">
+    <AppTopBarAndMenu
+      compactCard
+      showMenuLabelOnDesktop={false}
+      themeMode={themeMode}
+      onThemeModeChange={onThemeModeChange}
+      extraMenuContent={
+        <div className="rounded-2xl bg-white/8 border border-white/15 p-2.5 space-y-1.5">
+          <div className="text-[11px] font-bold text-[#ffd700] px-1">
+            {tr('رجسٹریشن / لائسنس', 'Registration / License')}
+          </div>
           {submittedState && (
             <button
               type="button"
               onClick={() => {
-                setShowQuickMenu(false);
                 setName(submittedState.name);
                 setPhone(submittedState.phone);
                 setSubmittedState(null);
               }}
-              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#092D26] hover:bg-[#f2fbf7] cursor-pointer text-right"
+              className={`w-full h-[38px] flex items-center gap-2 px-3 rounded-xl text-xs font-bold text-white bg-white/10 hover:bg-white/20 cursor-pointer ${
+                isEn ? 'text-left' : 'text-right'
+              }`}
             >
-              <RefreshCw className="w-4 h-4 text-[#047857] shrink-0" />
-              <span>نام / نمبر تبدیل کریں</span>
+              <RefreshCw className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+              <span>{tr('نام / نمبر تبدیل کریں', 'Change Name / Number')}</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => openUnlockModal('reunlock')}
-            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#092D26] hover:bg-[#f2fbf7] cursor-pointer text-right"
+            className={`w-full h-[38px] flex items-center gap-2 px-3 rounded-xl text-xs font-bold text-[#ffd700] bg-white/10 hover:bg-white/20 cursor-pointer ${
+              isEn ? 'text-left' : 'text-right'
+            }`}
           >
-            <KeyRound className="w-4 h-4 text-[#b47800] shrink-0" />
-            <span>6 ہندسوں کا کوڈ لگائیں</span>
+            <KeyRound className="w-3.5 h-3.5 shrink-0" />
+            <span>{tr('6 ہندسوں کا کوڈ لگائیں', 'Enter 6-Digit Code')}</span>
           </button>
-          <a
-            href={buildWhatsAppHref(LICENSE_CONFIG.adminWhatsappNumber, waSupportText)}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => setShowQuickMenu(false)}
-            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#092D26] hover:bg-[#f2fbf7]"
-          >
-            <MessageCircle className="w-4 h-4 text-[#16a34a] shrink-0" />
-            <span>واٹس ایپ سپورٹ</span>
-          </a>
-          <div className="px-3 py-2 rounded-xl bg-[#f4f7f8] text-[11px] font-semibold text-[#475569] flex items-center justify-between">
-            <span>ڈیوائس آئی ڈی</span>
-            <span className="font-num font-bold text-[#092D26]">{deviceId}</span>
+          <div className="px-3 py-1.5 rounded-xl bg-black/25 text-[11px] font-semibold text-white/80 flex items-center justify-between">
+            <span>{tr('ڈیوائس آئی ڈی', 'Device ID')}</span>
+            <span className="font-num font-bold text-[#ffd700]">{deviceId}</span>
           </div>
         </div>
-      )}
-    </header>
+      }
+    />
   );
 
   // Immediately after submitting Name & Phone (matching Screenshot 1: Security Lock Waiting View)
   if (submittedState) {
     return (
       <div
-        dir="rtl"
+        dir={dir}
         className="min-h-dvh bg-gradient-to-b from-[#04362f] via-[#064339] to-[#02201c] text-[#092D26] flex flex-col items-center justify-start px-3 py-3.5 sm:py-6"
       >
         <div className="w-full max-w-[430px] space-y-3 animate-enter">
@@ -307,31 +257,52 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
               </div>
 
               <div className="space-y-2">
-                <h2 className="text-[24px] font-extrabold text-[#0b1f1c]">سیکیورٹی لاک</h2>
+                <h2 className="text-[24px] font-extrabold text-[#0b1f1c]">
+                  {tr('سیکیورٹی لاک', 'Security Lock')}
+                </h2>
                 <p className="text-[13.5px] font-semibold leading-[1.75] text-[#243d38]">
-                  محترم{' '}
-                  <span className="font-extrabold text-[#047857]">{submittedState.name}</span>!
-                  فیس ادا کرنے کے بعد واٹس ایپ پر اسکرین شاٹ بھیجیں اور ایڈمن سے موصول شدہ اپنا
-                  مستقل کوڈ درج کریں۔
+                  {isEn ? (
+                    <>
+                      Dear <span className="font-extrabold text-[#047857]">{submittedState.name}</span>!
+                      After paying the fee, send the screenshot on WhatsApp and enter the permanent
+                      code received from the admin.
+                    </>
+                  ) : (
+                    <>
+                      محترم{' '}
+                      <span className="font-extrabold text-[#047857]">{submittedState.name}</span>!
+                      فیس ادا کرنے کے بعد واٹس ایپ پر اسکرین شاٹ بھیجیں اور ایڈمن سے موصول شدہ اپنا
+                      مستقل کوڈ درج کریں۔
+                    </>
+                  )}
                 </p>
               </div>
 
               {/* Offline Pill */}
               <div className="rounded-full bg-[#eefaf4] border border-[#b8e6d1] px-4 py-2 text-[12px] font-extrabold text-[#065f46] inline-flex items-center justify-center gap-2 max-w-full">
                 <Wifi className="w-3.5 h-3.5 shrink-0" />
-                <span>صرف پہلی بار تصدیق کے لیے نیٹ • بعد میں زندگی بھر آف لائن</span>
+                <span>
+                  {tr(
+                    'صرف پہلی بار تصدیق کے لیے نیٹ • بعد میں زندگی بھر آف لائن',
+                    'Internet only once for verification • Offline for life'
+                  )}
+                </span>
               </div>
 
               {/* Customer Info Box */}
               <div className="rounded-2xl bg-[#f4f7f8] border border-[#e2e8f0] px-4 py-3.5 space-y-2.5 text-center">
                 <div className="flex items-center justify-center gap-2 text-[13.5px]">
-                  <span className="font-bold text-[#1e293b]">موبائل نمبر:</span>
+                  <span className="font-bold text-[#1e293b]">
+                    {tr('موبائل نمبر:', 'Mobile Number:')}
+                  </span>
                   <span className="font-num font-extrabold text-[#c26d00]">
                     {submittedState.phone}
                   </span>
                 </div>
                 <div className="flex items-center justify-center gap-2 text-[13.5px]">
-                  <span className="font-bold text-[#1e293b]">آپ کی ڈیوائس آئی ڈی:</span>
+                  <span className="font-bold text-[#1e293b]">
+                    {tr('آپ کی ڈیوائس آئی ڈی:', 'Your Device ID:')}
+                  </span>
                   <span className="rounded-lg bg-[#fffbeb] border-[1.5px] border-[#eab308] px-2.5 py-0.5 font-num font-extrabold text-[#92400e] tracking-wider">
                     {deviceId}
                   </span>
@@ -347,7 +318,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
               {/* 6-Digit Permanent Code Form */}
               <form onSubmit={handlePendingUnlock} className="space-y-3 pt-1">
                 <label className="block text-[13px] font-extrabold text-[#112925]">
-                  مستقل لائسنس کوڈ (6 ہندسے):
+                  {tr('مستقل لائسنس کوڈ (6 ہندسے):', 'Permanent License Code (6 digits):')}
                 </label>
 
                 <div className="relative">
@@ -366,8 +337,14 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowPendingCode((prev) => !prev)}
-                    aria-label={showPendingCode ? 'کوڈ چھپائیں' : 'کوڈ دیکھیں'}
-                    className="w-9 h-9 rounded-lg flex items-center justify-center text-[#64748b] hover:text-[#092D26] absolute left-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                    aria-label={
+                      showPendingCode
+                        ? tr('کوڈ چھپائیں', 'Hide code')
+                        : tr('کوڈ دیکھیں', 'Show code')
+                    }
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center text-[#64748b] hover:text-[#092D26] absolute top-1/2 -translate-y-1/2 cursor-pointer ${
+                      isEn ? 'right-2.5' : 'left-2.5'
+                    }`}
                   >
                     {showPendingCode ? (
                       <EyeOff className="w-[18px] h-[18px]" />
@@ -385,7 +362,9 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 >
                   <Lock className="w-4.5 h-4.5" />
                   <span>
-                    {pendingUnlockBusy ? 'تصدیق ہو رہی ہے...' : 'ان لاک کریں (Unlock App)'}
+                    {pendingUnlockBusy
+                      ? tr('تصدیق ہو رہی ہے...', 'Verifying...')
+                      : tr('ان لاک کریں (Unlock App)', 'Unlock App')}
                   </span>
                 </button>
               </form>
@@ -398,7 +377,12 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 className="w-full h-[48px] rounded-2xl bg-[#047857] hover:bg-[#065f46] text-white font-extrabold text-[14.5px] shadow-sm inline-flex items-center justify-center gap-2 transition"
               >
                 <MessageCircle className="w-4.5 h-4.5 fill-current" />
-                <span>واٹس ایپ پر اسکرین شاٹ اور کوڈ حاصل کریں</span>
+                <span>
+                  {tr(
+                    'واٹس ایپ پر اسکرین شاٹ اور کوڈ حاصل کریں',
+                    'Send Screenshot & Get Code on WhatsApp'
+                  )}
+                </span>
               </a>
 
               <button
@@ -411,7 +395,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 }}
                 className="text-xs font-bold text-[#64748b] hover:text-[#047857] underline underline-offset-4 cursor-pointer"
               >
-                نام یا موبائل نمبر تبدیل کریں
+                {tr('نام یا موبائل نمبر تبدیل کریں', 'Change Name or Mobile Number')}
               </button>
             </div>
           </main>
@@ -424,10 +408,18 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
               className="inline-flex items-center justify-center gap-1.5 text-[12px] font-bold text-[#d1fae5] hover:text-[#fde047] transition"
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#34d399]" />
-              <span>رہنمائی و واٹس ایپ رابطہ • ابوحماد گرافکس ڈیزائنر</span>
+              <span>
+                {tr(
+                  'رہنمائی و واٹس ایپ رابطہ • ابوحماد گرافکس ڈیزائنر',
+                  'Help & WhatsApp Contact • AbuHamad Graphics Designer'
+                )}
+              </span>
             </a>
             <div className="text-[11px] font-semibold text-[#99d5c4]/85">
-              سافٹ ویئر پروموٹڈ: ابوحماد گرافکس ڈیزائنر
+              {tr(
+                'سافٹ ویئر پروموٹڈ: ابوحماد گرافکس ڈیزائنر',
+                'Promoted by: AbuHamad Graphics Designer'
+              )}
             </div>
           </footer>
         </div>
@@ -437,7 +429,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
 
   return (
     <div
-      dir="rtl"
+      dir={dir}
       className="min-h-dvh bg-gradient-to-b from-[#04362f] via-[#064339] to-[#02201c] text-[#092D26] flex flex-col items-center justify-start px-3 py-3.5 sm:py-6"
     >
       <div className="w-full max-w-[430px] space-y-3 animate-enter">
@@ -453,11 +445,14 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <ShieldCheck className="w-5 h-5 text-[#047857] shrink-0" />
                 <span className="text-[15px] font-extrabold text-[#0b2e26] truncate">
-                  رجسٹریشن فیس (لائف ٹائم)
+                  {tr('رجسٹریشن فیس (لائف ٹائم)', 'Lifetime Registration Fee')}
                 </span>
               </div>
               <span className="rounded-full bg-[#047857] text-white px-3.5 py-1 text-xs font-extrabold whitespace-nowrap shrink-0">
-                {LICENSE_CONFIG.newCustomerFee} روپے
+                {tr(
+                  `${LICENSE_CONFIG.newCustomerFee} روپے`,
+                  `Rs ${LICENSE_CONFIG.newCustomerFee}`
+                )}
               </span>
             </div>
 
@@ -467,7 +462,10 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 <MessageCircle className="w-3 h-3 fill-current" />
               </div>
               <p className="text-[12.5px] font-semibold leading-[1.65] text-[#11302a]">
-                رجسٹریشن فیس ادا کرنے کے بعد اس کا اسکرین شاٹ حاصل کر کے واٹس ایپ پر ایڈمن کو بھیج دیں تاکہ آپ کو بروقت OTP کوڈ موصول ہو سکے۔
+                {tr(
+                  'رجسٹریشن فیس ادا کرنے کے بعد اس کا اسکرین شاٹ حاصل کر کے واٹس ایپ پر ایڈمن کو بھیج دیں تاکہ آپ کو بروقت OTP کوڈ موصول ہو سکے۔',
+                  'After paying the registration fee, send the screenshot to the admin on WhatsApp to receive your OTP code promptly.'
+                )}
               </p>
             </div>
 
@@ -479,15 +477,21 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                     <div className="flex items-center gap-1 min-w-0">
                       <Wifi className="w-3.5 h-3.5 text-[#047857] shrink-0" />
                       <span className="text-[12px] font-extrabold text-[#065f46] truncate">
-                        نئے کسٹمرز
+                        {tr('نئے کسٹمرز', 'New Customers')}
                       </span>
                     </div>
                     <span className="rounded-full bg-[#047857] text-white px-2 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0">
-                      {LICENSE_CONFIG.newCustomerFee} روپے
+                      {tr(
+                        `${LICENSE_CONFIG.newCustomerFee} روپے`,
+                        `Rs ${LICENSE_CONFIG.newCustomerFee}`
+                      )}
                     </span>
                   </div>
                   <p className="text-[11px] font-semibold leading-[1.6] text-[#1e3a34]">
-                    لاگ ان کیلئے نیٹ ضروری، بعد میں مکمل آف لائن۔ اسکرین شاٹ بھیج کر بروقت OTP کوڈ حاصل کریں۔
+                    {tr(
+                      'لاگ ان کیلئے نیٹ ضروری، بعد میں مکمل آف لائن۔ اسکرین شاٹ بھیج کر بروقت OTP کوڈ حاصل کریں۔',
+                      'Internet required for activation only; fully offline afterwards. Send screenshot to get your OTP code.'
+                    )}
                   </p>
                 </div>
               </div>
@@ -498,15 +502,21 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                     <div className="flex items-center gap-1 min-w-0">
                       <RefreshCw className="w-3.5 h-3.5 text-[#b45309] shrink-0" />
                       <span className="text-[12px] font-extrabold text-[#92400e] truncate">
-                        پرانے کسٹمرز
+                        {tr('پرانے کسٹمرز', 'Existing Users')}
                       </span>
                     </div>
                     <span className="rounded-full bg-[#d97706] text-white px-2 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0">
-                      {LICENSE_CONFIG.reunlockFee} روپے
+                      {tr(
+                        `${LICENSE_CONFIG.reunlockFee} روپے`,
+                        `Rs ${LICENSE_CONFIG.reunlockFee}`
+                      )}
                     </span>
                   </div>
                   <p className="text-[11px] font-semibold leading-[1.55] text-[#5c3d0c]">
-                    پرانی ایپ ہٹا کر یہ نیا ورژن انسٹال کریں اور صرف {LICENSE_CONFIG.reunlockFee} روپے میں اپڈیٹ کریں۔
+                    {tr(
+                      `پرانی ایپ ہٹا کر یہ نیا ورژن انسٹال کریں اور صرف ${LICENSE_CONFIG.reunlockFee} روپے میں اپڈیٹ کریں۔`,
+                      `Remove the old app, install this new version, and update for just Rs ${LICENSE_CONFIG.reunlockFee}.`
+                    )}
                   </p>
                 </div>
                 <button
@@ -516,9 +526,9 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 >
                   <span className="inline-flex items-center gap-1">
                     <KeyRound className="w-3 h-3" />
-                    <span>پرانا کوڈ لگائیں</span>
+                    <span>{tr('پرانا کوڈ لگائیں', 'Enter Existing Code')}</span>
                   </span>
-                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <ChevronLeft className={`w-3.5 h-3.5 ${isEn ? 'rotate-180' : ''}`} />
                 </button>
               </div>
             </div>
@@ -531,7 +541,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                   <span className="font-num tracking-wide text-[13px]">easypaisa</span>
                 </div>
                 <div className="flex items-center gap-1 min-w-0 truncate">
-                  <span className="text-[#facc15] font-bold">نام:</span>
+                  <span className="text-[#facc15] font-bold">{tr('نام:', 'Title:')}</span>
                   <span className="font-num font-bold text-[#fde047] text-[12.5px] truncate">
                     {LICENSE_CONFIG.easypaisaAccountTitle}
                   </span>
@@ -550,12 +560,12 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                   {copied ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-[#34d399]" />
-                      <span>کاپی ہو گیا</span>
+                      <span>{tr('کاپی ہو گیا', 'Copied')}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5" />
-                      <span>کاپی</span>
+                      <span>{tr('کاپی', 'Copy')}</span>
                     </>
                   )}
                 </button>
@@ -566,7 +576,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
             <div className="flex items-center gap-2.5 pt-0.5">
               <div className="h-px flex-1 bg-[#d1e7dd]" />
               <span className="text-[13.5px] font-extrabold text-[#065f46] whitespace-nowrap">
-                رجسٹریشن فارم پُر کریں
+                {tr('رجسٹریشن فارم پُر کریں', 'Fill Registration Form')}
               </span>
               <div className="h-px flex-1 bg-[#d1e7dd]" />
             </div>
@@ -581,28 +591,46 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
             <form onSubmit={handleRegister} className="space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[12px] font-extrabold text-[#112925] mb-1 pr-0.5">
-                    اپنا نام:
+                  <label
+                    className={`block text-[12px] font-extrabold text-[#112925] mb-1 ${
+                      isEn ? 'pl-0.5' : 'pr-0.5'
+                    }`}
+                  >
+                    {tr('اپنا نام:', 'Your Name:')}
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-[#0f8a5f] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <User
+                      className={`w-4 h-4 text-[#0f8a5f] absolute top-1/2 -translate-y-1/2 pointer-events-none ${
+                        isEn ? 'left-2.5' : 'right-2.5'
+                      }`}
+                    />
                     <input
                       type="text"
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="محمد خان"
-                      className="w-full h-[42px] rounded-xl bg-white border-[1.5px] border-[#eab308] pr-8 pl-2.5 text-[13px] font-semibold text-[#092D26] placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#eab308]/50"
+                      placeholder={tr('محمد خان', 'Muhammad Khan')}
+                      className={`w-full h-[42px] rounded-xl bg-white border-[1.5px] border-[#eab308] text-[13px] font-semibold text-[#092D26] placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#eab308]/50 ${
+                        isEn ? 'pl-8 pr-2.5' : 'pr-8 pl-2.5'
+                      }`}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[12px] font-extrabold text-[#112925] mb-1 pr-0.5">
-                    موبائل نمبر:
+                  <label
+                    className={`block text-[12px] font-extrabold text-[#112925] mb-1 ${
+                      isEn ? 'pl-0.5' : 'pr-0.5'
+                    }`}
+                  >
+                    {tr('موبائل نمبر:', 'Mobile Number:')}
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 text-[#0f8a5f] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Phone
+                      className={`w-4 h-4 text-[#0f8a5f] absolute top-1/2 -translate-y-1/2 pointer-events-none ${
+                        isEn ? 'left-2.5' : 'right-2.5'
+                      }`}
+                    />
                     <input
                       type="tel"
                       required
@@ -610,7 +638,9 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="03001234567"
-                      className="w-full h-[42px] rounded-xl bg-white border-[1.5px] border-[#eab308] pr-8 pl-2 text-[13px] font-num font-semibold text-[#092D26] text-left placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#eab308]/50"
+                      className={`w-full h-[42px] rounded-xl bg-white border-[1.5px] border-[#eab308] text-[13px] font-num font-semibold text-[#092D26] text-left placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#eab308]/50 ${
+                        isEn ? 'pl-8 pr-2' : 'pr-8 pl-2'
+                      }`}
                     />
                   </div>
                 </div>
@@ -618,7 +648,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
 
               <div className="h-[40px] rounded-xl bg-[#f4f7f8] border border-[#e2e8f0] px-3 flex items-center justify-center gap-2">
                 <span className="text-[12.5px] font-bold text-[#1e293b]">
-                  آپ کی ڈیوائس آئی ڈی:
+                  {tr('آپ کی ڈیوائس آئی ڈی:', 'Your Device ID:')}
                 </span>
                 <span className="rounded-lg bg-[#fffbeb] border-[1.5px] border-[#eab308] px-2.5 py-0.5 font-num font-extrabold text-[13px] text-[#92400e] tracking-wider">
                   {deviceId}
@@ -631,7 +661,11 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 className="w-full h-[48px] rounded-2xl bg-gradient-to-b from-[#fcd34d] via-[#eab308] to-[#ca8a04] hover:brightness-105 text-[#0b231f] font-extrabold text-[15px] shadow-[0_6px_16px_rgba(202,138,4,0.38)] cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2 active:scale-[0.99] transition"
               >
                 <CheckCircle2 className="w-5 h-5" />
-                <span>{busy ? 'رجسٹریشن محفوظ ہو رہی ہے...' : 'فارم رجسٹر کریں اور آگے بڑھیں'}</span>
+                <span>
+                  {busy
+                    ? tr('رجسٹریشن محفوظ ہو رہی ہے...', 'Saving registration...')
+                    : tr('فارم رجسٹر کریں اور آگے بڑھیں', 'Register & Continue')}
+                </span>
               </button>
             </form>
           </div>
@@ -645,10 +679,18 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
             className="inline-flex items-center justify-center gap-1.5 text-[12px] font-bold text-[#d1fae5] hover:text-[#fde047] transition"
           >
             <MessageCircle className="w-3.5 h-3.5 text-[#34d399]" />
-            <span>رہنمائی و واٹس ایپ رابطہ • ابوحماد گرافکس ڈیزائنر</span>
+            <span>
+              {tr(
+                'رہنمائی و واٹس ایپ رابطہ • ابوحماد گرافکس ڈیزائنر',
+                'Help & WhatsApp Contact • AbuHamad Graphics Designer'
+              )}
+            </span>
           </a>
           <div className="text-[11px] font-semibold text-[#99d5c4]/85">
-            سافٹ ویئر پروموٹڈ: ابوحماد گرافکس ڈیزائنر
+            {tr(
+              'سافٹ ویئر پروموٹڈ: ابوحماد گرافکس ڈیزائنر',
+              'Promoted by: AbuHamad Graphics Designer'
+            )}
           </div>
         </footer>
       </div>
@@ -673,11 +715,14 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 <div>
                   <h3 className="font-extrabold text-sm text-[#092D26]">
                     {unlockFeeMode === 'reunlock'
-                      ? 'پرانا کسٹمر / کوڈ سے ان لاک'
-                      : 'لائسنس کوڈ سے ان لاک کریں'}
+                      ? tr('پرانا کسٹمر / کوڈ سے ان لاک', 'Existing User / Unlock with Code')
+                      : tr('لائسنس کوڈ سے ان لاک کریں', 'Unlock with License Code')}
                   </h3>
                   <p className="text-[11px] text-[#475569]">
-                    ایڈمن کا دیا ہوا 6 ہندسوں کا مستقل کوڈ درج کریں
+                    {tr(
+                      'ایڈمن کا دیا ہوا 6 ہندسوں کا مستقل کوڈ درج کریں',
+                      'Enter the 6-digit permanent code provided by the admin'
+                    )}
                   </p>
                 </div>
               </div>
@@ -685,7 +730,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 type="button"
                 onClick={() => setShowUnlockModal(false)}
                 className="w-8 h-8 rounded-lg bg-[#f1f5f9] flex items-center justify-center cursor-pointer"
-                aria-label="بند کریں"
+                aria-label={tr('بند کریں', 'Close')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -700,7 +745,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
             <form onSubmit={handleUnlockSubmit} className="space-y-3">
               <div>
                 <label className="block text-xs font-bold text-[#092D26] mb-1">
-                  رجسٹرڈ موبائل نمبر
+                  {tr('رجسٹرڈ موبائل نمبر', 'Registered Mobile Number')}
                 </label>
                 <input
                   type="tel"
@@ -715,7 +760,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
 
               <div>
                 <label className="block text-xs font-bold text-[#092D26] mb-1">
-                  6 ہندسوں کا مستقل لائسنس کوڈ
+                  {tr('6 ہندسوں کا مستقل لائسنس کوڈ', '6-Digit Permanent License Code')}
                 </label>
                 <div className="relative">
                   <input
@@ -731,8 +776,12 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowModalCode((prev) => !prev)}
-                    aria-label={showModalCode ? 'کوڈ چھپائیں' : 'کوڈ دیکھیں'}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-[#64748b] absolute left-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                    aria-label={
+                      showModalCode ? tr('کوڈ چھپائیں', 'Hide code') : tr('کوڈ دیکھیں', 'Show code')
+                    }
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center text-[#64748b] absolute top-1/2 -translate-y-1/2 cursor-pointer ${
+                      isEn ? 'right-2' : 'left-2'
+                    }`}
                   >
                     {showModalCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -744,12 +793,17 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 disabled={unlockBusy || unlockCode.length !== 6}
                 className="w-full h-[46px] rounded-2xl bg-gradient-to-b from-[#fcd34d] via-[#eab308] to-[#ca8a04] text-[#0b231f] font-extrabold text-sm cursor-pointer disabled:opacity-60 shadow-sm"
               >
-                {unlockBusy ? 'تصدیق ہو رہی ہے...' : 'تصدیق کریں اور کھولیں'}
+                {unlockBusy
+                  ? tr('تصدیق ہو رہی ہے...', 'Verifying...')
+                  : tr('تصدیق کریں اور کھولیں', 'Verify & Unlock')}
               </button>
             </form>
 
             <p className="text-[11px] text-[#64748b] text-center leading-relaxed">
-              یہ کوڈ صرف آپ کے موجودہ موبائل ({deviceId}) کے ساتھ محفوظ ہوگا۔ نئے موبائل یا دوبارہ اپڈیٹ ({LICENSE_CONFIG.reunlockFee} روپے) کے لیے واٹس ایپ پر ایڈمن سے رابطہ کریں۔
+              {tr(
+                `یہ کوڈ صرف آپ کے موجودہ موبائل (${deviceId}) کے ساتھ محفوظ ہوگا۔ نئے موبائل یا دوبارہ اپڈیٹ (${LICENSE_CONFIG.reunlockFee} روپے) کے لیے واٹس ایپ پر ایڈمن سے رابطہ کریں۔`,
+                `This code will be linked only to your current device (${deviceId}). For a new device or update (Rs ${LICENSE_CONFIG.reunlockFee}), contact the admin on WhatsApp.`
+              )}
             </p>
           </div>
         </div>

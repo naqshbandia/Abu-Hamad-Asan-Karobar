@@ -1,5 +1,7 @@
 import React, {useState} from 'react';
 import {Ban, Eye, EyeOff, Lock, MessageCircle, Wifi} from 'lucide-react';
+import {AppTopBarAndMenu, type AppThemeMode} from './AppTopBarAndMenu';
+import {useLanguage} from '../i18n/LanguageContext';
 import {
   buildWhatsAppHref,
   LICENSE_CONFIG,
@@ -9,15 +11,20 @@ import {
 
 interface SecurityLockCardProps {
   state: LocalLicenseState;
+  themeMode?: AppThemeMode;
+  onThemeModeChange?: (mode: AppThemeMode) => void;
   onUnlocked: (nextState: LocalLicenseState) => void;
   onStateUpdated: (nextState: LocalLicenseState) => void;
 }
 
 export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
   state,
+  themeMode,
+  onThemeModeChange,
   onUnlocked,
   onStateUpdated,
 }) => {
+  const {dir, tr} = useLanguage();
   const [phone, setPhone] = useState(state.phone || '');
   const [code, setCode] = useState('');
   const [showCode, setShowCode] = useState(false);
@@ -52,10 +59,16 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
 
   return (
     <div
-      dir="rtl"
-      className="min-h-dvh bg-gradient-to-b from-[#04362f] via-[#064339] to-[#02201c] text-[#092D26] flex flex-col items-center justify-center p-3.5 sm:p-6"
+      dir={dir}
+      className="min-h-dvh bg-gradient-to-b from-[#04362f] via-[#064339] to-[#02201c] text-[#092D26] flex flex-col items-center justify-start px-3 py-3.5 sm:py-6"
     >
       <div className="w-full max-w-[430px] space-y-3 animate-enter">
+        <AppTopBarAndMenu
+          compactCard
+          showMenuLabelOnDesktop={false}
+          themeMode={themeMode}
+          onThemeModeChange={onThemeModeChange}
+        />
         <div className="relative overflow-hidden rounded-[26px] bg-white shadow-[0_14px_38px_rgba(0,0,0,0.3)] border border-white/80">
           <div className="h-[4px] w-full bg-gradient-to-l from-[#10b981] via-[#34d399] to-[#f59e0b]" />
 
@@ -74,15 +87,20 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
 
             <div className="space-y-1.5">
               <h1 className="text-[23px] font-extrabold text-[#0b1f1c]">
-                {state.blocked ? 'ایپ بلاک کر دی گئی ہے' : 'سیکیورٹی لاک'}
+                {state.blocked
+                  ? tr('ایپ بلاک کر دی گئی ہے', 'App Blocked')
+                  : tr('سیکیورٹی لاک', 'Security Lock')}
               </h1>
               {!state.blocked && (
                 <p className="text-[13px] font-semibold leading-[1.7] text-[#243d38]">
-                  محترم{' '}
+                  {tr('محترم', 'Dear')}{' '}
                   <span className="font-extrabold text-[#047857]">
-                    {state.name || 'کسٹمر'}
+                    {state.name || tr('کسٹمر', 'Customer')}
                   </span>
-                  ! ایپ دوبارہ کھولنے کے لیے اپنا 6 ہندسوں کا مستقل لائسنس کوڈ درج کریں۔
+                  {tr(
+                    '! ایپ دوبارہ کھولنے کے لیے اپنا 6 ہندسوں کا مستقل لائسنس کوڈ درج کریں۔',
+                    '! Enter your 6-digit permanent license code to unlock the app.'
+                  )}
                 </p>
               )}
             </div>
@@ -90,19 +108,28 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
             {!state.blocked && (
               <div className="rounded-full bg-[#eefaf4] border border-[#b8e6d1] px-4 py-1.5 text-[11.5px] font-extrabold text-[#065f46] inline-flex items-center justify-center gap-1.5">
                 <Wifi className="w-3.5 h-3.5 shrink-0" />
-                <span>صرف تصدیق کے لیے نیٹ • باقی کام آف لائن</span>
+                <span>
+                  {tr(
+                    'صرف تصدیق کے لیے نیٹ • باقی کام آف لائن',
+                    'Internet only for verification • Works offline afterwards'
+                  )}
+                </span>
               </div>
             )}
 
             <div className="rounded-2xl bg-[#f4f7f8] border border-[#e2e8f0] px-4 py-3 space-y-2 text-center">
               {state.phone && (
                 <div className="flex items-center justify-center gap-2 text-[13px]">
-                  <span className="font-bold text-[#1e293b]">موبائل نمبر:</span>
+                  <span className="font-bold text-[#1e293b]">
+                    {tr('موبائل نمبر:', 'Mobile Number:')}
+                  </span>
                   <span className="font-num font-extrabold text-[#c26d00]">{state.phone}</span>
                 </div>
               )}
               <div className="flex items-center justify-center gap-2 text-[13px]">
-                <span className="font-bold text-[#1e293b]">آپ کی ڈیوائس آئی ڈی:</span>
+                <span className="font-bold text-[#1e293b]">
+                  {tr('آپ کی ڈیوائس آئی ڈی:', 'Your Device ID:')}
+                </span>
                 <span className="rounded-lg bg-[#fffbeb] border-[1.5px] border-[#eab308] px-2.5 py-0.5 font-num font-extrabold text-[#92400e] tracking-wider">
                   {state.deviceId}
                 </span>
@@ -112,7 +139,11 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
             {state.blocked ? (
               <div className="space-y-3 text-center">
                 <div className="rounded-2xl bg-red-50 border border-red-200 p-3.5 text-xs font-bold text-red-800 leading-relaxed">
-                  {state.blockReason || 'ایڈمن کی طرف سے اس فون یا نمبر کی رسائی معطل کر دی گئی ہے۔'}
+                  {state.blockReason ||
+                    tr(
+                      'ایڈمن کی طرف سے اس فون یا نمبر کی رسائی معطل کر دی گئی ہے۔',
+                      'Access for this phone or device has been suspended by the admin.'
+                    )}
                 </div>
                 <a
                   href={buildWhatsAppHref(LICENSE_CONFIG.adminWhatsappNumber, supportMsg)}
@@ -121,7 +152,7 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
                   className="w-full h-[46px] rounded-2xl bg-[#047857] text-white font-extrabold text-sm inline-flex items-center justify-center gap-2"
                 >
                   <MessageCircle className="w-4 h-4 fill-current" />
-                  <span>واٹس ایپ پر ایڈمن سے رابطہ کریں</span>
+                  <span>{tr('واٹس ایپ پر ایڈمن سے رابطہ کریں', 'Contact Admin on WhatsApp')}</span>
                 </a>
               </div>
             ) : (
@@ -145,7 +176,7 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
                 )}
 
                 <label className="block text-[13px] font-extrabold text-[#112925]">
-                  مستقل لائسنس کوڈ (6 ہندسے):
+                  {tr('مستقل لائسنس کوڈ (6 ہندسے):', 'Permanent License Code (6 digits):')}
                 </label>
 
                 <div className="relative">
@@ -162,7 +193,11 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowCode((prev) => !prev)}
-                    aria-label={showCode ? 'کوڈ چھپائیں' : 'کوڈ دیکھیں'}
+                    aria-label={
+                      showCode
+                        ? tr('کوڈ چھپائیں', 'Hide code')
+                        : tr('کوڈ دیکھیں', 'Show code')
+                    }
                     className="w-9 h-9 rounded-lg flex items-center justify-center text-[#64748b] hover:text-[#092D26] absolute left-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
                   >
                     {showCode ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
@@ -175,7 +210,9 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
                   className="w-full h-[48px] rounded-2xl bg-gradient-to-b from-[#fcd34d] via-[#eab308] to-[#ca8a04] text-[#0b231f] font-extrabold text-[15px] shadow-[0_6px_16px_rgba(202,138,4,0.38)] cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-2"
                 >
                   <Lock className="w-4 h-4" />
-                  <span>{busy ? 'تصدیق ہو رہی ہے...' : 'ان لاک کریں (Unlock App)'}</span>
+                  <span>
+                    {busy ? tr('تصدیق ہو رہی ہے...', 'Verifying...') : tr('ان لاک کریں (Unlock App)', 'Unlock App')}
+                  </span>
                 </button>
 
                 <a
@@ -185,7 +222,7 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
                   className="w-full h-[44px] rounded-2xl bg-[#047857] hover:bg-[#065f46] text-white font-bold text-sm inline-flex items-center justify-center gap-2"
                 >
                   <MessageCircle className="w-4 h-4 fill-current" />
-                  <span>واٹس ایپ پر مدد حاصل کریں</span>
+                  <span>{tr('واٹس ایپ پر مدد حاصل کریں', 'Get Help on WhatsApp')}</span>
                 </a>
               </form>
             )}

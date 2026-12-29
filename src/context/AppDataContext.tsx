@@ -14,6 +14,7 @@ import type {
   ChakBill,
   ChakPayment,
   Customer,
+  CustomerRole,
   LabourEntry,
   LabourWorker,
   LedgerEntry,
@@ -84,6 +85,7 @@ interface AppDataContextValue {
     phone: string;
     address?: string;
     notes?: string;
+    role?: CustomerRole;
     folderKey?: PageKey;
   }) => Promise<Customer>;
   saveCustomersBulk: (
@@ -92,6 +94,7 @@ interface AppDataContextValue {
   ) => Promise<Customer[]>;
   assignCustomerToFolder: (customerId: string, folderKey: PageKey) => Promise<void>;
   removeCustomerFromLedger: (customerId: string) => Promise<void>;
+  removeCustomerFromChak: (customerId: string) => Promise<void>;
   deleteCustomer: (id: string) => Promise<void>;
 
   saveLedgerEntry: (input: Omit<LedgerEntry, 'id' | 'createdAt' | 'updatedAt' | 'timestamp'> & {id?: string}) => Promise<LedgerEntry>;
@@ -190,13 +193,13 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
       let chakTotal = 0;
       let chakBillCount = 0;
       for (const b of chakBills) {
-        if (b.customerId !== customerId) continue;
+        if (b.archived || b.customerId !== customerId) continue;
         chakTotal += b.totalAmount;
         chakBillCount += 1;
       }
       let chakReceived = 0;
       for (const p of chakPayments) {
-        if (p.customerId !== customerId) continue;
+        if (p.archived || p.customerId !== customerId) continue;
         chakReceived += p.amount;
       }
       const chakBalance = round2(chakTotal - chakReceived);
@@ -235,7 +238,12 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
       for (const l of labourEntries) {
         if (l.customerId !== customerId) continue;
         if (l.kind === 'attendance') {
-          if (l.status !== 'absent') labourDays += 1;
+          const isSpecial =
+            l.entrySubtype === 'bundle' ||
+            l.entrySubtype === 'opening' ||
+            l.location === 'پرانا حساب' ||
+            (l.description || '').startsWith('سابقہ /');
+          if (!isSpecial && l.status !== 'absent') labourDays += 1;
           labourMinutes += l.totalMinutes ?? 0;
           labourTotal += l.amount;
         } else {
@@ -297,6 +305,7 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
           phone: input.phone.trim(),
           address: (input.address ?? '').trim(),
           notes: (input.notes ?? '').trim(),
+          role: input.role ?? existing.role,
           folders: mergedFolders,
           updatedAt: now,
         };
@@ -316,6 +325,7 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
         phone: input.phone.trim(),
         address: (input.address ?? '').trim(),
         notes: (input.notes ?? '').trim(),
+        role: input.role ?? (input.folderKey === 'labour' ? 'worker' : 'customer'),
         folders: input.folderKey ? [input.folderKey] : [],
         createdAt: now,
         updatedAt: now,
@@ -427,13 +437,45 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
     async (id: string) => {
       const target = customerMap.get(id);
       if (!target) return;
-      await dbApi.deleteCustomer(id);
+      const now = new Date().toISOString();
+      const billsToArchive = chakBills.filter((b) => b.customerId === id && !b.archived);
+      const paysToArchive = chakPayments.filter((p) => p.customerId === id && !p.archived);
+      const archivedBills = billsToArchive.map((b) => ({
+        ...b,
+        archived: true,
+        archivedCustomerName: target.name,
+        archivedAt: now,
+        updatedAt: now,
+      }));
+      const archivedPays = paysToArchive.map((p) => ({
+        ...p,
+        archived: true,
+        archivedCustomerName: target.name,
+        archivedAt: now,
+        updatedAt: now,
+      }));
+
+      await Promise.all([
+        ...archivedBills.map((b) => dbApi.putChakBill(b)),
+        ...archivedPays.map((p) => dbApi.putChakPayment(p)),
+        dbApi.deleteCustomer(id),
+      ]);
+
+      if (archivedBills.length > 0) {
+        const map = new Map(archivedBills.map((b) => [b.id, b]));
+        setChakBills((prev) => prev.map((b) => map.get(b.id) ?? b));
+      }
+      if (archivedPays.length > 0) {
+        const map = new Map(archivedPays.map((p) => [p.id, p]));
+        setChakPayments((prev) => prev.map((p) => map.get(p.id) ?? p));
+      }
+
       const log = await addAuditLog('delete', 'customer', id, `کسٹمر حذف: ${target.name}`);
       setCustomers((prev) => prev.filter((c) => c.id !== id));
       await pushLog(log);
       notify('کسٹمر حذف کر دیا گیا۔', 'info');
     },
-    [customerMap, notify, pushLog]
+    [customerMap, chakBills, chakPayments, notify, pushLog]
   );
 
   const saveLedgerEntry: AppDataContextValue['saveLedgerEntry'] = useCallback(
@@ -817,6 +859,83 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
     [customerMap, ledgerEntries, chakBills, chakPayments, pieceEntries, labourWorkers, labourEntries, notify, pushLog]
   );
 
+  const removeCustomerFromChak = useCallback(
+    async (customerId: string) => {
+      const target = customerMap.get(customerId);
+      if (!target) return;
+
+      const now = new Date().toISOString();
+      const billsToArchive = chakBills.filter((b) => b.customerId === customerId && !b.archived);
+      const paysToArchive = chakPayments.filter((p) => p.customerId === customerId && !p.archived);
+      const archivedBills = billsToArchive.map((b) => ({
+        ...b,
+        archived: true,
+        archivedCustomerName: target.name,
+        archivedAt: now,
+        updatedAt: now,
+      }));
+      const archivedPays = paysToArchive.map((p) => ({
+        ...p,
+        archived: true,
+        archivedCustomerName: target.name,
+        archivedAt: now,
+        updatedAt: now,
+      }));
+
+      await Promise.all([
+        ...archivedBills.map((b) => dbApi.putChakBill(b)),
+        ...archivedPays.map((p) => dbApi.putChakPayment(p)),
+      ]);
+
+      if (archivedBills.length > 0) {
+        const map = new Map(archivedBills.map((b) => [b.id, b]));
+        setChakBills((prev) => prev.map((b) => map.get(b.id) ?? b));
+      }
+      if (archivedPays.length > 0) {
+        const map = new Map(archivedPays.map((p) => [p.id, p]));
+        setChakPayments((prev) => prev.map((p) => map.get(p.id) ?? p));
+      }
+
+      const remainingFolders = (target.folders ?? []).filter((f) => f !== 'chak');
+      const hasOtherData =
+        remainingFolders.length > 0 ||
+        ledgerEntries.some((e) => e.customerId === customerId) ||
+        pieceEntries.some((p) => p.customerId === customerId) ||
+        labourWorkers.some((w) => w.customerId === customerId) ||
+        labourEntries.some((l) => l.customerId === customerId);
+
+      if (hasOtherData) {
+        const updated: Customer = {
+          ...target,
+          folders: remainingFolders,
+          updatedAt: now,
+        };
+        await dbApi.putCustomer(updated);
+        setCustomers((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+        const log = await addAuditLog(
+          'delete',
+          'chak',
+          customerId,
+          `چک حساب سے ہٹایا گیا (ہسٹری میں محفوظ): ${target.name} (${archivedBills.length} بل، ${archivedPays.length} وصولیاں)`
+        );
+        await pushLog(log);
+        notify(`"${target.name}" چک سے ہٹا دیا گیا — پرانا حساب ہسٹری میں محفوظ ہے۔`, 'info');
+      } else {
+        await dbApi.deleteCustomer(customerId);
+        setCustomers((prev) => prev.filter((c) => c.id !== customerId));
+        const log = await addAuditLog(
+          'delete',
+          'customer',
+          customerId,
+          `چک کسٹمر حذف (ہسٹری میں محفوظ): ${target.name}`
+        );
+        await pushLog(log);
+        notify(`"${target.name}" حذف ہو گیا — پرانا حساب ہسٹری میں محفوظ ہے۔`, 'info');
+      }
+    },
+    [customerMap, ledgerEntries, chakBills, chakPayments, pieceEntries, labourWorkers, labourEntries, notify, pushLog]
+  );
+
   const value: AppDataContextValue = {
     loading,
     customers,
@@ -838,6 +957,7 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
     saveCustomersBulk,
     assignCustomerToFolder,
     removeCustomerFromLedger,
+    removeCustomerFromChak,
     deleteCustomer,
     saveLedgerEntry,
     deleteLedgerEntry,

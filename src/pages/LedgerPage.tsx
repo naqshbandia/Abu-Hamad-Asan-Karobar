@@ -35,6 +35,7 @@ import {ContactPickerButton} from '../components/ContactPickerButton';
 import {CustomerFormModal} from '../components/CustomerFormModal';
 import {ReceiptPreviewModal, type ReceiptPreviewData} from '../components/ReceiptPreviewModal';
 import {useAppData} from '../context/AppDataContext';
+import {useLanguage} from '../i18n/LanguageContext';
 import type {Customer, LedgerEntry, LedgerEntryType} from '../types/business';
 import {
   extractQtyRateFromEntry,
@@ -180,6 +181,7 @@ const DirectionBadge: React.FC<{
 };
 
 export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCustomerId}) => {
+  const {tr} = useLanguage();
   const {
     customers,
     ledgerEntries,
@@ -655,14 +657,18 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 <BookOpenCheck className="w-4 h-4" />
               </div>
               <h2 className="text-base sm:text-lg font-bold text-[#092D26]">
-                عام کھاتہ (مجموعی حساب)
+                {tr('عام کھاتہ (مجموعی حساب)', 'General Ledger (Summary)')}
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setHideTotals((v) => !v)}
               className="p-2 rounded-xl text-[#092D26]/65 hover:bg-[#F8F0DF] cursor-pointer"
-              aria-label={hideTotals ? 'رقم دکھائیں' : 'رقم چھپائیں'}
+              aria-label={
+                hideTotals
+                  ? tr('رقم دکھائیں', 'Show amounts')
+                  : tr('رقم چھپائیں', 'Hide amounts')
+              }
             >
               {hideTotals ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>

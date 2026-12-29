@@ -17,6 +17,8 @@ export type PieceBucket = 'five' | 'ten';
 
 export type AttendanceStatus = 'present' | 'partial' | 'absent';
 
+export type CustomerRole = 'customer' | 'worker' | 'contractor';
+
 export interface Customer {
   id: string;
   code: string;
@@ -24,6 +26,7 @@ export interface Customer {
   phone: string;
   address: string;
   notes: string;
+  role?: CustomerRole;
   folders?: PageKey[];
   createdAt: string;
   updatedAt: string;
@@ -67,6 +70,9 @@ export interface ChakBill {
   totalHundreds: number;
   totalAmount: number;
   notes: string;
+  archived?: boolean;
+  archivedCustomerName?: string;
+  archivedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -79,6 +85,9 @@ export interface ChakPayment {
   timestamp: string;
   amount: number;
   description: string;
+  archived?: boolean;
+  archivedCustomerName?: string;
+  archivedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -119,6 +128,9 @@ export interface LabourEntry {
   date: string;
   timestamp: string;
   kind: 'attendance' | 'payment';
+  entrySubtype?: 'time' | 'bundle' | 'opening';
+  bundleQty?: number;
+  bundleRate?: number;
   status?: AttendanceStatus;
   actualStart?: string;
   actualEnd?: string;
@@ -132,7 +144,7 @@ export interface LabourEntry {
   overtimeRateSnapshot?: number;
   regularWage?: number;
   overtimeWage?: number;
-  amount: number; // earned wage for attendance, cash received for payment
+  amount: number; // earned wage for attendance/bundle, cash received for payment
   description: string;
   contractorName?: string;
   location?: string;

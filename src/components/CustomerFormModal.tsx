@@ -3,7 +3,8 @@ import {createPortal} from 'react-dom';
 import {MapPin, X} from 'lucide-react';
 import {ContactPickerButton} from './ContactPickerButton';
 import {useAppData} from '../context/AppDataContext';
-import type {Customer, PageKey} from '../types/business';
+import {useLanguage} from '../i18n/LanguageContext';
+import type {Customer, CustomerRole, PageKey} from '../types/business';
 
 interface CustomerFormModalProps {
   open: boolean;
@@ -20,11 +21,13 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
   onClose,
   onSaved,
 }) => {
+  const {dir, tr} = useLanguage();
   const {saveCustomer} = useAppData();
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
+  const [role, setRole] = useState<CustomerRole>(folderKey === 'labour' ? 'worker' : 'customer');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -34,8 +37,9 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
     setAddress(editing?.address ?? '');
     setPhone(editing?.phone ?? '');
     setNotes(editing?.notes ?? '');
+    setRole(editing?.role ?? (folderKey === 'labour' ? 'worker' : 'customer'));
     setError('');
-  }, [open, editing]);
+  }, [open, editing, folderKey]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -55,6 +59,7 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
         address: address.trim(),
         phone: phone.trim(),
         notes: notes.trim(),
+        role,
         folderKey,
       });
       onSaved?.(saved);
@@ -68,7 +73,7 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
 
   return createPortal(
     <div
-      dir="rtl"
+      dir={dir}
       className="no-print fixed inset-0 z-[95] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs sm:p-4 animate-fade-in"
     >
       <div
@@ -79,13 +84,15 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
         <div className="w-10 h-1.5 bg-[#092D26]/15 rounded-full mx-auto mt-2.5 sm:hidden" />
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#092D26]/10 bg-[#092D26] text-white">
           <h3 className="text-base font-bold">
-            {editing ? 'کسٹمر میں ترمیم' : 'نیا کسٹمر شامل کریں'}
+            {editing
+              ? tr('کسٹمر میں ترمیم', 'Edit Customer')
+              : tr('نیا کسٹمر شامل کریں', 'Add New Customer')}
           </h3>
           <button
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-white/80 hover:bg-white/10 cursor-pointer"
-            aria-label="بند کریں"
+            aria-label={tr('بند کریں', 'Close')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -111,35 +118,70 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-[#092D26] mb-1">
-              کسٹمر کا نام <span className="text-red-600">*</span>
+              {tr('کسٹمر کا نام', 'Customer Name')} <span className="text-red-600">*</span>
             </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="مثلاً: محمد احمد"
+              placeholder={tr('مثلاً: محمد احمد', 'e.g. Muhammad Ahmad')}
               autoFocus
               className="w-full h-[42px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-3 text-sm text-[#092D26] placeholder:text-[#092D26]/40 focus:border-[#155C47] focus:bg-white"
             />
           </div>
 
           <div>
+            <label className="block text-xs font-semibold text-[#092D26] mb-1.5">
+              {tr('حیثیت / قسم منتخب کریں', 'Select Role / Type')}
+            </label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  {k: 'customer', label: tr('کسٹمر', 'Customer')},
+                  {k: 'worker', label: tr('مزدور', 'Worker')},
+                  {k: 'contractor', label: tr('ٹھیکے دار', 'Contractor')},
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.k}
+                  type="button"
+                  onClick={() => setRole(opt.k)}
+                  className={`h-[38px] rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                    role === opt.k
+                      ? opt.k === 'contractor'
+                        ? 'bg-[#D4AF37] text-[#092D26] border-[#D4AF37] shadow-xs'
+                        : opt.k === 'worker'
+                        ? 'bg-[#092D26] text-[#E4C56E] border-[#092D26] shadow-xs'
+                        : 'bg-[#155C47] text-white border-[#155C47] shadow-xs'
+                      : 'bg-[#F8F0DF]/40 text-[#092D26]/75 border-[#092D26]/15 hover:bg-[#F8F0DF]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
             <label className="text-xs font-semibold text-[#092D26] mb-1 inline-flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-[#8F6E17]" />
-              <span>گاؤں / جگہ کا نام (اختیاری)</span>
+              <span>{tr('گاؤں / جگہ کا نام (اختیاری)', 'Village / Address (Optional)')}</span>
             </label>
             <input
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="مثلاً: چک نمبر 45، محلہ یا شہر"
+              placeholder={tr('مثلاً: چک نمبر 45، محلہ یا شہر', 'e.g. Street, Village, or City')}
               className="w-full h-[42px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-3 text-sm text-[#092D26] placeholder:text-[#092D26]/40 focus:border-[#155C47] focus:bg-white"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-[#092D26] mb-1">
-              موبائل نمبر <span className="text-[#092D26]/50 font-normal">(اختیاری — خالی بھی چھوڑ سکتے ہیں)</span>
+              {tr('موبائل نمبر', 'Phone Number')}{' '}
+              <span className="text-[#092D26]/50 font-normal">
+                {tr('(اختیاری — خالی بھی چھوڑ سکتے ہیں)', '(Optional)')}
+              </span>
             </label>
             <input
               type="tel"
@@ -153,13 +195,13 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-[#092D26] mb-1">
-              نوٹ (اختیاری)
+              {tr('نوٹ (اختیاری)', 'Note (Optional)')}
             </label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="مختصر نوٹ"
+              placeholder={tr('مختصر نوٹ', 'Short note')}
               className="w-full h-[40px] rounded-xl border border-[#092D26]/15 bg-[#F8F0DF]/25 px-3 text-sm text-[#092D26] placeholder:text-[#092D26]/40"
             />
           </div>
@@ -170,14 +212,14 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
               disabled={saving}
               className="flex-1 h-[44px] rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm transition-colors cursor-pointer disabled:opacity-60"
             >
-              {saving ? 'محفوظ ہو رہا ہے...' : 'محفوظ کریں'}
+              {saving ? tr('محفوظ ہو رہا ہے...', 'Saving...') : tr('محفوظ کریں', 'Save')}
             </button>
             <button
               type="button"
               onClick={onClose}
               className="h-[44px] rounded-xl border border-[#092D26]/15 bg-[#F8F0DF] px-4 text-sm font-semibold text-[#092D26] hover:bg-[#F8F0DF]/70 cursor-pointer"
             >
-              منسوخ
+              {tr('منسوخ', 'Cancel')}
             </button>
           </div>
         </form>

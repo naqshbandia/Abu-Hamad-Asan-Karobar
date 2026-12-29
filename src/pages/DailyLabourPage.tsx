@@ -7,7 +7,9 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  Delete,
   Download,
+  Edit3,
   Eye,
   EyeOff,
   FileText,
@@ -15,6 +17,7 @@ import {
   History,
   MessageCircle,
   MessageSquare,
+  Package,
   Plus,
   Search,
   Trash2,
@@ -24,17 +27,22 @@ import {
 } from 'lucide-react';
 import {ConfirmModal} from '../components/ConfirmModal';
 import {ContactPickerButton} from '../components/ContactPickerButton';
+import {CustomerFormModal} from '../components/CustomerFormModal';
 import {ReceiptPreviewModal, type ReceiptPreviewData} from '../components/ReceiptPreviewModal';
 import {useAppData} from '../context/AppDataContext';
-import type {AttendanceStatus, LabourEntry, LabourWorker} from '../types/business';
+import {useLanguage} from '../i18n/LanguageContext';
+import type {AttendanceStatus, Customer, CustomerRole, LabourEntry, LabourWorker} from '../types/business';
 import {
   calculateLabourWage,
   downloadTextFile,
+  evaluateCalcExpression,
   formatClockTime24To12,
   formatDisplayDate,
   formatMinutesAsUrdu,
   formatMoney,
   formatNumber,
+  getCustomerRoleBadgeClass,
+  getCustomerRoleLabel,
   getUrduWeekday,
   openWhatsAppShare,
   round2,
@@ -59,11 +67,61 @@ interface DisplayRow {
   notes: string;
   isPaymentOnly: boolean;
   isOpening: boolean;
+  isBundle: boolean;
+  bundleQty: number;
+  bundleRate: number;
 }
 
 const OPENING_LOCATION_TAG = 'پرانا حساب';
+const BUNDLE_LOCATION_TAG = 'بنڈل چانٹی';
+const LAST_BUNDLE_RATE_KEY = 'ak_last_bundle_rate';
+
 const isOpeningEntry = (e: LabourEntry): boolean =>
-  e.location === OPENING_LOCATION_TAG || (e.description || '').startsWith('سابقہ /');
+  e.entrySubtype === 'opening' ||
+  e.location === OPENING_LOCATION_TAG ||
+  (e.description || '').startsWith('سابقہ /');
+
+const isBundleEntry = (e: LabourEntry): boolean =>
+  e.entrySubtype === 'bundle' ||
+  e.location === BUNDLE_LOCATION_TAG ||
+  (Boolean(e.bundleQty) && Boolean(e.bundleRate));
+
+const getRolePhrases = (role: CustomerRole) => {
+  if (role === 'contractor') {
+    return {
+      roleLabel: 'ٹھیکے دار',
+      posCardTitle: 'ٹھیکے دار سے لینا باقی ہے',
+      posShort: 'لینا ہے',
+      posPdf: 'باقی حق (ٹھیکے دار سے لینا)',
+      posPdfShort: 'لینا',
+      posShare: 'باقی رقم (آپ نے دینی ہے)',
+      negCardTitle: 'ٹھیکے دار کو دینا باقی (ایڈوانس)',
+      negShort: 'دینا (ایڈوانس)',
+      negPdf: 'ایڈوانس (ٹھیکے دار کو دینا)',
+      negPdfShort: 'دینا (ایڈوانس)',
+      negShare: 'ایڈوانس (ہم نے دینی ہے)',
+      payLabel: 'وصول شدہ رقم (ٹھیکے دار سے)',
+      payRowLabel: 'وصولی (ٹھیکے دار سے)',
+      posIsGood: true,
+    };
+  }
+  return {
+    roleLabel: 'مزدور',
+    posCardTitle: 'مزدور کو دینا باقی ہے',
+    posShort: 'دینے ہیں',
+    posPdf: 'باقی حق (ہم نے دینی ہے)',
+    posPdfShort: 'دینا',
+    posShare: 'باقی رقم (ہم نے دینی ہے)',
+    negCardTitle: 'ایڈوانس (مزدور سے لینا)',
+    negShort: 'ایڈوانس',
+    negPdf: 'ایڈوانس (آپ کے ذمہ)',
+    negPdfShort: 'ایڈوانس',
+    negShare: 'ایڈوانس (آپ کے ذمہ)',
+    payLabel: 'مزدور کو دی گئی رقم (ادائیگی)',
+    payRowLabel: 'ادائیگی / وصول',
+    posIsGood: false,
+  };
+};
 
 interface LegacyHtmlRecord {
   id?: string | number;
@@ -92,6 +150,7 @@ function addHoursToTime(hhmm: string, hoursToAdd: number): string {
 }
 
 export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initialCustomerId}) => {
+  const {tr} = useLanguage();
   const {
     customers,
     labourWorkers,
@@ -123,6 +182,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
   const [newAddress, setNewAddress] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newWage, setNewWage] = useState(String(settings.defaultDailyWage || 1200));
+  const [newRole, setNewRole] = useState<'worker' | 'contractor'>('worker');
   const [newOpeningType, setNewOpeningType] = useState<'none' | 'earned' | 'advance'>('none');
   const [newOpeningAmount, setNewOpeningAmount] = useState('');
 
@@ -132,8 +192,17 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
   const [filterDate, setFilterDate] = useState('');
 
   // Full-screen Entry Sheet
-  const [sheetMode, setSheetMode] = useState<'attendance' | 'payment' | 'opening' | null>(null);
+  const [sheetMode, setSheetMode] = useState<'attendance' | 'bundle' | 'payment' | 'opening' | null>(null);
   const [openingType, setOpeningType] = useState<'earned' | 'advance'>('earned');
+  const [bundleRateInput, setBundleRateInput] = useState<string>(() => {
+    try {
+      return localStorage.getItem(LAST_BUNDLE_RATE_KEY) || '4.5';
+    } catch {
+      return '4.5';
+    }
+  });
+  const [bundleQtyInput, setBundleQtyInput] = useState<string>('');
+  const [bundleActiveField, setBundleActiveField] = useState<'qty' | 'rate'>('qty');
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
   const [editingLinkedPaymentId, setEditingLinkedPaymentId] = useState<string | null>(null);
   const [status, setStatus] = useState<AttendanceStatus>('present');
@@ -149,6 +218,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
   const [notes, setNotes] = useState('');
 
   // Modals & backup import/export
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [deleteRowTarget, setDeleteRowTarget] = useState<DisplayRow | null>(null);
   const [deleteWorkerTarget, setDeleteWorkerTarget] = useState<{
     worker: LabourWorker;
@@ -165,8 +235,11 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
     return labourWorkers
       .map((w) => {
         const cust = getCustomerById(w.customerId);
+        const role: CustomerRole = cust?.role === 'contractor' ? 'contractor' : 'worker';
         let earned = 0;
         let regularEarned = 0;
+        let bundleEarned = 0;
+        let bundleQtyTotal = 0;
         let openingEarned = 0;
         let received = 0;
         let regularReceived = 0;
@@ -177,10 +250,14 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           if (e.workerId !== w.id) continue;
           entryCount += 1;
           const opening = isOpeningEntry(e);
+          const bundle = !opening && isBundleEntry(e);
           if (e.kind === 'attendance') {
             earned += e.amount;
             if (opening) {
               openingEarned += e.amount;
+            } else if (bundle) {
+              bundleEarned += e.amount;
+              bundleQtyTotal += e.bundleQty || 0;
             } else {
               regularEarned += e.amount;
               if (e.status !== 'absent') days += 1;
@@ -194,15 +271,18 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
         return {
           worker: w,
           customer: cust,
-          name: cust?.name || 'مزدور',
+          role,
+          name: cust?.name || (role === 'contractor' ? 'ٹھیکے دار' : 'مزدور'),
           phone: cust?.phone || '',
           earned: round2(earned),
           regularEarned: round2(regularEarned),
+          bundleEarned: round2(bundleEarned),
+          bundleQtyTotal: round2(bundleQtyTotal),
           openingEarned: round2(openingEarned),
           received: round2(received),
           regularReceived: round2(regularReceived),
           openingAdvance: round2(openingAdvance),
-          balance: round2(earned - received), // >0 = we owe worker (دینے ہیں), <0 = advance (مزدور کے ذمہ)
+          balance: round2(earned - received),
           days,
           entryCount,
         };
@@ -214,19 +294,27 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
     let totalDene = 0;
     let totalAdvance = 0;
     let totalDays = 0;
+    let totalBundles = 0;
     let totalEarned = 0;
     let totalReceived = 0;
     for (const item of workerItems) {
       totalDays += item.days;
+      totalBundles += item.bundleQtyTotal;
       totalEarned += item.earned;
       totalReceived += item.received;
-      if (item.balance > 0) totalDene += item.balance;
-      else if (item.balance < 0) totalAdvance += Math.abs(item.balance);
+      if (item.role === 'contractor') {
+        if (item.balance > 0) totalAdvance += item.balance;
+        else if (item.balance < 0) totalDene += Math.abs(item.balance);
+      } else {
+        if (item.balance > 0) totalDene += item.balance;
+        else if (item.balance < 0) totalAdvance += Math.abs(item.balance);
+      }
     }
     return {
       totalDene: round2(totalDene),
       totalAdvance: round2(totalAdvance),
       totalDays,
+      totalBundles: round2(totalBundles),
       totalEarned: round2(totalEarned),
       totalReceived: round2(totalReceived),
     };
@@ -265,6 +353,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
     let running = 0;
     for (const e of sortedAsc) {
       const opening = isOpeningEntry(e);
+      const bundle = !opening && isBundleEntry(e);
       if (e.kind === 'attendance') {
         const linkedPayment = e.linkedPaymentId ? paymentById.get(e.linkedPaymentId) : undefined;
         const earned = round2(e.amount);
@@ -276,18 +365,23 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           linkedPayment,
           date: e.date,
           contractor: activeWorker.name,
-          location: opening ? '' : e.location || '',
-          startTime: opening ? '' : e.actualStart || '08:00',
-          endTime: opening ? '' : e.actualEnd || '16:00',
-          workedMinutes: opening || e.status === 'absent' ? 0 : e.totalMinutes ?? 0,
-          crossesMidnight: opening ? false : Boolean(e.crossesMidnight),
+          location: opening || bundle ? '' : e.location || '',
+          startTime: opening || bundle ? '' : e.actualStart || '08:00',
+          endTime: opening || bundle ? '' : e.actualEnd || '16:00',
+          workedMinutes: opening || bundle || e.status === 'absent' ? 0 : e.totalMinutes ?? 0,
+          crossesMidnight: opening || bundle ? false : Boolean(e.crossesMidnight),
           earned,
           received,
           remaining: round2(earned - received),
           runningBalance: running,
-          notes: e.description || (opening ? 'سابقہ / پرانی مزدوری بقایا' : ''),
+          notes:
+            e.description ||
+            (opening ? 'سابقہ / پرانی مزدوری بقایا' : bundle ? 'بنڈل چانٹی' : ''),
           isPaymentOnly: false,
           isOpening: opening,
+          isBundle: bundle,
+          bundleQty: e.bundleQty || 0,
+          bundleRate: e.bundleRate || 0,
         });
       } else if (!linkedPaymentIds.has(e.id)) {
         const received = round2(e.amount);
@@ -309,6 +403,9 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           notes: e.description || (opening ? 'سابقہ / پرانا ایڈوانس' : 'ادائیگی / وصول'),
           isPaymentOnly: true,
           isOpening: opening,
+          isBundle: false,
+          bundleQty: 0,
+          bundleRate: 0,
         });
       }
     }
@@ -329,8 +426,34 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
   const safeScheduledHours = Math.max(0.5, Number(scheduledHoursInput) || 8);
   const hourlyRate = round2(safeDailyWage / safeScheduledHours);
 
+  const bundleQtyVal = Math.max(0, evaluateCalcExpression(bundleQtyInput));
+  const bundleRateVal = Math.max(0, evaluateCalcExpression(bundleRateInput));
+  const bundleTotalVal = round2(bundleQtyVal * bundleRateVal);
+
   const liveCalc = useMemo(() => {
-    const rec = Math.max(0, Number(receivedInput) || 0);
+    const rec = Math.max(
+      0,
+      sheetMode === 'opening'
+        ? evaluateCalcExpression(receivedInput)
+        : Number(receivedInput) || 0
+    );
+    if (sheetMode === 'bundle') {
+      return {
+        crossesMidnight: false,
+        totalMinutes: 0,
+        scheduledMinutes: 0,
+        regularMinutes: 0,
+        overtimeMinutes: 0,
+        dailyWageSnapshot: safeDailyWage,
+        hourlyRateSnapshot: hourlyRate,
+        overtimeRateSnapshot: hourlyRate,
+        regularWage: bundleTotalVal,
+        overtimeWage: 0,
+        amount: bundleTotalVal,
+        received: 0,
+        remaining: bundleTotalVal,
+      };
+    }
     if (sheetMode === 'payment' || sheetMode === 'opening') {
       const isOpeningEarned = sheetMode === 'opening' && openingType === 'earned';
       return {
@@ -362,7 +485,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
       received: rec,
       remaining: round2(calc.amount - rec),
     };
-  }, [sheetMode, openingType, safeDailyWage, safeScheduledHours, hourlyRate, startTime, endTime, status, receivedInput]);
+  }, [sheetMode, openingType, bundleTotalVal, safeDailyWage, safeScheduledHours, hourlyRate, startTime, endTime, status, receivedInput]);
 
   // Previous worker balance excluding the row currently being edited (for live carry-forward total)
   const previousBalanceForSheet = useMemo(() => {
@@ -412,6 +535,17 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
         name: cleanName,
         address: newAddress.trim(),
         phone: newPhone.trim(),
+        role: newRole,
+        folderKey: 'labour',
+      });
+    } else if (cust.role !== newRole) {
+      cust = await saveCustomer({
+        id: cust.id,
+        name: cust.name,
+        address: newAddress.trim() || cust.address,
+        phone: newPhone.trim() || cust.phone,
+        notes: cust.notes,
+        role: newRole,
         folderKey: 'labour',
       });
     }
@@ -424,6 +558,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           customerId: worker.customerId,
           date: todayISO(),
           kind: 'attendance',
+          entrySubtype: 'opening',
           status: 'present',
           totalMinutes: 0,
           scheduledMinutes: 0,
@@ -438,6 +573,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           customerId: worker.customerId,
           date: todayISO(),
           kind: 'payment',
+          entrySubtype: 'opening',
           amount: openAmt,
           contractorName: cust.name,
           location: OPENING_LOCATION_TAG,
@@ -449,12 +585,16 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
     setNewName('');
     setNewAddress('');
     setNewPhone('');
+    setNewRole('worker');
     setNewOpeningType('none');
     setNewOpeningAmount('');
     setSelectedWorkerId(worker.id);
   };
 
-  const openEntrySheet = (mode: 'attendance' | 'payment' | 'opening', row?: DisplayRow) => {
+  const openEntrySheet = (
+    mode: 'attendance' | 'bundle' | 'payment' | 'opening',
+    row?: DisplayRow
+  ) => {
     if (!activeWorker) return;
     setSheetMode(mode);
     if (row) {
@@ -466,6 +606,10 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
       if (mode === 'opening') {
         setOpeningType(row.isPaymentOnly ? 'advance' : 'earned');
         setReceivedInput(String(row.isPaymentOnly ? row.received : row.earned));
+      } else if (mode === 'bundle') {
+        setBundleQtyInput(row.bundleQty ? String(row.bundleQty) : '');
+        setBundleRateInput(row.bundleRate ? String(row.bundleRate) : '4.5');
+        setBundleActiveField('qty');
       } else if (mode === 'attendance') {
         setStatus(row.entry.status || 'present');
         setStartTime(row.entry.actualStart || '08:00');
@@ -487,6 +631,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
       setDailyWageInput(String(activeWorker.worker.dailyWage || settings.defaultDailyWage || 1200));
       setScheduledHoursInput(String(activeWorker.worker.scheduledHours || settings.defaultWorkHours || 8));
       setReceivedInput('');
+      setBundleQtyInput('');
+      setBundleActiveField('qty');
       setLocation('');
       setNotes('');
     }
@@ -508,9 +654,102 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
     setEndTime(addHoursToTime(startTime || '08:00', hrs));
   };
 
+  const pressCalcKey = (key: string) => {
+    const targetSetter =
+      sheetMode === 'bundle'
+        ? bundleActiveField === 'rate'
+          ? setBundleRateInput
+          : setBundleQtyInput
+        : setReceivedInput;
+    const currentValue =
+      sheetMode === 'bundle'
+        ? bundleActiveField === 'rate'
+          ? bundleRateInput
+          : bundleQtyInput
+        : receivedInput;
+
+    if (key === 'C') {
+      targetSetter('');
+      return;
+    }
+    if (key === 'BACK') {
+      targetSetter((prev) => prev.slice(0, -1));
+      return;
+    }
+    if (key === '=') {
+      const val = evaluateCalcExpression(currentValue);
+      targetSetter(val > 0 ? String(val) : '');
+      return;
+    }
+    if ('+-×÷'.includes(key)) {
+      targetSetter((prev) => {
+        if (!prev) return '';
+        if ('+-×÷'.includes(prev[prev.length - 1])) {
+          return prev.slice(0, -1) + key;
+        }
+        return prev + key;
+      });
+      return;
+    }
+    if (key === '.') {
+      targetSetter((prev) => {
+        const lastPart = prev.split(/[+\-×÷]/).pop() || '';
+        if (lastPart.includes('.')) return prev;
+        return prev ? prev + '.' : '0.';
+      });
+      return;
+    }
+    targetSetter((prev) => {
+      if (prev === '0' && (key === '0' || key === '00')) return '0';
+      if (prev === '' && key === '00') return '0';
+      if (prev === '0' && key !== '0' && key !== '00') return key;
+      if (prev.length >= 22) return prev;
+      return prev + key;
+    });
+  };
+
   const handleSaveSheet = async () => {
     if (!activeWorker) return;
-    const recAmt = Math.max(0, Number(receivedInput) || 0);
+
+    if (sheetMode === 'bundle') {
+      if (bundleQtyVal <= 0 || bundleRateVal <= 0) {
+        notify('بنڈل کی تعداد اور فی بنڈل ریٹ درست درج کریں۔', 'error');
+        return;
+      }
+      try {
+        localStorage.setItem(LAST_BUNDLE_RATE_KEY, String(bundleRateVal));
+      } catch {
+        // ignore storage errors
+      }
+      await saveLabourEntry({
+        id: editingEntryId || undefined,
+        workerId: activeWorker.worker.id,
+        customerId: activeWorker.worker.customerId,
+        date: date || todayISO(),
+        kind: 'attendance',
+        entrySubtype: 'bundle',
+        bundleQty: bundleQtyVal,
+        bundleRate: bundleRateVal,
+        status: 'present',
+        totalMinutes: 0,
+        scheduledMinutes: 0,
+        regularWage: bundleTotalVal,
+        overtimeWage: 0,
+        amount: bundleTotalVal,
+        contractorName: activeWorker.name,
+        location: BUNDLE_LOCATION_TAG,
+        description: notes.trim() || 'بنڈل چانٹی',
+      });
+      closeSheet();
+      return;
+    }
+
+    const recAmt = Math.max(
+      0,
+      sheetMode === 'opening'
+        ? evaluateCalcExpression(receivedInput)
+        : Number(receivedInput) || 0
+    );
 
     if (sheetMode === 'opening') {
       if (recAmt <= 0) {
@@ -524,6 +763,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           customerId: activeWorker.worker.customerId,
           date: date || todayISO(),
           kind: 'attendance',
+          entrySubtype: 'opening',
           status: 'present',
           totalMinutes: 0,
           scheduledMinutes: 0,
@@ -543,6 +783,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           customerId: activeWorker.worker.customerId,
           date: date || todayISO(),
           kind: 'payment',
+          entrySubtype: 'opening',
           amount: recAmt,
           contractorName: activeWorker.name,
           location: OPENING_LOCATION_TAG,
@@ -669,31 +910,37 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
 
   const getWorkerShareText = (item: NonNullable<typeof activeWorker>) => {
     const abs = formatNumber(Math.abs(item.balance), 0);
+    const phrases = getRolePhrases(item.role);
     const lines = [
       `السلام علیکم ${item.name}!`,
-      `${settings.shopName} — آپ کی دیہاڑی کا حساب`,
+      `${settings.shopName} — آپ کی دیہاڑی کا حساب (${phrases.roleLabel})`,
     ];
-    if (item.openingEarned > 0 || item.openingAdvance > 0) {
+    if (item.openingEarned > 0 || item.openingAdvance > 0 || item.bundleQtyTotal > 0) {
       if (item.openingEarned > 0) {
         lines.push(`سابقہ / پرانی مزدوری: ${formatNumber(item.openingEarned, 0)} روپے`);
       }
       if (item.days > 0 || item.regularEarned > 0) {
-        lines.push(`نئی مزدوری (${item.days} دن): ${formatNumber(item.regularEarned, 0)} روپے`);
+        lines.push(`دیہاڑی مزدوری (${item.days} دن): ${formatNumber(item.regularEarned, 0)} روپے`);
       }
-      lines.push(`کل مزدوری (بمعہ سابقہ): ${formatNumber(item.earned, 0)} روپے`);
+      if (item.bundleQtyTotal > 0) {
+        lines.push(
+          `بنڈل چانٹی (${formatNumber(item.bundleQtyTotal, 2)} بنڈل): ${formatNumber(item.bundleEarned, 0)} روپے`
+        );
+      }
+      lines.push(`کل مزدوری: ${formatNumber(item.earned, 0)} روپے`);
       if (item.openingAdvance > 0) {
         lines.push(`سابقہ ایڈوانس: ${formatNumber(item.openingAdvance, 0)} روپے`);
       }
-      lines.push(`آپ کو دی گئی رقم: ${formatNumber(item.received, 0)} روپے`);
+      lines.push(`وصول / دی گئی رقم: ${formatNumber(item.received, 0)} روپے`);
     } else {
       lines.push(`کل دن: ${item.days}`);
       lines.push(`آپ کی کل مزدوری: ${formatNumber(item.earned, 0)} روپے`);
-      lines.push(`آپ کو دی گئی رقم: ${formatNumber(item.received, 0)} روپے`);
+      lines.push(`وصول / دی گئی رقم: ${formatNumber(item.received, 0)} روپے`);
     }
     if (item.balance > 0) {
-      lines.push(`باقی رقم (ہم نے دینی ہے): ${abs} روپے`);
+      lines.push(`${phrases.posShare}: ${abs} روپے`);
     } else if (item.balance < 0) {
-      lines.push(`ایڈوانس (آپ کے ذمہ): ${abs} روپے`);
+      lines.push(`${phrases.negShare}: ${abs} روپے`);
     } else {
       lines.push('حساب مکمل برابر ہے (0 روپے)');
     }
@@ -713,55 +960,76 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
 
   const openWorkerPdf = (item: NonNullable<typeof activeWorker>) => {
     const abs = formatNumber(Math.abs(item.balance), 0);
+    const phrases = getRolePhrases(item.role);
     const tone: 'red' | 'green' | 'default' =
-      item.balance > 0 ? 'red' : item.balance < 0 ? 'green' : 'default';
+      item.balance === 0
+        ? 'default'
+        : item.role === 'contractor'
+        ? item.balance > 0
+          ? 'green'
+          : 'red'
+        : item.balance > 0
+        ? 'red'
+        : 'green';
     const sublabel =
       item.balance > 0
-        ? 'باقی حق (ہم نے دینی ہے)'
+        ? phrases.posPdf
         : item.balance < 0
-        ? 'ایڈوانس (آپ کے ذمہ)'
+        ? phrases.negPdf
         : 'حساب برابر';
     const label =
       item.balance > 0
-        ? 'آپ کی باقی رقم (ہم نے دینی ہے)'
+        ? phrases.posCardTitle
         : item.balance < 0
-        ? 'ایڈوانس (آپ کے ذمہ)'
+        ? phrases.negCardTitle
         : 'حساب مکمل برابر';
 
     setReceipt({
-      title: 'دیہاڑی کھاتہ اسٹیٹمنٹ',
+      title: 'دیہاڑی و بنڈل کھاتہ اسٹیٹمنٹ',
       dateLabel: `${formatDisplayDate(todayISO(), settings.dateFormat)} (بروز ${getUrduWeekday(todayISO())})`,
-      partyLabel: 'مزدور / ٹھیکیدار',
+      partyLabel: phrases.roleLabel,
       partyName: item.name,
       partyPhone: item.phone,
       lastColTone: 'labour',
       summaryRows: [
-        {label: 'کل دن', value: `${item.days} دن`},
         {
-          label: item.openingEarned > 0 ? 'کل مزدوری (بمعہ سابقہ)' : 'آپ کی کل مزدوری',
+          label: item.bundleQtyTotal > 0 ? 'کل دن / بنڈل' : 'کل دن',
+          value:
+            item.bundleQtyTotal > 0
+              ? `${item.days} دن · ${formatNumber(item.bundleQtyTotal, 2)} بنڈل`
+              : `${item.days} دن`,
+        },
+        {
+          label: item.openingEarned > 0 ? 'کل مزدوری (بمعہ سابقہ)' : 'کل مزدوری',
           value: formatMoney(item.earned),
           tone: 'red',
         },
         {
-          label: item.openingAdvance > 0 ? 'دی گئی رقم (بمعہ ایڈوانس)' : 'آپ کو دی گئی رقم',
+          label: item.openingAdvance > 0 ? 'ادائیگی / وصول (بمعہ ایڈوانس)' : 'ادائیگی / وصول',
           value: formatMoney(item.received),
           tone: 'green',
         },
         {label: 'صافی بقایا', value: `${abs} روپے`, sublabel, highlight: true, tone},
       ],
-      tableHeaders: ['تاریخ / بروز', 'تفصیل / وقت', 'مزدوری', 'دی گئی رقم', 'بقایا'],
+      tableHeaders: ['تاریخ / بروز', 'تفصیل / وقت / بنڈل', 'مزدوری', 'ادائیگی / وصول', 'بقایا'],
       tableRows: activeRows.map((r) => {
         const wk = getUrduWeekday(r.date);
         const rText =
           r.runningBalance > 0
-            ? `باقی (ہم نے دینی): ${formatNumber(r.runningBalance, 0)}`
+            ? `${phrases.posPdfShort}: ${formatNumber(r.runningBalance, 0)}`
             : r.runningBalance < 0
-            ? `ایڈوانس (آپ کے ذمہ): ${formatNumber(Math.abs(r.runningBalance), 0)}`
+            ? `${phrases.negPdfShort}: ${formatNumber(Math.abs(r.runningBalance), 0)}`
             : 'برابر';
         return [
           `${formatDisplayDate(r.date, settings.dateFormat)}${wk ? ` (${wk})` : ''}`,
           r.isOpening
             ? r.notes || (r.isPaymentOnly ? 'سابقہ ایڈوانس' : 'سابقہ مزدوری')
+            : r.isBundle
+            ? (() => {
+                const line1 = `بنڈل چانٹی: ${formatNumber(r.bundleQty, 2)} بنڈل × ${formatNumber(r.bundleRate, 2)} روپے`;
+                const extra = r.notes && r.notes !== 'بنڈل چانٹی' ? r.notes : '';
+                return extra ? `${line1}\n${extra}` : line1;
+              })()
             : r.isPaymentOnly
             ? r.notes || 'ادائیگی / وصول'
             : r.entry.status === 'absent'
@@ -790,34 +1058,37 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
     const net = round2(totals.totalDene - totals.totalAdvance);
     const tone: 'red' | 'green' | 'default' = net > 0 ? 'red' : net < 0 ? 'green' : 'default';
     setReceipt({
-      title: 'تمام مزدوروں کی دیہاڑی رپورٹ',
+      title: 'تمام مزدوروں اور ٹھیکے داروں کی رپورٹ',
       dateLabel: `${formatDisplayDate(todayISO(), settings.dateFormat)} (بروز ${getUrduWeekday(todayISO())})`,
       lastColTone: 'labour',
       summaryRows: [
-        {label: 'کل مزدور', value: `${workerItems.length}`},
+        {label: 'کل افراد', value: `${workerItems.length}`},
         {label: 'کل مزدوری', value: formatMoney(totals.totalEarned), tone: 'red'},
-        {label: 'کل دی گئی رقم', value: formatMoney(totals.totalReceived), tone: 'green'},
+        {label: 'کل ادائیگی / وصول', value: formatMoney(totals.totalReceived), tone: 'green'},
         {
           label: 'صافی باقی',
           value: `${formatNumber(Math.abs(net), 0)} روپے`,
-          sublabel: net > 0 ? 'دینے ہیں (مزدوری)' : net < 0 ? 'ایڈوانس (لینے ہیں)' : 'برابر',
+          sublabel: net > 0 ? 'دینے ہیں' : net < 0 ? 'لینے ہیں' : 'برابر',
           highlight: true,
           tone,
         },
       ],
-      tableHeaders: ['نام', 'دن', 'مزدوری', 'دی گئی رقم', 'بقایا'],
-      tableRows: workerItems.map((i) => [
-        i.name,
-        `${i.days}`,
-        formatNumber(i.earned, 0),
-        formatNumber(i.received, 0),
-        i.balance > 0
-          ? `دینے ہیں: ${formatNumber(i.balance, 0)}`
-          : i.balance < 0
-          ? `ایڈوانس: ${formatNumber(Math.abs(i.balance), 0)}`
-          : 'برابر',
-      ]),
-      footerTotalLabel: net >= 0 ? 'کل دینا باقی' : 'کل ایڈوانس لینا',
+      tableHeaders: ['نام (قسم)', 'دن / بنڈل', 'مزدوری', 'ادائیگی / وصول', 'بقایا'],
+      tableRows: workerItems.map((i) => {
+        const p = getRolePhrases(i.role);
+        return [
+          `${i.name} (${p.roleLabel})`,
+          i.bundleQtyTotal > 0 ? `${i.days} دن / ${formatNumber(i.bundleQtyTotal, 0)} بنڈل` : `${i.days} دن`,
+          formatNumber(i.earned, 0),
+          formatNumber(i.received, 0),
+          i.balance > 0
+            ? `${p.posPdfShort}: ${formatNumber(i.balance, 0)}`
+            : i.balance < 0
+            ? `${p.negPdfShort}: ${formatNumber(Math.abs(i.balance), 0)}`
+            : 'برابر',
+        ];
+      }),
+      footerTotalLabel: net >= 0 ? 'کل دینا باقی' : 'کل لینا باقی',
       footerTotalValue: `${formatNumber(Math.abs(net), 0)} روپے`,
       fileNameBase: `دیہاڑی-رپورٹ-${todayISO()}`,
     });
@@ -964,26 +1235,34 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
     notify(`${count} ریکارڈ کامیابی سے شامل ہو گئے۔`);
   };
 
-  // Shared Delete Worker Confirm Modal
+  // Shared Delete Worker Confirm Modal & Edit Customer Modal
   const deleteWorkerModal = (
-    <ConfirmModal
-      open={!!deleteWorkerTarget}
-      title="مزدور کا کھاتہ حذف کریں"
-      message={
-        deleteWorkerTarget
-          ? `کیا آپ واقعی "${deleteWorkerTarget.name}" کا دیہاڑی کھاتہ (${deleteWorkerTarget.entryCount} انٹریز) حذف کرنا چاہتے ہیں؟${
-              deleteWorkerTarget.balance > 0
-                ? ` توجہ: ${formatNumber(deleteWorkerTarget.balance, 0)} روپے دینا باقی ہیں۔`
-                : deleteWorkerTarget.balance < 0
-                ? ` توجہ: ${formatNumber(Math.abs(deleteWorkerTarget.balance), 0)} روپے ایڈوانس باقی ہیں۔`
-                : ''
-            } باقی فولڈرز محفوظ رہیں گے۔`
-          : ''
-      }
-      confirmLabel="حذف کریں"
-      onCancel={() => setDeleteWorkerTarget(null)}
-      onConfirm={handleConfirmDeleteWorker}
-    />
+    <>
+      <CustomerFormModal
+        open={!!editingCustomer}
+        editing={editingCustomer}
+        folderKey="labour"
+        onClose={() => setEditingCustomer(null)}
+      />
+      <ConfirmModal
+        open={!!deleteWorkerTarget}
+        title="کھاتہ حذف کریں"
+        message={
+          deleteWorkerTarget
+            ? `کیا آپ واقعی "${deleteWorkerTarget.name}" کا دیہاڑی کھاتہ (${deleteWorkerTarget.entryCount} انٹریز) حذف کرنا چاہتے ہیں؟${
+                deleteWorkerTarget.balance > 0
+                  ? ` توجہ: ${formatNumber(deleteWorkerTarget.balance, 0)} روپے بقایا موجود ہے۔`
+                  : deleteWorkerTarget.balance < 0
+                  ? ` توجہ: ${formatNumber(Math.abs(deleteWorkerTarget.balance), 0)} روپے ایڈوانس موجود ہے۔`
+                  : ''
+              } باقی فولڈرز محفوظ رہیں گے۔`
+            : ''
+        }
+        confirmLabel="حذف کریں"
+        onCancel={() => setDeleteWorkerTarget(null)}
+        onConfirm={handleConfirmDeleteWorker}
+      />
+    </>
   );
 
   // =========================================================================
@@ -1000,14 +1279,18 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                 <HardHat className="w-4 h-4" />
               </div>
               <h2 className="text-base sm:text-lg font-bold text-[#092D26]">
-                دیہاڑی کھاتہ (مزدور اور ٹھیکیدار)
+                {tr('دیہاڑی کھاتہ (مزدور اور ٹھیکیدار)', 'Daily Labour (Workers & Contractors)')}
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setHideTotals((v) => !v)}
               className="p-2 rounded-xl text-[#092D26]/65 hover:bg-[#F8F0DF] cursor-pointer"
-              aria-label={hideTotals ? 'رقم دکھائیں' : 'رقم چھپائیں'}
+              aria-label={
+                hideTotals
+                  ? tr('رقم دکھائیں', 'Show amounts')
+                  : tr('رقم چھپائیں', 'Hide amounts')
+              }
             >
               {hideTotals ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -1022,7 +1305,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                 <div className="text-base sm:text-lg font-bold text-red-700 tabular-nums truncate">
                   {hideTotals ? '••••' : `${formatNumber(totals.totalDene, 0)} روپے`}
                 </div>
-                <div className="text-[11px] font-semibold text-red-700/90">دینے ہیں (مزدوری)</div>
+                <div className="text-[11px] font-semibold text-red-700/90">دینے ہیں</div>
               </div>
             </div>
 
@@ -1034,13 +1317,16 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                 <div className="text-base sm:text-lg font-bold text-[#155C47] tabular-nums truncate">
                   {hideTotals ? '••••' : `${formatNumber(totals.totalAdvance, 0)} روپے`}
                 </div>
-                <div className="text-[11px] font-semibold text-[#155C47]">ایڈوانس (لینے ہیں)</div>
+                <div className="text-[11px] font-semibold text-[#155C47]">لینے ہیں</div>
               </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#092D26]/8 text-[11px] font-semibold text-[#092D26]/70">
-            <span>کل دن: {totals.totalDays}</span>
+            <span>
+              کل دن: {totals.totalDays}
+              {totals.totalBundles > 0 ? ` · بنڈل: ${formatNumber(totals.totalBundles, 0)}` : ''}
+            </span>
             <span>مزدوری: {hideTotals ? '••••' : formatMoney(totals.totalEarned)}</span>
             <span>ادائیگی: {hideTotals ? '••••' : formatMoney(totals.totalReceived)}</span>
           </div>
@@ -1118,6 +1404,10 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           <div className="rounded-2xl bg-white border border-[#092D26]/10 shadow-xs overflow-hidden divide-y divide-[#092D26]/8">
             {filteredWorkers.map((item) => {
               const abs = formatNumber(Math.abs(item.balance), 0);
+              const phrases = getRolePhrases(item.role);
+              const posColor = phrases.posIsGood ? 'text-[#155C47]' : 'text-red-700';
+              const posSubColor = phrases.posIsGood ? 'text-[#155C47]' : 'text-red-600';
+              const negColor = phrases.posIsGood ? 'text-red-700' : 'text-[#155C47]';
               return (
                 <div
                   key={item.worker.id}
@@ -1133,11 +1423,17 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         {item.name.trim().slice(0, 1) || 'م'}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-sm sm:text-base font-bold text-[#092D26] truncate">
-                          {item.name}
+                        <div className="text-sm sm:text-base font-bold text-[#092D26] flex items-center gap-1.5 min-w-0">
+                          <span className="truncate">{item.name}</span>
+                          <span
+                            className={`shrink-0 px-1.5 py-0.5 rounded-md text-[9px] font-bold leading-none ${getCustomerRoleBadgeClass(item.role)}`}
+                          >
+                            {getCustomerRoleLabel(item.role)}
+                          </span>
                         </div>
                         <div className="text-[11px] text-[#092D26]/55 truncate">
                           دیہاڑی: {formatNumber(item.worker.dailyWage, 0)} · {item.days} دن
+                          {item.bundleQtyTotal > 0 ? ` · ${formatNumber(item.bundleQtyTotal, 0)} بنڈل` : ''}
                         </div>
                       </div>
                     </div>
@@ -1145,13 +1441,13 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     <div className="text-left shrink-0 tabular-nums">
                       {item.balance > 0 ? (
                         <>
-                          <div className="text-sm font-bold text-red-700">{abs} روپے</div>
-                          <div className="text-[10px] font-semibold text-red-600">دینے ہیں</div>
+                          <div className={`text-sm font-bold ${posColor}`}>{abs} روپے</div>
+                          <div className={`text-[10px] font-semibold ${posSubColor}`}>{phrases.posShort}</div>
                         </>
                       ) : item.balance < 0 ? (
                         <>
-                          <div className="text-sm font-bold text-[#155C47]">{abs} روپے</div>
-                          <div className="text-[10px] font-semibold text-[#155C47]">ایڈوانس</div>
+                          <div className={`text-sm font-bold ${negColor}`}>{abs} روپے</div>
+                          <div className={`text-[10px] font-semibold ${negColor}`}>{phrases.negShort}</div>
                         </>
                       ) : (
                         <>
@@ -1162,22 +1458,35 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     </div>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDeleteWorkerTarget({
-                        worker: item.worker,
-                        name: item.name,
-                        balance: item.balance,
-                        entryCount: item.entryCount,
-                      })
-                    }
-                    className="w-8 h-8 rounded-xl bg-red-50/80 text-red-600 hover:bg-red-100 flex items-center justify-center shrink-0 cursor-pointer"
-                    aria-label={`${item.name} کا کھاتہ حذف کریں`}
-                    title="کھاتہ حذف کریں"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {item.customer && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingCustomer(item.customer!)}
+                        className="w-8 h-8 rounded-xl bg-[#F8F0DF] text-[#092D26] hover:bg-[#E4C56E]/60 flex items-center justify-center cursor-pointer"
+                        aria-label={`${item.name} ترمیم`}
+                        title="نام / قسم ترمیم"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDeleteWorkerTarget({
+                          worker: item.worker,
+                          name: item.name,
+                          balance: item.balance,
+                          entryCount: item.entryCount,
+                        })
+                      }
+                      className="w-8 h-8 rounded-xl bg-red-50/80 text-red-600 hover:bg-red-100 flex items-center justify-center cursor-pointer"
+                      aria-label={`${item.name} کا کھاتہ حذف کریں`}
+                      title="کھاتہ حذف کریں"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -1261,6 +1570,36 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       autoFocus
                       className="w-full h-[42px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-3 text-sm"
                     />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#092D26] mb-1.5">
+                      یہ شخص کون ہے؟
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setNewRole('worker')}
+                        className={`h-[40px] rounded-xl text-xs font-bold border cursor-pointer transition-all ${
+                          newRole === 'worker'
+                            ? 'bg-[#092D26] text-[#E4C56E] border-[#092D26] shadow-xs'
+                            : 'bg-[#F8F0DF]/40 text-[#092D26]/75 border-[#092D26]/15'
+                        }`}
+                      >
+                        مزدور (ہم نے دینی ہے)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNewRole('contractor')}
+                        className={`h-[40px] rounded-xl text-xs font-bold border cursor-pointer transition-all ${
+                          newRole === 'contractor'
+                            ? 'bg-[#D4AF37] text-[#092D26] border-[#D4AF37] shadow-xs'
+                            : 'bg-[#F8F0DF]/40 text-[#092D26]/75 border-[#092D26]/15'
+                        }`}
+                      >
+                        ٹھیکے دار (ہم نے لینی ہے)
+                      </button>
+                    </div>
                   </div>
 
                   <div>
@@ -1388,8 +1727,11 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
   // VIEW 2: SELECTED WORKER KHATA DETAIL
   // =========================================================================
   const balAbs = formatNumber(Math.abs(activeWorker.balance), 0);
-  const isDene = activeWorker.balance > 0;
-  const isAdv = activeWorker.balance < 0;
+  const activePhrases = getRolePhrases(activeWorker.role);
+  const isPos = activeWorker.balance > 0;
+  const isNeg = activeWorker.balance < 0;
+  const isRedCard = activeWorker.role === 'contractor' ? isNeg : isPos;
+  const isGreenCard = activeWorker.role === 'contractor' ? isPos : isNeg;
 
   return (
     <div className="space-y-2.5 pb-[calc(126px+env(safe-area-inset-bottom))] lg:pb-24 animate-enter">
@@ -1410,8 +1752,13 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
             <ArrowRight className="w-4 h-4" />
           </button>
           <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-bold text-[#092D26] truncate">
-              {activeWorker.name}
+            <h2 className="text-sm sm:text-base font-bold text-[#092D26] flex items-center gap-1.5 min-w-0">
+              <span className="truncate">{activeWorker.name}</span>
+              <span
+                className={`shrink-0 px-1.5 py-0.5 rounded-md text-[9px] font-bold leading-none ${getCustomerRoleBadgeClass(activeWorker.role)}`}
+              >
+                {activePhrases.roleLabel}
+              </span>
             </h2>
             <div className="text-[10px] text-[#092D26]/60 truncate">
               دیہاڑی: {formatNumber(activeWorker.worker.dailyWage, 0)} روپے ·{' '}
@@ -1428,6 +1775,17 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
             <FileText className="w-3.5 h-3.5" />
             <span>PDF</span>
           </button>
+          {activeWorker.customer && (
+            <button
+              type="button"
+              onClick={() => setEditingCustomer(activeWorker.customer!)}
+              className="h-[34px] w-[34px] rounded-xl bg-[#F8F0DF] text-[#092D26] hover:bg-[#E4C56E]/60 flex items-center justify-center cursor-pointer"
+              aria-label="نام / قسم ترمیم"
+              title="نام / قسم ترمیم"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() =>
@@ -1449,9 +1807,9 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
       {/* Prominent Net Balance Card */}
       <div
         className={`rounded-2xl p-3.5 border shadow-xs flex items-center justify-between gap-3 ${
-          isDene
+          isRedCard
             ? 'bg-red-50 border-red-200'
-            : isAdv
+            : isGreenCard
             ? 'bg-emerald-50 border-emerald-200'
             : 'bg-white border-[#092D26]/10'
         }`}
@@ -1459,16 +1817,16 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
         <div className="flex items-center gap-3 min-w-0">
           <span
             className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-              isDene
+              isRedCard
                 ? 'bg-red-600 text-white'
-                : isAdv
+                : isGreenCard
                 ? 'bg-[#155C47] text-white'
                 : 'bg-[#F8F0DF] text-[#155C47] border border-[#D4AF37]/60'
             }`}
           >
-            {isDene ? (
+            {isRedCard ? (
               <ArrowUp className="w-5 h-5" strokeWidth={2.5} />
-            ) : isAdv ? (
+            ) : isGreenCard ? (
               <ArrowDown className="w-5 h-5" strokeWidth={2.5} />
             ) : (
               <CheckCircle2 className="w-5 h-5" />
@@ -1477,18 +1835,18 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           <div>
             <div
               className={`text-xs font-bold ${
-                isDene ? 'text-red-700' : isAdv ? 'text-[#155C47]' : 'text-[#092D26]/70'
+                isRedCard ? 'text-red-700' : isGreenCard ? 'text-[#155C47]' : 'text-[#092D26]/70'
               }`}
             >
-              {isDene
-                ? 'مزدور کو دینا باقی ہے'
-                : isAdv
-                ? 'ایڈوانس (لینے ہیں)'
+              {isPos
+                ? activePhrases.posCardTitle
+                : isNeg
+                ? activePhrases.negCardTitle
                 : 'حساب برابر ہے'}
             </div>
             <div
               className={`text-2xl font-bold tabular-nums leading-tight ${
-                isDene ? 'text-red-700' : isAdv ? 'text-[#155C47]' : 'text-[#092D26]'
+                isRedCard ? 'text-red-700' : isGreenCard ? 'text-[#155C47]' : 'text-[#092D26]'
               }`}
             >
               {balAbs} <span className="text-sm font-semibold">روپے</span>
@@ -1496,12 +1854,15 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           </div>
         </div>
         <div className="text-left text-[10px] sm:text-xs tabular-nums space-y-0.5 shrink-0">
-          <div className="text-[#092D26]/75 font-semibold">دن: {activeWorker.days}</div>
+          <div className="text-[#092D26]/75 font-semibold">
+            دن: {activeWorker.days}
+            {activeWorker.bundleQtyTotal > 0 ? ` · بنڈل: ${formatNumber(activeWorker.bundleQtyTotal, 0)}` : ''}
+          </div>
           <div className="text-red-700 font-semibold">
             مزدوری: {formatNumber(activeWorker.earned, 0)}
           </div>
           <div className="text-[#155C47] font-semibold">
-            دی گئی رقم: {formatNumber(activeWorker.received, 0)}
+            ادائیگی / وصول: {formatNumber(activeWorker.received, 0)}
           </div>
         </div>
       </div>
@@ -1604,7 +1965,13 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                   type="button"
                   onClick={() =>
                     openEntrySheet(
-                      row.isOpening ? 'opening' : row.isPaymentOnly ? 'payment' : 'attendance',
+                      row.isOpening
+                        ? 'opening'
+                        : row.isBundle
+                        ? 'bundle'
+                        : row.isPaymentOnly
+                        ? 'payment'
+                        : 'attendance',
                       row
                     )
                   }
@@ -1628,6 +1995,13 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                               : 'سابقہ / پرانی مزدوری')}
                         </span>
                       </div>
+                    ) : row.isBundle ? (
+                      <div className="text-[10px] font-bold text-[#092D26] inline-flex items-center gap-1 flex-wrap">
+                        <Package className="w-3 h-3 text-[#8F6E17]" />
+                        <span>
+                          بنڈل چانٹی: {formatNumber(row.bundleQty, 2)} × {formatNumber(row.bundleRate, 2)} روپے
+                        </span>
+                      </div>
                     ) : !row.isPaymentOnly ? (
                       row.entry.status === 'absent' ? (
                         <div className="text-[10px] font-bold text-red-600">غیر حاضر</div>
@@ -1643,13 +2017,13 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       )
                     ) : (
                       <div className="text-[10px] text-[#155C47] font-semibold">
-                        {row.notes || 'ادائیگی / وصول'}
+                        {row.notes || activePhrases.payRowLabel}
                       </div>
                     )}
 
-                    {(row.location || (!row.isPaymentOnly && row.notes)) && (
+                    {(row.location || (!row.isPaymentOnly && !row.isOpening && row.notes && (!row.isBundle || row.notes !== 'بنڈل چانٹی'))) && (
                       <div className="text-[10px] text-[#092D26]/60 truncate">
-                        {[row.location, !row.isPaymentOnly ? row.notes : '']
+                        {[row.location, !row.isPaymentOnly && (!row.isBundle || row.notes !== 'بنڈل چانٹی') ? row.notes : '']
                           .filter(Boolean)
                           .join(' · ')}
                       </div>
@@ -1657,17 +2031,17 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
 
                     <span
                       className={`inline-block mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${
-                        row.runningBalance > 0
+                        row.runningBalance === 0
+                          ? 'bg-[#F8F0DF] text-[#092D26]/70'
+                          : (activeWorker.role === 'contractor' ? row.runningBalance < 0 : row.runningBalance > 0)
                           ? 'bg-red-50 text-red-700'
-                          : row.runningBalance < 0
-                          ? 'bg-emerald-50 text-[#155C47]'
-                          : 'bg-[#F8F0DF] text-[#092D26]/70'
+                          : 'bg-emerald-50 text-[#155C47]'
                       }`}
                     >
                       {row.runningBalance > 0
-                        ? `دینے ہیں: ${formatNumber(row.runningBalance, 0)}`
+                        ? `${activePhrases.posShort}: ${formatNumber(row.runningBalance, 0)}`
                         : row.runningBalance < 0
-                        ? `ایڈوانس: ${formatNumber(Math.abs(row.runningBalance), 0)}`
+                        ? `${activePhrases.negShort}: ${formatNumber(Math.abs(row.runningBalance), 0)}`
                         : 'حساب برابر'}
                     </span>
                   </div>
@@ -1701,26 +2075,30 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
             dir="rtl"
             className="no-print fixed bottom-[calc(52px+env(safe-area-inset-bottom))] lg:bottom-0 right-0 left-0 lg:right-64 xl:right-72 z-30 bg-[#F8F0DF]/95 backdrop-blur-md border-t border-[#092D26]/10 px-3 py-2"
           >
-            <div className="max-w-6xl mx-auto grid grid-cols-2 gap-2.5">
+            <div className="max-w-6xl mx-auto grid grid-cols-3 gap-1.5 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() => openEntrySheet('attendance')}
-                className="h-[46px] rounded-2xl bg-[#092D26] hover:bg-[#0d3d33] text-[#E4C56E] font-bold text-sm sm:text-base shadow-md inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-all"
+                className="h-[46px] rounded-2xl bg-[#092D26] hover:bg-[#0d3d33] text-[#E4C56E] font-bold text-xs sm:text-sm shadow-md inline-flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] transition-all px-1.5"
               >
-                <span className="w-6 h-6 rounded-full bg-[#D4AF37]/20 flex items-center justify-center">
-                  <Plus className="w-4 h-4" strokeWidth={2.5} />
-                </span>
-                <span>حاضری / دیہاڑی</span>
+                <Plus className="w-4 h-4 shrink-0" strokeWidth={2.5} />
+                <span className="truncate">حاضری / دیہاڑی</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openEntrySheet('bundle')}
+                className="h-[46px] rounded-2xl bg-[#D4AF37] hover:bg-[#E4C56E] text-[#092D26] font-bold text-xs sm:text-sm shadow-md inline-flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] transition-all px-1.5"
+              >
+                <Package className="w-4 h-4 shrink-0" strokeWidth={2.3} />
+                <span className="truncate">بنڈل مزدوری</span>
               </button>
               <button
                 type="button"
                 onClick={() => openEntrySheet('payment')}
-                className="h-[46px] rounded-2xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm sm:text-base shadow-md inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-all"
+                className="h-[46px] rounded-2xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-xs sm:text-sm shadow-md inline-flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] transition-all px-1.5"
               >
-                <span className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
-                  <ArrowDown className="w-4 h-4" strokeWidth={2.5} />
-                </span>
-                <span>ادائیگی / وصول</span>
+                <ArrowDown className="w-4 h-4 shrink-0" strokeWidth={2.5} />
+                <span className="truncate">ادائیگی / وصول</span>
               </button>
             </div>
           </div>,
@@ -1750,6 +2128,10 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       ? editingEntryId
                         ? 'سابقہ حساب میں ترمیم'
                         : 'پرانا / سابقہ حساب درج کریں'
+                      : sheetMode === 'bundle'
+                      ? editingEntryId
+                        ? 'بنڈل مزدوری میں ترمیم'
+                        : 'بنڈل چانٹی / مزدوری درج کریں'
                       : sheetMode === 'payment'
                       ? editingEntryId
                         ? 'ادائیگی میں ترمیم'
@@ -1758,7 +2140,9 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       ? 'حاضری میں ترمیم'
                       : 'آج کی حاضری اور دیہاڑی'}
                   </h3>
-                  <div className="text-[10px] text-[#092D26]/60">{activeWorker.name}</div>
+                  <div className="text-[10px] text-[#092D26]/60">
+                    {activeWorker.name} ({activePhrases.roleLabel})
+                  </div>
                 </div>
               </div>
               {editingEntryId && (
@@ -1776,9 +2160,19 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
               )}
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
+            <div
+              className={`flex-1 overflow-y-auto ${
+                sheetMode === 'opening' || sheetMode === 'bundle'
+                  ? 'px-4 py-2.5 space-y-2'
+                  : 'p-4 space-y-3.5'
+              }`}
+            >
               {/* Date + Urdu Weekday Pill (native overlay — zero iframe showPicker error!) */}
-              <label className="relative h-[44px] w-full rounded-2xl bg-white border border-[#092D26]/15 px-4 flex items-center justify-between text-sm font-bold text-[#092D26] cursor-pointer shadow-xs overflow-hidden">
+              <label
+                className={`relative w-full rounded-2xl bg-white border border-[#092D26]/15 px-4 flex items-center justify-between text-sm font-bold text-[#092D26] cursor-pointer shadow-xs overflow-hidden ${
+                  sheetMode === 'opening' || sheetMode === 'bundle' ? 'h-[40px]' : 'h-[44px]'
+                }`}
+              >
                 <span className="inline-flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-[#155C47]" />
                   <span>تاریخ</span>
@@ -1917,8 +2311,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                           {previousBalanceForSheet === 0
                             ? '0'
                             : previousBalanceForSheet > 0
-                            ? `${formatNumber(previousBalanceForSheet, 0)} (دینا)`
-                            : `${formatNumber(Math.abs(previousBalanceForSheet), 0)} (ایڈوانس)`}
+                            ? `${formatNumber(previousBalanceForSheet, 0)} (${activePhrases.posShort})`
+                            : `${formatNumber(Math.abs(previousBalanceForSheet), 0)} (${activePhrases.negShort})`}
                         </div>
                       </div>
                       <div className="border-x border-white/15">
@@ -1931,7 +2325,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       </div>
                       <div>
                         <div className="text-[10px] text-[#E4C56E]">
-                          {liveCalc.received > 0 ? 'آج دی گئی' : 'وقت'}
+                          {liveCalc.received > 0 ? 'ادائیگی / وصول' : 'وقت'}
                         </div>
                         <div className="text-xs sm:text-sm font-bold mt-0.5 tabular-nums">
                           {liveCalc.received > 0
@@ -1945,9 +2339,9 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     <div className="pt-2 border-t border-white/15 flex items-center justify-between text-xs font-bold">
                       <span className="text-[#E4C56E]">
                         {projectedTotalBalance > 0
-                          ? 'کل باقی (ہم نے دینی ہے):'
+                          ? `کل (${activePhrases.posShort}):`
                           : projectedTotalBalance < 0
-                          ? 'کل ایڈوانس (مزدور کے ذمہ):'
+                          ? `کل (${activePhrases.negShort}):`
                           : 'کل حساب:'}
                       </span>
                       <span className="tabular-nums text-sm">
@@ -1958,47 +2352,127 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     </div>
                   </div>
                 </>
+              ) : sheetMode === 'bundle' ? (
+                <>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setBundleActiveField('rate')}
+                      className={`text-right rounded-2xl bg-white px-3.5 py-2.5 border-2 transition-all cursor-pointer shadow-xs ${
+                        bundleActiveField === 'rate'
+                          ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/25'
+                          : 'border-[#092D26]/15'
+                      }`}
+                    >
+                      <div className="text-[11px] font-bold text-[#8F6E17]">فی بنڈل ریٹ (روپے)</div>
+                      <div dir="ltr" className="text-2xl font-bold text-[#092D26] font-num truncate text-left mt-0.5">
+                        {bundleRateInput || '0'}
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setBundleActiveField('qty')}
+                      className={`text-right rounded-2xl bg-white px-3.5 py-2.5 border-2 transition-all cursor-pointer shadow-xs ${
+                        bundleActiveField === 'qty'
+                          ? 'border-[#155C47] ring-2 ring-[#155C47]/20'
+                          : 'border-[#092D26]/15'
+                      }`}
+                    >
+                      <div className="text-[11px] font-bold text-[#155C47]">بنڈل کی تعداد</div>
+                      <div dir="ltr" className="text-2xl font-bold text-[#092D26] font-num truncate text-left mt-0.5">
+                        {bundleQtyInput || '0'}
+                      </div>
+                    </button>
+                  </div>
+
+                  <div className="rounded-xl bg-[#F8F0DF]/80 border border-[#D4AF37]/45 px-3.5 py-2 flex items-center justify-between text-xs font-bold text-[#092D26] tabular-nums">
+                    <span>
+                      {formatNumber(bundleQtyVal, 2)} بنڈل × {formatNumber(bundleRateVal, 2)} روپے
+                    </span>
+                    <span className="text-sm text-[#155C47]">
+                      = {formatNumber(bundleTotalVal, 2)} روپے
+                    </span>
+                  </div>
+
+                  <input
+                    type="text"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="تفصیل (مثلاً: بنڈل چانٹی)"
+                    className="w-full h-[40px] rounded-2xl bg-white border border-[#092D26]/15 px-4 text-sm focus:outline-none focus:border-[#155C47]"
+                  />
+
+                  <div className="rounded-2xl bg-[#092D26] text-white px-3.5 py-2.5 border border-[#D4AF37]/50 flex items-center justify-between text-xs font-bold">
+                    <span className="text-[#E4C56E]">
+                      {projectedTotalBalance > 0
+                        ? `نیا کل (${activePhrases.posShort}):`
+                        : projectedTotalBalance < 0
+                        ? `نیا کل (${activePhrases.negShort}):`
+                        : 'نیا کل حساب:'}
+                    </span>
+                    <span className="tabular-nums text-sm">
+                      {projectedTotalBalance === 0
+                        ? 'مکمل برابر (0)'
+                        : `${formatNumber(Math.abs(projectedTotalBalance), 0)} روپے`}
+                    </span>
+                  </div>
+                </>
               ) : sheetMode === 'opening' ? (
                 <>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setOpeningType('earned')}
-                      className={`h-[44px] rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
+                      className={`h-[38px] rounded-xl text-[11px] font-bold border cursor-pointer transition-colors ${
                         openingType === 'earned'
                           ? 'bg-red-600 text-white border-red-600 shadow-xs'
                           : 'bg-white text-[#092D26] border-[#092D26]/15'
                       }`}
                     >
-                      پرانی مزدوری (ہم نے دینی ہے)
+                      پرانی مزدوری ({activePhrases.posShort})
                     </button>
                     <button
                       type="button"
                       onClick={() => setOpeningType('advance')}
-                      className={`h-[44px] rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
+                      className={`h-[38px] rounded-xl text-[11px] font-bold border cursor-pointer transition-colors ${
                         openingType === 'advance'
                           ? 'bg-[#155C47] text-white border-[#155C47] shadow-xs'
                           : 'bg-white text-[#092D26] border-[#092D26]/15'
                       }`}
                     >
-                      سابقہ ایڈوانس (زیادہ لیے)
+                      سابقہ ایڈوانس ({activePhrases.negShort})
                     </button>
                   </div>
-                  <div className="rounded-2xl bg-white border-2 border-[#D4AF37]/60 p-4 space-y-1">
-                    <label className="text-xs font-bold text-[#092D26]">
-                      {openingType === 'earned'
-                        ? 'پرانی باقی مزدوری کی رقم'
-                        : 'سابقہ ایڈوانس کی رقم'}
-                    </label>
-                    <input
-                      type="number"
-                      value={receivedInput}
-                      onChange={(e) => setReceivedInput(e.target.value)}
-                      placeholder="مثلاً: 1500"
-                      autoFocus
-                      className="w-full h-[50px] rounded-xl bg-[#F8F0DF]/40 px-3 text-2xl font-bold text-[#092D26] font-num focus:outline-none"
-                    />
+
+                  {/* Built-in Calculator Amount Display (no system keyboard popup) */}
+                  <div
+                    className={`rounded-2xl bg-white border-2 px-4 py-2.5 shadow-xs ${
+                      openingType === 'earned' ? 'border-red-300' : 'border-emerald-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`text-sm font-bold ${
+                          openingType === 'earned' ? 'text-red-700' : 'text-[#155C47]'
+                        }`}
+                      >
+                        روپے
+                      </span>
+                      <div
+                        dir="ltr"
+                        className="text-2xl font-bold text-[#092D26] font-num tracking-wide truncate text-left"
+                      >
+                        {receivedInput || '0'}
+                      </div>
+                    </div>
+                    {/[+\-×÷]/.test(receivedInput.slice(1)) && (
+                      <div className="text-left text-xs font-bold text-[#155C47] mt-0.5 tabular-nums">
+                        = {formatNumber(evaluateCalcExpression(receivedInput), 2)} روپے
+                      </div>
+                    )}
                   </div>
+
                   <input
                     type="text"
                     value={notes}
@@ -2008,14 +2482,15 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         ? 'تفصیل (مثلاً: پچھلے ہفتے کی باقی مزدوری)'
                         : 'تفصیل (مثلاً: پہلے دی گئی پیشگی رقم)'
                     }
-                    className="w-full h-[46px] rounded-2xl bg-white border border-[#092D26]/15 px-4 text-sm"
+                    className="w-full h-[40px] rounded-2xl bg-white border border-[#092D26]/15 px-4 text-sm focus:outline-none focus:border-[#155C47]"
                   />
-                  <div className="rounded-2xl bg-[#092D26] text-white p-3.5 border border-[#D4AF37]/50 flex items-center justify-between text-xs font-bold">
+
+                  <div className="rounded-2xl bg-[#092D26] text-white px-3.5 py-2.5 border border-[#D4AF37]/50 flex items-center justify-between text-xs font-bold">
                     <span className="text-[#E4C56E]">
                       {projectedTotalBalance > 0
-                        ? 'نیا کل باقی (ہم نے دینی ہے):'
+                        ? `نیا کل (${activePhrases.posShort}):`
                         : projectedTotalBalance < 0
-                        ? 'نیا کل ایڈوانس (مزدور کے ذمہ):'
+                        ? `نیا کل (${activePhrases.negShort}):`
                         : 'نیا کل حساب:'}
                     </span>
                     <span className="tabular-nums text-sm">
@@ -2029,7 +2504,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                 <>
                   <div className="rounded-2xl bg-white border-2 border-[#155C47]/40 p-4 space-y-1">
                     <label className="text-xs font-bold text-[#155C47]">
-                      مزدور کو دی گئی رقم (ادائیگی / وصول)
+                      {activePhrases.payLabel}
                     </label>
                     <input
                       type="number"
@@ -2055,12 +2530,14 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         {previousBalanceForSheet === 0
                           ? '0 روپے'
                           : previousBalanceForSheet > 0
-                          ? `${formatNumber(previousBalanceForSheet, 0)} روپے (ہم نے دینی)`
-                          : `${formatNumber(Math.abs(previousBalanceForSheet), 0)} روپے (ایڈوانس)`}
+                          ? `${formatNumber(previousBalanceForSheet, 0)} روپے (${activePhrases.posShort})`
+                          : `${formatNumber(Math.abs(previousBalanceForSheet), 0)} روپے (${activePhrases.negShort})`}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-white/75">اب دی گئی رقم:</span>
+                      <span className="text-white/75">
+                        {activeWorker.role === 'contractor' ? 'اب وصول شدہ رقم:' : 'اب دی گئی رقم:'}
+                      </span>
                       <span className="font-bold tabular-nums text-[#E4C56E]">
                         {formatNumber(liveCalc.received, 0)} روپے
                       </span>
@@ -2068,9 +2545,9 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     <div className="pt-1.5 border-t border-white/15 flex items-center justify-between font-bold">
                       <span className="text-[#E4C56E]">
                         {projectedTotalBalance > 0
-                          ? 'اب باقی (ہم نے دینی ہے):'
+                          ? `اب (${activePhrases.posShort}):`
                           : projectedTotalBalance < 0
-                          ? 'اب ایڈوانس (مزدور کے ذمہ):'
+                          ? `اب (${activePhrases.negShort}):`
                           : 'اب حساب:'}
                       </span>
                       <span className="tabular-nums text-sm">
@@ -2084,20 +2561,146 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
               )}
             </div>
 
-            <div className="bg-white border-t border-[#092D26]/10 p-3 shrink-0">
+            <div
+              className={`bg-white border-t border-[#092D26]/10 px-3 ${
+                sheetMode === 'opening' || sheetMode === 'bundle'
+                  ? 'pt-2.5 pb-4 space-y-2'
+                  : 'p-3'
+              } shrink-0`}
+            >
               <button
                 type="button"
                 onClick={handleSaveSheet}
-                className="w-full h-[48px] rounded-2xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-base shadow-md cursor-pointer active:scale-[0.99]"
+                className={`w-full ${
+                  sheetMode === 'opening'
+                    ? openingType === 'earned'
+                      ? 'h-[46px] rounded-full bg-red-600 hover:bg-red-700 text-white'
+                      : 'h-[46px] rounded-full bg-[#155C47] hover:bg-[#092D26] text-white'
+                    : sheetMode === 'bundle'
+                    ? 'h-[46px] rounded-full bg-[#092D26] hover:bg-[#155C47] text-[#E4C56E]'
+                    : 'h-[48px] rounded-2xl bg-[#155C47] hover:bg-[#092D26] text-white'
+                } font-bold text-base shadow-md cursor-pointer active:scale-[0.99] transition-all`}
               >
                 {editingEntryId
                   ? 'تبدیلی محفوظ کریں'
                   : sheetMode === 'opening'
                   ? 'سابقہ حساب محفوظ کریں'
+                  : sheetMode === 'bundle'
+                  ? `بنڈل مزدوری محفوظ کریں (${formatNumber(bundleTotalVal, 0)} روپے)`
                   : sheetMode === 'payment'
                   ? 'ادائیگی محفوظ کریں'
                   : 'حاضری اور دیہاڑی محفوظ کریں'}
               </button>
+
+              {(sheetMode === 'opening' || sheetMode === 'bundle') && (
+                <div dir="ltr" className="grid grid-cols-4 gap-2 select-none">
+                  <button
+                    type="button"
+                    onClick={() => pressCalcKey('C')}
+                    className="h-[46px] rounded-xl bg-[#F8F0DF] text-[#092D26] font-bold text-lg hover:bg-[#E4C56E]/40 active:scale-95 cursor-pointer"
+                  >
+                    C
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => pressCalcKey('÷')}
+                    className="h-[46px] rounded-xl bg-[#F8F0DF] text-[#092D26] font-bold text-xl hover:bg-[#E4C56E]/40 active:scale-95 cursor-pointer"
+                  >
+                    ÷
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => pressCalcKey('×')}
+                    className="h-[46px] rounded-xl bg-[#F8F0DF] text-[#092D26] font-bold text-xl hover:bg-[#E4C56E]/40 active:scale-95 cursor-pointer"
+                  >
+                    ×
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => pressCalcKey('BACK')}
+                    className="h-[46px] rounded-xl bg-[#F8F0DF] text-[#092D26] flex items-center justify-center hover:bg-[#E4C56E]/40 active:scale-95 cursor-pointer"
+                    aria-label="مٹائیں"
+                  >
+                    <Delete className="w-5 h-5" />
+                  </button>
+
+                  {['7', '8', '9'].map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => pressCalcKey(d)}
+                      className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                    >
+                      {d}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => pressCalcKey('-')}
+                    className="h-[46px] rounded-xl bg-[#092D26]/12 text-[#092D26] font-bold text-2xl active:scale-95 cursor-pointer"
+                  >
+                    −
+                  </button>
+
+                  {['4', '5', '6'].map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => pressCalcKey(d)}
+                      className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                    >
+                      {d}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => pressCalcKey('+')}
+                    className="row-span-2 rounded-xl bg-[#092D26]/15 text-[#092D26] font-bold text-2xl active:scale-95 cursor-pointer"
+                  >
+                    +
+                  </button>
+
+                  {['1', '2', '3'].map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => pressCalcKey(d)}
+                      className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                    >
+                      {d}
+                    </button>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() => pressCalcKey('0')}
+                    className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                  >
+                    0
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => pressCalcKey('00')}
+                    className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-lg font-num active:scale-95 cursor-pointer shadow-2xs"
+                  >
+                    00
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => pressCalcKey('.')}
+                    className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-2xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                  >
+                    .
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => pressCalcKey('=')}
+                    className="h-[46px] rounded-xl bg-[#D4AF37] text-[#092D26] font-bold text-2xl active:scale-95 cursor-pointer"
+                  >
+                    =
+                  </button>
+                </div>
+              )}
             </div>
           </div>,
           document.body

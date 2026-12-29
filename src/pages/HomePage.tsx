@@ -1,6 +1,7 @@
 import React, {useMemo} from 'react';
 import {BookOpenCheck, Grid3x3, HardHat} from 'lucide-react';
 import {useAppData} from '../context/AppDataContext';
+import {useLanguage} from '../i18n/LanguageContext';
 import type {PageKey} from '../types/business';
 import {describeBalance, formatNumber, round2} from '../utils/format';
 
@@ -9,12 +10,19 @@ interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
-  const {ledgerEntries, labourEntries, chakBills, chakPayments} = useAppData();
+  const {tr, isEn} = useLanguage();
+  const {customers, ledgerEntries, labourWorkers, labourEntries, chakBills, chakPayments} = useAppData();
 
   const stats = useMemo(() => {
+    const activeCustomerIds = new Set(customers.map((c) => c.id));
+    const activeWorkerIds = new Set(
+      labourWorkers.filter((w) => activeCustomerIds.has(w.customerId)).map((w) => w.id)
+    );
+
     let ledgerGross = 0;
     let ledgerRec = 0;
     for (const e of ledgerEntries) {
+      if (!activeCustomerIds.has(e.customerId)) continue;
       if (e.type === 'received') ledgerRec += e.amount;
       else ledgerGross += e.amount;
     }
@@ -23,20 +31,32 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
     let labourRec = 0;
     let labourDays = 0;
     for (const l of labourEntries) {
+      if (!activeWorkerIds.has(l.workerId)) continue;
       if (l.kind === 'attendance') {
         labourGross += l.amount;
-        const isOpening =
-          l.location === 'پرانا حساب' || (l.description || '').startsWith('سابقہ /');
-        if (!isOpening && l.status !== 'absent') labourDays += 1;
+        const isSpecial =
+          l.entrySubtype === 'bundle' ||
+          l.entrySubtype === 'opening' ||
+          l.location === 'پرانا حساب' ||
+          (l.description || '').startsWith('سابقہ /');
+        if (!isSpecial && l.status !== 'absent') labourDays += 1;
       } else {
         labourRec += l.amount;
       }
     }
 
     let chakGross = 0;
-    for (const b of chakBills) chakGross += b.totalAmount;
+    let chakCount = 0;
+    for (const b of chakBills) {
+      if (b.archived || !activeCustomerIds.has(b.customerId)) continue;
+      chakGross += b.totalAmount;
+      chakCount += 1;
+    }
     let chakRec = 0;
-    for (const p of chakPayments) chakRec += p.amount;
+    for (const p of chakPayments) {
+      if (p.archived || !activeCustomerIds.has(p.customerId)) continue;
+      chakRec += p.amount;
+    }
 
     return {
       ledgerGross: round2(ledgerGross),
@@ -45,11 +65,11 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
       labourRec: round2(labourRec),
       labourBal: round2(labourGross - labourRec),
       labourDays,
-      chakCount: chakBills.length,
+      chakCount,
       chakRec: round2(chakRec),
       chakBal: round2(chakGross - chakRec),
     };
-  }, [ledgerEntries, labourEntries, chakBills, chakPayments]);
+  }, [customers, ledgerEntries, labourWorkers, labourEntries, chakBills, chakPayments]);
 
   const folders: Array<{
     key: PageKey;
@@ -66,29 +86,35 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
   }> = [
     {
       key: 'ledger',
-      title: 'عام کھاتہ',
-      subtitle: 'لیا · دیا · باقی',
+      title: tr('عام کھاتہ', 'General Ledger'),
+      subtitle: tr('لیا · دیا · باقی', 'Given · Received · Balance'),
       icon: <BookOpenCheck className="w-7 h-7" />,
       accent: 'bg-[#155C47] text-white',
       cardBg: 'border-[#155C47]/20 hover:border-[#D4AF37]',
       rec: stats.ledgerRec,
       bal: stats.ledgerBal,
       balMode: 'ledger',
-      recLabel: 'وصول',
-      extraLine: `دیا / ادھار: ${formatNumber(stats.ledgerGross, 0)}`,
+      recLabel: tr('وصول', 'Received'),
+      extraLine: tr(
+        `دیا / ادھار: ${formatNumber(stats.ledgerGross, 0)}`,
+        `Given / Credit: ${formatNumber(stats.ledgerGross, 0)}`
+      ),
     },
     {
       key: 'labour',
-      title: 'دیہاڑی کھاتہ',
-      subtitle: 'ٹائمنگ و مزدوری',
+      title: tr('دیہاڑی کھاتہ', 'Daily Labour'),
+      subtitle: tr('ٹائمنگ و مزدوری', 'Timing & Wages'),
       icon: <HardHat className="w-7 h-7" />,
       accent: 'bg-[#092D26] text-[#E4C56E]',
       cardBg: 'border-[#092D26]/20 hover:border-[#D4AF37]',
       rec: stats.labourRec,
       bal: stats.labourBal,
       balMode: 'work',
-      recLabel: 'ادائیگی / وصول',
-      extraLine: `${stats.labourDays} دن محفوظ`,
+      recLabel: tr('ادائیگی / وصول', 'Paid / Received'),
+      extraLine: tr(
+        `${stats.labourDays} دن محفوظ`,
+        `${stats.labourDays} days saved`
+      ),
     },
   ];
 
@@ -127,7 +153,7 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
                     {f.recLabel}: {formatNumber(f.rec, 0)}
                   </span>
                   <span className={`font-bold ${info.colorClass}`}>
-                    {info.tone === 'advance' ? 'ایڈوانس' : info.shortLabel}: {info.formattedAbs}
+                    {info.tone === 'advance' ? tr('ایڈوانس', 'Advance') : info.shortLabel}: {info.formattedAbs}
                   </span>
                 </div>
               </div>
@@ -149,23 +175,28 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
               <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#092D26] text-[#E4C56E] flex items-center justify-center shadow-xs shrink-0">
                 <Grid3x3 className="w-6 h-6 sm:w-7 sm:h-7" />
               </div>
-              <div className="text-right min-w-0">
+              <div className={`${isEn ? 'text-left' : 'text-right'} min-w-0`}>
                 <h2 className="text-base sm:text-lg font-bold text-[#092D26] truncate">
-                  چک کیلکولیٹر (چک حساب)
+                  {tr('چک کیلکولیٹر (چک حساب)', 'Chak Calculator')}
                 </h2>
                 <p className="text-[11px] sm:text-xs text-[#092D26]/65 truncate">
-                  ناڑی · کانا · پشاوری چک (18 تا 5 فٹ خودکار کٹنگ)
+                  {tr(
+                    'ناڑی · کانا · پشاوری چک (18 تا 5 فٹ خودکار کٹنگ)',
+                    'Nari · Kana · Peshawari (18 to 5 ft auto cutting)'
+                  )}
                 </p>
               </div>
             </div>
 
-            <div className="text-left text-[11px] sm:text-xs tabular-nums shrink-0 space-y-0.5">
-              <div className="text-[#092D26]/65 font-medium">{stats.chakCount} بل</div>
+            <div className={`${isEn ? 'text-right' : 'text-left'} text-[11px] sm:text-xs tabular-nums shrink-0 space-y-0.5`}>
+              <div className="text-[#092D26]/65 font-medium">
+                {tr(`${stats.chakCount} بل`, `${stats.chakCount} bills`)}
+              </div>
               <div className="text-[#155C47] font-semibold">
-                وصول: {formatNumber(stats.chakRec, 0)}
+                {tr('وصول', 'Received')}: {formatNumber(stats.chakRec, 0)}
               </div>
               <div className={`font-bold ${chakInfo.colorClass}`}>
-                {chakInfo.tone === 'advance' ? 'ایڈوانس' : chakInfo.shortLabel}: {chakInfo.formattedAbs}
+                {chakInfo.tone === 'advance' ? tr('ایڈوانس', 'Advance') : chakInfo.shortLabel}: {chakInfo.formattedAbs}
               </div>
             </div>
           </button>

@@ -1,4 +1,4 @@
-import type {BusinessSettings, ChakSizeRow, ChakType, LabourEntry} from '../types/business';
+import type {BusinessSettings, ChakSizeRow, ChakType, CustomerRole, LabourEntry} from '../types/business';
 
 export const BRAND_COLORS = {
   deep: '#092D26',
@@ -56,7 +56,13 @@ export function getChakCutting(size: number): number {
   return size >= 10 ? 10 : 20;
 }
 
-export function formatMoney(amount: number, showCurrency = true): string {
+function resolveLang(lang?: 'ur' | 'en'): 'ur' | 'en' {
+  if (lang === 'en' || lang === 'ur') return lang;
+  if (typeof document !== 'undefined' && document.documentElement.lang === 'en') return 'en';
+  return 'ur';
+}
+
+export function formatMoney(amount: number, showCurrency = true, lang?: 'ur' | 'en'): string {
   const safe = round2(Number(amount) || 0);
   const abs = Math.abs(safe);
   const formatted = abs.toLocaleString('en-PK', {
@@ -64,17 +70,36 @@ export function formatMoney(amount: number, showCurrency = true): string {
     maximumFractionDigits: 2,
   });
   const sign = safe < 0 ? '-' : '';
-  return showCurrency ? `${sign}${formatted} روپے` : `${sign}${formatted}`;
+  const unit = resolveLang(lang) === 'en' ? 'Rs.' : 'روپے';
+  if (!showCurrency) return `${sign}${formatted}`;
+  return resolveLang(lang) === 'en' ? `${sign}${unit} ${formatted}` : `${sign}${formatted} ${unit}`;
+}
+
+export function getCustomerRoleLabel(role?: CustomerRole, lang?: 'ur' | 'en'): string {
+  const isEn = resolveLang(lang) === 'en';
+  if (role === 'worker') return isEn ? 'Worker' : 'مزدور';
+  if (role === 'contractor') return isEn ? 'Contractor' : 'ٹھیکے دار';
+  return isEn ? 'Customer' : 'کسٹمر';
+}
+
+export function getCustomerRoleBadgeClass(role?: CustomerRole): string {
+  if (role === 'contractor') return 'bg-[#D4AF37]/25 text-[#092D26] border border-[#D4AF37]/60';
+  if (role === 'worker') return 'bg-sky-50 text-sky-800 border border-sky-200';
+  return 'bg-[#F8F0DF] text-[#092D26]/75 border border-[#092D26]/10';
 }
 
 /**
  * Human-clear balance formatter distinguishing payable/due vs advance (no backwards RTL minus signs).
- * - mode 'work': positive = we owe worker/karigar ("دینا"), negative = worker took advance ("ایڈوانس لینا")
+ * - mode 'work':
+ *   - default / worker: positive = we owe worker ("دینا"), negative = worker took advance ("ایڈوانس لینا")
+ *   - contractor: positive = contractor owes us wages ("لینا"), negative = contractor paid advance ("دینا")
  * - mode 'ledger': positive = customer owes us ("لینا"), negative = customer advance ("دینا")
  */
 export function describeBalance(
   balance: number,
-  mode: 'work' | 'ledger' = 'work'
+  mode: 'work' | 'ledger' = 'work',
+  role?: CustomerRole,
+  lang?: 'ur' | 'en'
 ): {
   label: string;
   shortLabel: string;
@@ -83,6 +108,7 @@ export function describeBalance(
   tone: 'due' | 'advance' | 'settled';
   colorClass: string;
 } {
+  const isEn = resolveLang(lang) === 'en';
   const safe = round2(Number(balance) || 0);
   const absAmount = Math.abs(safe);
   const formattedAbs = absAmount.toLocaleString('en-PK', {
@@ -92,8 +118,8 @@ export function describeBalance(
 
   if (safe === 0) {
     return {
-      label: 'حساب برابر',
-      shortLabel: 'برابر',
+      label: isEn ? 'Settled' : 'حساب برابر',
+      shortLabel: isEn ? 'Settled' : 'برابر',
       absAmount: 0,
       formattedAbs: '0',
       tone: 'settled',
@@ -101,10 +127,38 @@ export function describeBalance(
     };
   }
 
+  if (mode === 'work' && role === 'contractor') {
+    if (safe > 0) {
+      return {
+        label: isEn ? 'Receivable from Contractor' : 'ٹھیکے دار سے لینا باقی',
+        shortLabel: isEn ? 'Receive' : 'لینا',
+        absAmount,
+        formattedAbs,
+        tone: 'due',
+        colorClass: 'text-[#155C47]',
+      };
+    }
+    return {
+      label: isEn ? 'Advance Payable to Contractor' : 'ٹھیکے دار کو دینا باقی (ایڈوانس)',
+      shortLabel: isEn ? 'Advance' : 'دینا (ایڈوانس)',
+      absAmount,
+      formattedAbs,
+      tone: 'advance',
+      colorClass: 'text-red-700',
+    };
+  }
+
   if (safe > 0) {
     return {
-      label: mode === 'work' ? 'مزدور کو دینا باقی' : 'کسٹمر سے لینا باقی',
-      shortLabel: mode === 'work' ? 'دینا' : 'لینا',
+      label:
+        mode === 'work'
+          ? isEn
+            ? 'Payable to Worker'
+            : 'مزدور کو دینا باقی'
+          : isEn
+          ? 'Receivable from Customer'
+          : 'کسٹمر سے لینا باقی',
+      shortLabel: mode === 'work' ? (isEn ? 'Payable' : 'دینا') : isEn ? 'Receive' : 'لینا',
       absAmount,
       formattedAbs,
       tone: 'due',
@@ -113,8 +167,22 @@ export function describeBalance(
   }
 
   return {
-    label: mode === 'work' ? 'ایڈوانس (مزدور سے لینا)' : 'ایڈوانس (کسٹمر کو دینا)',
-    shortLabel: mode === 'work' ? 'لینا (ایڈوانس)' : 'دینا (ایڈوانس)',
+    label:
+      mode === 'work'
+        ? isEn
+          ? 'Advance (From Worker)'
+          : 'ایڈوانس (مزدور سے لینا)'
+        : isEn
+        ? 'Advance (To Customer)'
+        : 'ایڈوانس (کسٹمر کو دینا)',
+    shortLabel:
+      mode === 'work'
+        ? isEn
+          ? 'Advance'
+          : 'لینا (ایڈوانس)'
+        : isEn
+        ? 'Advance'
+        : 'دینا (ایڈوانس)',
     absAmount,
     formattedAbs,
     tone: 'advance',
@@ -152,7 +220,17 @@ const URDU_WEEKDAYS = [
   'ہفتہ',
 ] as const;
 
-export function getUrduWeekday(isoDate: string): string {
+const EN_WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+
+export function getUrduWeekday(isoDate: string, lang?: 'ur' | 'en'): string {
   if (!isoDate) return '';
   const clean = isoDate.slice(0, 10);
   const parts = clean.split('-').map(Number);
@@ -160,38 +238,110 @@ export function getUrduWeekday(isoDate: string): string {
   const [y, m, d] = parts;
   const dt = new Date(y, m - 1, d);
   if (Number.isNaN(dt.getTime())) return '';
-  return URDU_WEEKDAYS[dt.getDay()];
+  return resolveLang(lang) === 'en' ? EN_WEEKDAYS[dt.getDay()] : URDU_WEEKDAYS[dt.getDay()];
 }
 
-export function formatDisplayTime(isoTimestamp: string): string {
+export function formatDisplayTime(isoTimestamp: string, lang?: 'ur' | 'en'): string {
   if (!isoTimestamp) return '';
   const date = new Date(isoTimestamp);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleTimeString('ur-PK', {
+  return date.toLocaleTimeString(resolveLang(lang) === 'en' ? 'en-US' : 'ur-PK', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: true,
   });
 }
 
-export function formatClockTime24To12(hhmm?: string): string {
+export function formatClockTime24To12(hhmm?: string, lang?: 'ur' | 'en'): string {
   if (!hhmm || !hhmm.includes(':')) return '-';
   const [hStr, mStr] = hhmm.split(':');
   const h = Number(hStr);
   const m = Number(mStr);
   if (Number.isNaN(h) || Number.isNaN(m)) return hhmm;
-  const period = h >= 12 ? 'شام' : 'صبح';
+  const isEn = resolveLang(lang) === 'en';
+  const period = isEn ? (h >= 12 ? 'PM' : 'AM') : h >= 12 ? 'شام' : 'صبح';
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${String(m).padStart(2, '0')} ${period}`;
 }
 
-export function formatMinutesAsUrdu(totalMinutes = 0): string {
+export function formatMinutesAsUrdu(totalMinutes = 0, lang?: 'ur' | 'en'): string {
+  const isEn = resolveLang(lang) === 'en';
   const mins = Math.max(0, Math.round(totalMinutes));
   const h = Math.floor(mins / 60);
   const m = mins % 60;
+  if (isEn) {
+    if (h === 0) return `${m} min`;
+    if (m === 0) return `${h} hr`;
+    return `${h} hr ${m} min`;
+  }
   if (h === 0) return `${m} منٹ`;
   if (m === 0) return `${h} گھنٹے`;
   return `${h} گھنٹے ${m} منٹ`;
+}
+
+/**
+ * Safe pure-TS arithmetic evaluator (supports +, -, ×, ÷ with operator precedence, no eval).
+ */
+export function evaluateCalcExpression(raw: string): number {
+  const cleaned = (raw || '')
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/\s+/g, '')
+    .replace(/[+\-*/.]+$/, '');
+  if (!cleaned) return 0;
+
+  const tokens: string[] = [];
+  let i = 0;
+  while (i < cleaned.length) {
+    const ch = cleaned[i];
+    if ('+-*/'.includes(ch)) {
+      tokens.push(ch);
+      i += 1;
+    } else if (/[0-9.]/.test(ch)) {
+      let numStr = '';
+      while (i < cleaned.length && /[0-9.]/.test(cleaned[i])) {
+        numStr += cleaned[i];
+        i += 1;
+      }
+      tokens.push(numStr);
+    } else {
+      i += 1;
+    }
+  }
+
+  if (tokens.length === 0) return 0;
+  const nums: number[] = [];
+  const ops: string[] = [];
+
+  const applyOp = () => {
+    const op = ops.pop();
+    const b = nums.pop();
+    const a = nums.pop();
+    if (op === undefined || a === undefined || b === undefined) return;
+    if (op === '+') nums.push(a + b);
+    else if (op === '-') nums.push(a - b);
+    else if (op === '*') nums.push(a * b);
+    else if (op === '/') nums.push(b === 0 ? 0 : a / b);
+  };
+
+  const prec = (op: string) => (op === '*' || op === '/' ? 2 : 1);
+
+  for (let t = 0; t < tokens.length; t++) {
+    const tok = tokens[t];
+    if ('+-*/'.includes(tok)) {
+      if (nums.length === 0) continue;
+      while (ops.length > 0 && prec(ops[ops.length - 1]) >= prec(tok)) {
+        applyOp();
+      }
+      ops.push(tok);
+    } else {
+      const val = parseFloat(tok);
+      if (Number.isFinite(val)) nums.push(val);
+    }
+  }
+  while (ops.length > 0) applyOp();
+  const res = nums[0] ?? 0;
+  return Number.isFinite(res) ? round2(res) : 0;
 }
 
 export interface QtyRateFormula {

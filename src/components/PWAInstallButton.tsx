@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {Download, WifiOff, X} from 'lucide-react';
+import {useLanguage} from '../i18n/LanguageContext';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -53,6 +54,7 @@ export function usePWAInstall() {
 }
 
 export const PWAInstallButton: React.FC<{compact?: boolean}> = ({compact = false}) => {
+  const {tr, dir} = useLanguage();
   const {isInstallable, isInstalled, isIOS, install} = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
@@ -68,7 +70,7 @@ export const PWAInstallButton: React.FC<{compact?: boolean}> = ({compact = false
         }`}
       >
         <Download className="w-4 h-4 shrink-0" />
-        <span>ایپ انسٹال کریں</span>
+        <span>{tr('ایپ انسٹال کریں', 'Install App')}</span>
       </button>
     );
   }
@@ -84,34 +86,36 @@ export const PWAInstallButton: React.FC<{compact?: boolean}> = ({compact = false
           }`}
         >
           <Download className="w-4 h-4 shrink-0" />
-          <span>ہوم اسکرین پر شامل</span>
+          <span>{tr('ہوم اسکرین پر شامل', 'Add to Home Screen')}</span>
         </button>
 
         {showIOSGuide && (
-          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4 animate-fade-in">
+          <div dir={dir} className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4 animate-fade-in">
             <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-[#D4AF37]/40 text-[#092D26]">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-bold">آئی فون پر ایپ انسٹال کریں</h3>
+                <h3 className="text-lg font-bold">
+                  {tr('آئی فون پر ایپ انسٹال کریں', 'Install on iPhone')}
+                </h3>
                 <button
                   type="button"
                   onClick={() => setShowIOSGuide(false)}
                   className="p-2 rounded-lg hover:bg-[#F8F0DF] cursor-pointer"
-                  aria-label="بند کریں"
+                  aria-label={tr('بند کریں', 'Close')}
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
               <ol className="space-y-2 text-sm text-[#092D26]/85 list-decimal list-inside leading-relaxed">
-                <li>سفاری میں نیچے <strong>Share</strong> بٹن دبائیں۔</li>
-                <li><strong>Add to Home Screen</strong> منتخب کریں۔</li>
-                <li><strong>Add</strong> دبا دیں۔ ایپ آف لائن بھی چلے گی۔</li>
+                <li>{tr('سفاری میں نیچے Share بٹن دبائیں۔', 'Tap the Share button in Safari.')}</li>
+                <li>{tr('Add to Home Screen منتخب کریں۔', 'Select Add to Home Screen.')}</li>
+                <li>{tr('Add دبا دیں۔ ایپ آف لائن بھی چلے گی۔', 'Tap Add. The app will also work offline.')}</li>
               </ol>
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
                 className="mt-5 w-full rounded-xl bg-[#092D26] text-white py-2.5 text-sm font-semibold min-h-[44px] cursor-pointer"
               >
-                ٹھیک ہے
+                {tr('ٹھیک ہے', 'OK')}
               </button>
             </div>
           </div>
@@ -124,6 +128,7 @@ export const PWAInstallButton: React.FC<{compact?: boolean}> = ({compact = false
 };
 
 export const OfflineNotice: React.FC = () => {
+  const {tr} = useLanguage();
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -144,7 +149,7 @@ export const OfflineNotice: React.FC = () => {
   return (
     <div className="no-print fixed top-[62px] lg:top-4 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 rounded-full bg-[#092D26] text-[#E4C56E] border border-[#D4AF37]/55 px-3.5 py-1.5 text-[11px] font-bold shadow-lg whitespace-nowrap">
       <WifiOff className="w-3.5 h-3.5 shrink-0" />
-      <span>آف لائن موڈ — ڈیٹا محفوظ ہے</span>
+      <span>{tr('آف لائن موڈ — ڈیٹا محفوظ ہے', 'Offline mode — data is safe')}</span>
     </div>
   );
 };

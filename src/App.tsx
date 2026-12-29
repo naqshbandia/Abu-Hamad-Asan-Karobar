@@ -7,13 +7,13 @@ import {
   Home,
   Lock,
   MapPin,
-  Menu,
   Search,
   Settings,
   UserPlus,
   Users,
   X,
 } from 'lucide-react';
+import {AppTopBarAndMenu, type AppThemeMode} from './components/AppTopBarAndMenu';
 import {BrandLogo} from './components/BrandLogo';
 import {CustomerFormModal} from './components/CustomerFormModal';
 import {OtaUpdateBanner} from './components/OtaUpdateBanner';
@@ -22,6 +22,7 @@ import {PullToRefresh} from './components/PullToRefresh';
 import {RegistrationCard} from './components/RegistrationCard';
 import {SecurityLockCard} from './components/SecurityLockCard';
 import {AppDataProvider, useAppData} from './context/AppDataContext';
+import {LanguageProvider, useLanguage} from './i18n/LanguageContext';
 import {ChakCalculatorPage} from './pages/ChakCalculatorPage';
 import {CustomersPage} from './pages/CustomersPage';
 import {DailyLabourPage} from './pages/DailyLabourPage';
@@ -32,6 +33,7 @@ import {SettingsPage} from './pages/SettingsPage';
 import {
   checkBlacklistOnline,
   getLocalLicenseState,
+  resetLocalLicenseState,
   saveLocalLicenseState,
   setLocalAppLocked,
   type LocalLicenseState,
@@ -39,29 +41,47 @@ import {
 import type {Customer, PageKey} from './types/business';
 import {describeBalance} from './utils/format';
 
-const PRIMARY_ITEMS: Array<{key: PageKey; label: string; icon: React.FC<{className?: string}>}> = [
-  {key: 'home', label: 'ہوم', icon: Home},
-  {key: 'ledger', label: 'عام کھاتہ', icon: BookOpenCheck},
-  {key: 'labour', label: 'دیہاڑی کھاتہ', icon: HardHat},
-  {key: 'chak', label: 'چک کیلکولیٹر', icon: Grid3x3},
+const THEME_STORAGE_KEY = 'abuhamad_theme_mode';
+
+const PRIMARY_ITEMS: Array<{
+  key: PageKey;
+  labelUr: string;
+  labelEn: string;
+  icon: React.FC<{className?: string}>;
+}> = [
+  {key: 'home', labelUr: 'ہوم', labelEn: 'Home', icon: Home},
+  {key: 'ledger', labelUr: 'عام کھاتہ', labelEn: 'General Ledger', icon: BookOpenCheck},
+  {key: 'labour', labelUr: 'دیہاڑی کھاتہ', labelEn: 'Daily Labour', icon: HardHat},
+  {key: 'chak', labelUr: 'چک کیلکولیٹر', labelEn: 'Chak Calculator', icon: Grid3x3},
 ];
 
-const MORE_ITEMS: Array<{key: PageKey; label: string; icon: React.FC<{className?: string}>}> = [
-  {key: 'customers', label: 'تمام کسٹمرز', icon: Users},
-  {key: 'reports', label: 'کاروباری رپورٹ', icon: BarChart3},
-  {key: 'settings', label: 'سیٹنگز و بیک اپ', icon: Settings},
+const MORE_ITEMS: Array<{
+  key: PageKey;
+  labelUr: string;
+  labelEn: string;
+  icon: React.FC<{className?: string}>;
+}> = [
+  {key: 'customers', labelUr: 'تمام کسٹمرز', labelEn: 'All Customers', icon: Users},
+  {key: 'reports', labelUr: 'کاروباری رپورٹ', labelEn: 'Business Report', icon: BarChart3},
+  {key: 'settings', labelUr: 'سیٹنگز و بیک اپ', labelEn: 'Settings & Backup', icon: Settings},
 ];
 
 const NAV_ITEMS = [...PRIMARY_ITEMS, ...MORE_ITEMS];
 
-const BOTTOM_TABS: Array<{key: PageKey; label: string; icon: React.FC<{className?: string}>}> = [
-  {key: 'home', label: 'ہوم', icon: Home},
-  {key: 'ledger', label: 'کھاتہ', icon: BookOpenCheck},
-  {key: 'labour', label: 'دیہاڑی', icon: HardHat},
-  {key: 'chak', label: 'چک', icon: Grid3x3},
+const BOTTOM_TABS: Array<{
+  key: PageKey;
+  labelUr: string;
+  labelEn: string;
+  icon: React.FC<{className?: string}>;
+}> = [
+  {key: 'home', labelUr: 'ہوم', labelEn: 'Home', icon: Home},
+  {key: 'ledger', labelUr: 'کھاتہ', labelEn: 'Ledger', icon: BookOpenCheck},
+  {key: 'labour', labelUr: 'دیہاڑی', labelEn: 'Labour', icon: HardHat},
+  {key: 'chak', labelUr: 'چک', labelEn: 'Chak', icon: Grid3x3},
 ];
 
 const AppShell: React.FC = () => {
+  const {tr, dir, isEn} = useLanguage();
   const {
     loading,
     settings,
@@ -74,12 +94,31 @@ const AppShell: React.FC = () => {
   } = useAppData();
   const [page, setPage] = useState<PageKey>('home');
   const [focusedCustomerId, setFocusedCustomerId] = useState<string>('');
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [licenseState, setLicenseState] = useState<LocalLicenseState>(() => getLocalLicenseState());
+  const [themeMode, setThemeMode] = useState<AppThemeMode>(() => {
+    if (typeof window === 'undefined') return 'light';
+    try {
+      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === 'auto' || saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      // Ignore storage errors
+    }
+    return 'light';
+  });
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.theme = themeMode;
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, themeMode);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [themeMode]);
 
   useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 1100);
@@ -134,7 +173,18 @@ const AppShell: React.FC = () => {
   const handleLockApp = () => {
     const locked = setLocalAppLocked(true);
     setLicenseState(locked);
-    setDrawerOpen(false);
+  };
+
+  const handleResetLicense = () => {
+    const fresh = resetLocalLicenseState();
+    setLicenseState(fresh);
+    notify(
+      tr(
+        'رجسٹریشن ری سیٹ ہو گئی۔ آپ کا کھاتہ ڈیٹا محفوظ ہے۔',
+        'Registration reset. Your business ledger data is safe.'
+      ),
+      'info'
+    );
   };
 
   const handlePullRefresh = async () => {
@@ -147,9 +197,12 @@ const AppShell: React.FC = () => {
       } catch {
         // Ignore transient update errors offline
       }
-      notify('ڈیٹا ریفریش ہو گیا۔');
+      notify(tr('ڈیٹا ریفریش ہو گیا۔', 'Data refreshed.'));
     } else {
-      notify('آف لائن موڈ — محفوظ ڈیٹا تازہ ہو گیا۔', 'info');
+      notify(
+        tr('آف لائن موڈ — محفوظ ڈیٹا تازہ ہو گیا۔', 'Offline mode — saved data refreshed.'),
+        'info'
+      );
     }
   };
 
@@ -165,7 +218,6 @@ const AppShell: React.FC = () => {
 
     const onPopState = (e: PopStateEvent) => {
       const state = e.state as {page?: PageKey; customerId?: string} | null;
-      setDrawerOpen(false);
       setSearchOpen(false);
       setSearchQuery('');
       setShowNewCustomer(false);
@@ -189,7 +241,6 @@ const AppShell: React.FC = () => {
     }
     setPage(nextPage);
     setFocusedCustomerId(nextCustomerId);
-    setDrawerOpen(false);
     setSearchOpen(false);
     setSearchQuery('');
     window.scrollTo({top: 0, behavior: 'auto'});
@@ -217,9 +268,11 @@ const AppShell: React.FC = () => {
             <BrandLogo customSrc={settings.logoDataUrl} size={112} className="rounded-2xl border-[#D4AF37]" />
           </div>
           <h1 className="font-nastaliq text-3xl sm:text-4xl font-bold text-[#E4C56E] mt-6">
-            ابوحماد آسان کاروبار
+            {tr('ابوحماد آسان کاروبار', 'AbuHamad Asaan Karobar')}
           </h1>
-          <p className="text-sm text-white/75 tracking-wide mt-2">AbuHamad Asaan Karobar</p>
+          <p className="text-sm text-white/75 tracking-wide mt-2">
+            {tr('AbuHamad Asaan Karobar', 'Smart Offline Business Ledger')}
+          </p>
           <div className="mt-7 h-0.5 w-24 rounded-full bg-gradient-to-l from-transparent via-[#D4AF37] to-transparent" />
         </div>
       </div>
@@ -230,6 +283,8 @@ const AppShell: React.FC = () => {
     return (
       <SecurityLockCard
         state={licenseState}
+        themeMode={themeMode}
+        onThemeModeChange={setThemeMode}
         onUnlocked={(next) => setLicenseState(next)}
         onStateUpdated={(next) => setLicenseState(next)}
       />
@@ -240,6 +295,8 @@ const AppShell: React.FC = () => {
     return (
       <RegistrationCard
         initialState={licenseState}
+        themeMode={themeMode}
+        onThemeModeChange={setThemeMode}
         onUnlocked={(next) => setLicenseState(next)}
         onStateUpdated={(next) => setLicenseState(next)}
       />
@@ -252,7 +309,9 @@ const AppShell: React.FC = () => {
         <div className="min-h-[50dvh] flex items-center justify-center">
           <div className="text-center space-y-2">
             <div className="w-8 h-8 mx-auto rounded-full border-2 border-[#D4AF37] border-t-transparent animate-spin" />
-            <p className="text-sm text-[#092D26]/70">ڈیٹا لوڈ ہو رہا ہے...</p>
+            <p className="text-sm text-[#092D26]/70">
+              {tr('ڈیٹا لوڈ ہو رہا ہے...', 'Loading data...')}
+            </p>
           </div>
         </div>
       );
@@ -279,14 +338,18 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F8F0DF] text-[#092D26] flex overflow-x-clip">
-      {/* Desktop Sidebar (RTL Right Side) */}
-      <aside className="no-print hidden lg:flex lg:flex-col lg:w-64 xl:w-72 shrink-0 bg-[#092D26] text-white border-l border-[#D4AF37]/25 sticky top-0 h-dvh">
+    <div dir={dir} className="ah-app-shell min-h-dvh bg-[#F8F0DF] text-[#092D26] flex overflow-x-clip">
+      {/* Desktop Sidebar */}
+      <aside
+        className={`no-print hidden lg:flex lg:flex-col lg:w-64 xl:w-72 shrink-0 bg-[#092D26] text-white sticky top-0 h-dvh ${
+          isEn ? 'border-r border-[#D4AF37]/25' : 'border-l border-[#D4AF37]/25'
+        }`}
+      >
         <div className="p-5 border-b border-white/10 flex items-center gap-3">
           <BrandLogo customSrc={settings.logoDataUrl} size={46} />
           <div className="min-w-0">
             <div className="font-nastaliq text-lg font-bold text-[#E4C56E] truncate">
-              {settings.shopName}
+              {isEn ? 'AbuHamad Asaan Karobar' : settings.shopName}
             </div>
           </div>
         </div>
@@ -298,7 +361,7 @@ const AppShell: React.FC = () => {
             className="w-full h-[40px] px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white/90 text-sm flex items-center gap-2.5 cursor-pointer transition-colors"
           >
             <Search className="w-4 h-4 text-[#E4C56E]" />
-            <span>کسٹمر تلاش کریں...</span>
+            <span>{tr('کسٹمر تلاش کریں...', 'Search customer...')}</span>
           </button>
         </div>
 
@@ -318,7 +381,7 @@ const AppShell: React.FC = () => {
                 }`}
               >
                 <Icon className="w-5 h-5 shrink-0" />
-                <span className="truncate">{item.label}</span>
+                <span className="truncate">{isEn ? item.labelEn : item.labelUr}</span>
               </button>
             );
           })}
@@ -331,7 +394,7 @@ const AppShell: React.FC = () => {
             className="w-full h-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-[#E4C56E] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" />
-            <span>ایپ لاک کریں</span>
+            <span>{tr('ایپ لاک کریں', 'Lock App')}</span>
           </button>
           <PWAInstallButton compact />
         </div>
@@ -339,36 +402,23 @@ const AppShell: React.FC = () => {
 
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Clean Mobile Sticky Header: Menu (☰) | App Name | Search (🔍) */}
-        <header className="no-print lg:hidden sticky top-0 z-30 h-[56px] bg-[#092D26] text-white px-2.5 grid grid-cols-[44px_1fr_44px] items-center border-b border-[#D4AF37]/30 shadow-xs">
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            className="w-[42px] h-[42px] flex items-center justify-center rounded-xl text-white hover:bg-white/10 cursor-pointer"
-            aria-label="مینو کھولیں"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('home')}
-            className="flex items-center justify-center gap-2 min-w-0 cursor-pointer"
-          >
-            <span className="font-bold text-base text-[#E4C56E] truncate whitespace-nowrap">
-              {settings.shopName}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            className="w-[42px] h-[42px] flex items-center justify-center rounded-xl text-[#E4C56E] hover:bg-white/10 cursor-pointer"
-            aria-label="تلاش کریں"
-          >
-            <Search className="w-5 h-5" />
-          </button>
-        </header>
+        {/* Unified Abu-Hamad Graphics Top Bar + 3-Line Menu Drawer */}
+        <div className="no-print sticky top-0 z-30">
+          <AppTopBarAndMenu
+            unlocked
+            userName={licenseState.name}
+            userPhone={licenseState.phone}
+            themeMode={themeMode}
+            onThemeModeChange={setThemeMode}
+            onBrandClick={() => navigate('home')}
+            onNewEntry={() => navigate('home')}
+            onOpenSearch={() => setSearchOpen(true)}
+            onNavigateSettings={() => navigate('settings')}
+            onNavigateReports={() => navigate('reports')}
+            onLockApp={handleLockApp}
+            onResetLicense={handleResetLicense}
+          />
+        </div>
 
         {/* Main Content Canvas with Smooth Pull-to-Refresh */}
         <PullToRefresh onRefresh={handlePullRefresh}>
@@ -401,114 +451,13 @@ const AppShell: React.FC = () => {
                 )}
                 <Icon className="w-[18px] h-[18px] shrink-0" />
                 <span className="text-[9.5px] font-semibold leading-none whitespace-nowrap">
-                  {tab.label}
+                  {isEn ? tab.labelEn : tab.labelUr}
                 </span>
               </button>
             );
           })}
         </div>
       </nav>
-
-      {/* Line-by-Line Side Menu Drawer (All Folders) */}
-      {drawerOpen && (
-        <div
-          className="no-print lg:hidden fixed inset-0 z-[75] flex justify-start bg-black/55 backdrop-blur-xs animate-fade-in"
-          onClick={() => setDrawerOpen(false)}
-        >
-          <div
-            className="w-[82vw] max-w-[310px] h-full bg-[#092D26] text-white border-l border-[#D4AF37]/35 shadow-2xl flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Drawer Header */}
-            <div className="px-4 py-4 border-b border-white/10 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <BrandLogo customSrc={settings.logoDataUrl} size={38} />
-                <div className="font-bold text-sm text-[#E4C56E] truncate">{settings.shopName}</div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer shrink-0"
-                aria-label="بند کریں"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Line-by-Line Folders List */}
-            <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
-              <div className="text-[11px] font-semibold text-white/55 px-2 pb-1">
-                بنیادی کھاتے
-              </div>
-              {PRIMARY_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = page === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => navigate(item.key)}
-                    className={`w-full min-h-[48px] flex items-center gap-3 px-3.5 rounded-xl text-right text-sm font-semibold border transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[#155C47] text-[#E4C56E] border-[#D4AF37]/50'
-                        : 'bg-transparent text-white/90 border-transparent hover:bg-white/8'
-                    }`}
-                  >
-                    <Icon className="w-5 h-5 shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                );
-              })}
-
-              <div className="pt-3 mt-2 border-t border-white/10 text-[11px] font-semibold text-white/55 px-2 pb-1">
-                مزید فولڈرز و سیٹنگز
-              </div>
-              {MORE_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = page === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => navigate(item.key)}
-                    className={`w-full min-h-[48px] flex items-center gap-3 px-3.5 rounded-xl text-right text-sm font-semibold border transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[#155C47] text-[#E4C56E] border-[#D4AF37]/50'
-                        : 'bg-transparent text-white/90 border-transparent hover:bg-white/8'
-                    }`}
-                  >
-                    <Icon className="w-5 h-5 shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-
-            <div className="p-3.5 border-t border-white/10 space-y-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setDrawerOpen(false);
-                  setShowNewCustomer(true);
-                }}
-                className="w-full h-[42px] rounded-xl bg-[#D4AF37] text-[#092D26] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>نیا کسٹمر شامل کریں</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleLockApp}
-                className="w-full h-[40px] rounded-xl bg-white/10 hover:bg-white/20 text-[#E4C56E] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Lock className="w-4 h-4" />
-                <span>ایپ لاک کریں</span>
-              </button>
-              <PWAInstallButton />
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Global Search Modal */}
       {searchOpen && (
@@ -525,14 +474,20 @@ const AppShell: React.FC = () => {
           >
             <div className="p-3 bg-[#092D26] flex items-center gap-2">
               <div className="relative flex-1 min-w-0">
-                <Search className="w-4 h-4 text-[#092D26]/55 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search
+                  className={`w-4 h-4 text-[#092D26]/55 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
+                    isEn ? 'left-3' : 'right-3'
+                  }`}
+                />
                 <input
                   type="text"
                   autoFocus
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="نام، گاؤں یا نمبر تلاش کریں..."
-                  className="w-full h-[42px] rounded-xl bg-white text-[#092D26] pr-9 pl-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+                  placeholder={tr('نام، گاؤں یا نمبر تلاش کریں...', 'Search name, village, or phone...')}
+                  className={`w-full h-[42px] rounded-xl bg-white text-[#092D26] text-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37] ${
+                    isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
+                  }`}
                 />
               </div>
               <button
@@ -542,7 +497,7 @@ const AppShell: React.FC = () => {
                   setSearchQuery('');
                 }}
                 className="w-[42px] h-[42px] rounded-xl bg-white/10 text-white flex items-center justify-center cursor-pointer shrink-0"
-                aria-label="بند کریں"
+                aria-label={tr('بند کریں', 'Close')}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -551,7 +506,9 @@ const AppShell: React.FC = () => {
             <div className="max-h-[60dvh] overflow-y-auto divide-y divide-[#092D26]/10">
               {searchResults.length === 0 ? (
                 <div className="p-6 text-center space-y-2">
-                  <p className="text-sm text-[#092D26]/65">کوئی کسٹمر نہیں ملا۔</p>
+                  <p className="text-sm text-[#092D26]/65">
+                    {tr('کوئی کسٹمر نہیں ملا۔', 'No customer found.')}
+                  </p>
                   <button
                     type="button"
                     onClick={() => {
@@ -561,7 +518,7 @@ const AppShell: React.FC = () => {
                     className="h-[38px] px-4 rounded-xl bg-[#155C47] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <UserPlus className="w-4 h-4" />
-                    <span>نیا کسٹمر شامل کریں</span>
+                    <span>{tr('نیا کسٹمر شامل کریں', 'Add New Customer')}</span>
                   </button>
                 </div>
               ) : (
@@ -607,7 +564,7 @@ const AppShell: React.FC = () => {
                 className="w-full h-[40px] rounded-xl bg-[#155C47] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" />
-                <span>نیا کسٹمر شامل کریں</span>
+                <span>{tr('نیا کسٹمر شامل کریں', 'Add New Customer')}</span>
               </button>
             </div>
           </div>
@@ -647,8 +604,10 @@ const AppShell: React.FC = () => {
 
 export default function App() {
   return (
-    <AppDataProvider>
-      <AppShell />
-    </AppDataProvider>
+    <LanguageProvider>
+      <AppDataProvider>
+        <AppShell />
+      </AppDataProvider>
+    </LanguageProvider>
   );
 }

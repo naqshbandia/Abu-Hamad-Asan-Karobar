@@ -1,4 +1,5 @@
 import React, {useMemo, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {
   ArrowRight,
   Calendar,
@@ -6,16 +7,20 @@ import {
   ChevronUp,
   Edit3,
   FileText,
+  History,
   MapPin,
   MessageCircle,
   MessageSquare,
   Trash2,
+  X,
 } from 'lucide-react';
 import {ConfirmModal} from '../components/ConfirmModal';
+import {CustomerFormModal} from '../components/CustomerFormModal';
 import {FolderCustomersList} from '../components/FolderCustomersList';
 import {ReceiptPreviewModal, type ReceiptPreviewData} from '../components/ReceiptPreviewModal';
 import {useAppData} from '../context/AppDataContext';
-import type {ChakBill, ChakPayment, ChakType} from '../types/business';
+import {useLanguage} from '../i18n/LanguageContext';
+import type {ChakBill, ChakPayment, ChakType, Customer} from '../types/business';
 import {
   calculateChakBillTotals,
   calculateChakRow,
@@ -32,7 +37,9 @@ import {
 } from '../utils/format';
 
 export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({initialCustomerId}) => {
+  const {tr} = useLanguage();
   const {
+    customers,
     chakBills,
     chakPayments,
     settings,
@@ -43,6 +50,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
     saveChakPayment,
     deleteChakPayment,
     assignCustomerToFolder,
+    removeCustomerFromChak,
     notify,
   } = useAppData();
 
@@ -65,18 +73,69 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
 
   const [deleteBillTarget, setDeleteBillTarget] = useState<ChakBill | null>(null);
   const [deletePayTarget, setDeletePayTarget] = useState<ChakPayment | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
+  const [deleteCustomerTarget, setDeleteCustomerTarget] = useState<{
+    customer: Customer;
+    balance: number;
+    billCount: number;
+    payCount: number;
+  } | null>(null);
   const [receipt, setReceipt] = useState<ReceiptPreviewData | null>(null);
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
 
   React.useEffect(() => {
     if (!editingBillId) setRatePerHundred(settings.chakRatePerHundred || 70);
   }, [settings.chakRatePerHundred, editingBillId]);
 
+  const activeCustomerIds = useMemo(() => new Set(customers.map((c) => c.id)), [customers]);
+
   const chakCustomerIds = useMemo(() => {
     const s = new Set<string>();
-    for (const b of chakBills) s.add(b.customerId);
-    for (const p of chakPayments) s.add(p.customerId);
+    for (const b of chakBills) {
+      if (!b.archived && activeCustomerIds.has(b.customerId)) s.add(b.customerId);
+    }
+    for (const p of chakPayments) {
+      if (!p.archived && activeCustomerIds.has(p.customerId)) s.add(p.customerId);
+    }
     return s;
-  }, [chakBills, chakPayments]);
+  }, [chakBills, chakPayments, activeCustomerIds]);
+
+  const deletedHistoryItems = useMemo(() => {
+    type HistItem =
+      | {kind: 'bill'; id: string; date: string; name: string; title: string; amount: number; raw: ChakBill}
+      | {kind: 'payment'; id: string; date: string; name: string; title: string; amount: number; raw: ChakPayment};
+
+    const items: HistItem[] = [];
+    for (const b of chakBills) {
+      const isOrphan = !activeCustomerIds.has(b.customerId);
+      if (b.archived || isOrphan) {
+        items.push({
+          kind: 'bill',
+          id: b.id,
+          date: b.date,
+          name: b.archivedCustomerName || getCustomerById(b.customerId)?.name || 'حذف شدہ کسٹمر',
+          title: `${b.chakType} · ${b.title || b.billNumber}`,
+          amount: b.totalAmount,
+          raw: b,
+        });
+      }
+    }
+    for (const p of chakPayments) {
+      const isOrphan = !activeCustomerIds.has(p.customerId);
+      if (p.archived || isOrphan) {
+        items.push({
+          kind: 'payment',
+          id: p.id,
+          date: p.date,
+          name: p.archivedCustomerName || getCustomerById(p.customerId)?.name || 'حذف شدہ کسٹمر',
+          title: p.description || 'ادائیگی / وصول',
+          amount: p.amount,
+          raw: p,
+        });
+      }
+    }
+    return items.sort((a, b) => b.date.localeCompare(a.date));
+  }, [chakBills, chakPayments, activeCustomerIds, getCustomerById]);
 
   const selectedCustomer = customerId ? getCustomerById(customerId) : undefined;
   const bal = customerId ? getCustomerBalances(customerId) : null;
@@ -103,7 +162,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
     () =>
       customerId
         ? chakBills
-            .filter((b) => b.customerId === customerId)
+            .filter((b) => !b.archived && b.customerId === customerId)
             .slice()
             .sort((a, b) => a.date.localeCompare(b.date) || a.billNumber.localeCompare(b.billNumber))
         : [],
@@ -114,7 +173,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
     () =>
       customerId
         ? chakPayments
-            .filter((p) => p.customerId === customerId)
+            .filter((p) => !p.archived && p.customerId === customerId)
             .slice()
             .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
         : [],
@@ -331,26 +390,209 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
     });
   };
 
+  const openDeleteCustomerModal = (customer: Customer) => {
+    const b = getCustomerBalances(customer.id);
+    const billCount = chakBills.filter((x) => !x.archived && x.customerId === customer.id).length;
+    const payCount = chakPayments.filter((x) => !x.archived && x.customerId === customer.id).length;
+    setDeleteCustomerTarget({
+      customer,
+      balance: b.chakBalance,
+      billCount,
+      payCount,
+    });
+  };
+
+  const customerModals = (
+    <>
+      <CustomerFormModal
+        open={!!editingCustomer}
+        editing={editingCustomer}
+        folderKey="chak"
+        onClose={() => setEditingCustomer(null)}
+      />
+      <ConfirmModal
+        open={!!deleteCustomerTarget}
+        title="چک کسٹمر حذف کریں"
+        message={
+          deleteCustomerTarget
+            ? (() => {
+                const {customer: c, balance: balVal, billCount, payCount} = deleteCustomerTarget;
+                const balWarning =
+                  balVal > 0
+                    ? ` توجہ: اس کھاتے میں ${formatNumber(balVal, 0)} روپے دینا باقی ہیں۔`
+                    : balVal < 0
+                    ? ` توجہ: اس کھاتے میں ${formatNumber(Math.abs(balVal), 0)} روپے ایڈوانس باقی ہیں۔`
+                    : '';
+                const otherFolders = (c.folders ?? []).filter((f) => f !== 'chak').length > 0;
+                const folderNote = otherFolders ? ' باقی فولڈرز کا ریکارڈ محفوظ رہے گا۔' : '';
+                return `کیا آپ واقعی "${c.name}" کو چک حساب سے حذف کرنا چاہتے ہیں؟ (${billCount} بل، ${payCount} وصولیاں "ہسٹری" میں محفوظ رہیں گی اور ہوم اسکرین پر نہیں دکھیں گی۔)${balWarning}${folderNote}`;
+              })()
+            : ''
+        }
+        confirmLabel="حذف کریں"
+        onCancel={() => setDeleteCustomerTarget(null)}
+        onConfirm={async () => {
+          if (deleteCustomerTarget) {
+            const targetId = deleteCustomerTarget.customer.id;
+            await removeCustomerFromChak(targetId);
+            setDeleteCustomerTarget(null);
+            if (customerId === targetId) {
+              setCustomerId('');
+              setQuickQty('');
+              setQuickReceived('');
+              setQuickTitle('');
+              setQuantities({});
+              setEditingBillId(null);
+              setEditingBillNumber(undefined);
+            }
+          }
+        }}
+      />
+      {showHistoryModal &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            dir="rtl"
+            className="no-print fixed inset-0 z-[105] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs sm:p-4 animate-fade-in"
+          >
+            <div className="w-full sm:max-w-lg max-h-[85vh] rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#092D26]/10 overflow-hidden flex flex-col">
+              <div className="w-10 h-1.5 bg-[#092D26]/15 rounded-full mx-auto mt-2.5 sm:hidden" />
+              <div className="flex items-center justify-between px-5 py-3.5 bg-[#092D26] text-white shrink-0">
+                <div className="flex items-center gap-2">
+                  <History className="w-5 h-5 text-[#E4C56E]" />
+                  <div>
+                    <h3 className="text-base font-bold">چک ہسٹری (حذف شدہ ریکارڈ)</h3>
+                    <div className="text-[10px] text-white/75">
+                      یہ ریکارڈ ہوم اسکرین کے کل حساب میں شامل نہیں ہوتے
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowHistoryModal(false)}
+                  className="p-1.5 rounded-lg text-white/80 hover:bg-white/10 cursor-pointer"
+                  aria-label="بند کریں"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-4 overflow-y-auto flex-1 space-y-2.5">
+                {deletedHistoryItems.length === 0 ? (
+                  <div className="py-10 text-center text-xs sm:text-sm text-[#092D26]/55">
+                    کوئی حذف شدہ چک ریکارڈ موجود نہیں ہے۔
+                  </div>
+                ) : (
+                  <>
+                    <div className="rounded-xl bg-[#F8F0DF]/75 border border-[#D4AF37]/40 px-3.5 py-2 flex items-center justify-between text-xs font-bold text-[#092D26] tabular-nums">
+                      <span>کل بلز: {deletedHistoryItems.filter((i) => i.kind === 'bill').length}</span>
+                      <span>
+                        کل وصولیاں:{' '}
+                        {formatMoney(
+                          deletedHistoryItems
+                            .filter((i) => i.kind === 'payment')
+                            .reduce((s, i) => s + i.amount, 0)
+                        )}
+                      </span>
+                    </div>
+                    <div className="divide-y divide-[#092D26]/8 rounded-xl border border-[#092D26]/10 overflow-hidden">
+                      {deletedHistoryItems.map((item) => (
+                        <div
+                          key={`${item.kind}-${item.id}`}
+                          className={`px-3.5 py-2.5 flex items-center justify-between gap-2 ${
+                            item.kind === 'payment' ? 'bg-emerald-50/40' : 'bg-white'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs sm:text-sm font-bold text-[#092D26] truncate">
+                              {item.name}
+                            </div>
+                            <div className="text-[11px] text-[#092D26]/65 truncate">
+                              {item.title} · <span className="font-num">{formatDisplayDate(item.date, settings.dateFormat)}</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <div className="text-left tabular-nums">
+                              <div
+                                className={`text-xs sm:text-sm font-bold ${
+                                  item.kind === 'payment' ? 'text-[#155C47]' : 'text-[#092D26]'
+                                }`}
+                              >
+                                {formatNumber(item.amount, 0)} روپے
+                              </div>
+                              <div className="text-[9px] text-[#092D26]/55">
+                                {item.kind === 'payment' ? 'وصولی' : 'بل'}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (item.kind === 'bill') await deleteChakBill(item.id);
+                                else await deleteChakPayment(item.id);
+                              }}
+                              className="w-8 h-8 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 flex items-center justify-center cursor-pointer"
+                              aria-label="مستقل حذف کریں"
+                              title="مستقل حذف کریں"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
+  );
+
   // Folder Customer Directory View
   if (!selectedCustomer || !bal) {
     return (
-      <FolderCustomersList
-        folderKey="chak"
-        title="چک حساب"
-        subtitle="اس فولڈر کے اپنے کسٹمرز · سائز 18 تا 5 فٹ (کٹنگ خودکار)"
-        folderCustomerIds={chakCustomerIds}
-        balanceMode="work"
-        getRowTotals={(cid) => {
-          const b = getCustomerBalances(cid);
-          return {
-            gross: b.chakTotal,
-            received: b.chakReceived,
-            balance: b.chakBalance,
-            extraLabel: b.chakBillCount > 0 ? `${b.chakBillCount} بل` : undefined,
-          };
-        }}
-        onSelectCustomer={setCustomerId}
-      />
+      <>
+        <FolderCustomersList
+          folderKey="chak"
+          title={tr('چک حساب', 'Chak Calculator')}
+          subtitle={tr(
+            'اس فولڈر کے اپنے کسٹمرز · سائز 18 تا 5 فٹ (کٹنگ خودکار)',
+            'Folder customers · Sizes 18 to 5 ft (auto cutting)'
+          )}
+          folderCustomerIds={chakCustomerIds}
+          balanceMode="work"
+          headerAction={
+            <button
+              type="button"
+              onClick={() => setShowHistoryModal(true)}
+              className="h-[38px] px-3 rounded-xl bg-white border border-[#D4AF37]/70 text-[#092D26] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#F8F0DF] cursor-pointer"
+            >
+              <History className="w-3.5 h-3.5 text-[#8F6E17]" />
+              <span>{tr('ہسٹری', 'History')}</span>
+              {deletedHistoryItems.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-[#092D26] text-[#E4C56E] text-[10px] font-num leading-none">
+                  {deletedHistoryItems.length}
+                </span>
+              )}
+            </button>
+          }
+          getRowTotals={(cid) => {
+            const b = getCustomerBalances(cid);
+            return {
+              gross: b.chakTotal,
+              received: b.chakReceived,
+              balance: b.chakBalance,
+              extraLabel: b.chakBillCount > 0 ? `${b.chakBillCount} بل` : undefined,
+            };
+          }}
+          onSelectCustomer={setCustomerId}
+          onEditCustomer={(c) => setEditingCustomer(c)}
+          onDeleteCustomer={openDeleteCustomerModal}
+        />
+        {customerModals}
+      </>
     );
   }
 
@@ -370,14 +612,34 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           <span>چک کسٹمرز</span>
         </button>
 
-        <button
-          type="button"
-          onClick={openCombinedChakReport}
-          className="h-[38px] px-3.5 rounded-xl bg-[#D4AF37] text-[#092D26] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#E4C56E] cursor-pointer shadow-xs"
-        >
-          <FileText className="w-4 h-4" />
-          <span>PDF اسٹیٹمنٹ</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={openCombinedChakReport}
+            className="h-[38px] px-3 rounded-xl bg-[#D4AF37] text-[#092D26] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#E4C56E] cursor-pointer shadow-xs"
+          >
+            <FileText className="w-4 h-4" />
+            <span>PDF</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditingCustomer(selectedCustomer)}
+            className="h-[38px] w-[38px] rounded-xl bg-white border border-[#092D26]/15 text-[#092D26] hover:bg-[#F8F0DF] flex items-center justify-center cursor-pointer shadow-xs"
+            aria-label="نام ترمیم کریں"
+            title="نام ترمیم کریں"
+          >
+            <Edit3 className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => openDeleteCustomerModal(selectedCustomer)}
+            className="h-[38px] w-[38px] rounded-xl bg-red-50 border border-red-200/70 text-red-700 hover:bg-red-100 flex items-center justify-center cursor-pointer shadow-xs"
+            aria-label="کسٹمر حذف کریں"
+            title="کسٹمر حذف کریں"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Customer Header + Live Balance Card */}
@@ -445,9 +707,9 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
         className="rounded-2xl bg-white p-4 border border-[#092D26]/10 shadow-xs space-y-3"
       >
         {/* Native Overlay Date Picker + Urdu Weekday */}
-        <label className="relative h-[40px] w-full rounded-xl bg-[#F8F0DF]/55 border border-[#092D26]/15 px-3 flex items-center justify-between text-xs font-bold text-[#092D26] cursor-pointer overflow-hidden">
+        <label className="relative h-[46px] w-full rounded-xl bg-[#F8F0DF]/55 border border-[#092D26]/15 px-3.5 flex items-center justify-between text-sm font-bold text-[#092D26] cursor-pointer overflow-hidden">
           <span className="inline-flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-[#155C47]" />
+            <Calendar className="w-4 h-4 text-[#155C47]" />
             <span>تاریخ</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -468,7 +730,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
               key={t}
               type="button"
               onClick={() => setChakType(t)}
-              className={`h-[36px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`h-[42px] rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                 chakType === t ? 'bg-[#092D26] text-[#E4C56E]' : 'text-[#092D26]/75'
               }`}
             >
@@ -478,15 +740,15 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
         </div>
 
         {!showFullTable ? (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="block text-[11px] font-bold text-[#092D26] mb-1">
+              <label className="block text-xs font-bold text-[#092D26] mb-1.5">
                 سائز (فٹ)
               </label>
               <select
                 value={quickSize}
                 onChange={(e) => setQuickSize(Number(e.target.value))}
-                className="w-full h-[44px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-2.5 text-sm font-bold text-[#092D26]"
+                className="w-full h-[54px] rounded-xl border-2 border-[#092D26]/20 bg-[#F8F0DF]/40 px-2.5 text-base font-bold text-[#092D26]"
               >
                 {CHAK_SIZE_TABLE.map((row) => (
                   <option key={row.size} value={row.size}>
@@ -497,7 +759,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-[#092D26] mb-1">تعداد</label>
+              <label className="block text-xs font-bold text-[#092D26] mb-1.5">تعداد</label>
               <input
                 type="number"
                 inputMode="numeric"
@@ -505,12 +767,12 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                 value={quickQty}
                 onChange={(e) => setQuickQty(e.target.value)}
                 placeholder="0"
-                className="w-full h-[44px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-2.5 text-center text-base font-bold font-num"
+                className="w-full h-[54px] rounded-xl border-2 border-[#092D26]/20 bg-[#F8F0DF]/40 px-3 text-center text-xl font-bold font-num focus:outline-none focus:border-[#155C47]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-[#155C47] mb-1">ادائیگی / وصول</label>
+              <label className="block text-xs font-bold text-[#155C47] mb-1.5">ادائیگی / وصول</label>
               <input
                 type="number"
                 inputMode="decimal"
@@ -519,7 +781,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                 value={quickReceived}
                 onChange={(e) => setQuickReceived(e.target.value)}
                 placeholder="0"
-                className="w-full h-[44px] rounded-xl border border-[#155C47]/40 bg-emerald-50/40 px-2.5 text-center text-base font-bold font-num text-[#155C47]"
+                className="w-full h-[54px] rounded-xl border-2 border-[#155C47]/45 bg-emerald-50/45 px-3 text-center text-xl font-bold font-num text-[#155C47] focus:outline-none focus:border-[#155C47]"
               />
             </div>
           </div>
@@ -556,10 +818,10 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                               }))
                             }
                             placeholder="0"
-                            className="w-16 h-[34px] rounded-lg border border-[#092D26]/20 bg-white text-center font-bold font-num"
+                            className="w-20 sm:w-24 h-[44px] rounded-xl border-2 border-[#092D26]/20 bg-white text-center text-base font-bold font-num focus:outline-none focus:border-[#155C47]"
                           />
                         </td>
-                        <td className="px-2 py-1.5 font-bold tabular-nums text-[#155C47]">
+                        <td className="px-2 py-2 font-bold tabular-nums text-[#155C47]">
                           {qty > 0 ? formatNumber(rowAmt) : '-'}
                         </td>
                       </tr>
@@ -570,7 +832,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-[#155C47] mb-1">ادائیگی / وصول (روپے)</label>
+              <label className="block text-xs font-bold text-[#155C47] mb-1.5">ادائیگی / وصول (روپے)</label>
               <input
                 type="number"
                 inputMode="decimal"
@@ -579,7 +841,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                 value={quickReceived}
                 onChange={(e) => setQuickReceived(e.target.value)}
                 placeholder="0"
-                className="w-full h-[42px] rounded-xl border border-[#155C47]/40 bg-emerald-50/40 px-3 text-base font-bold font-num text-[#155C47]"
+                className="w-full h-[52px] rounded-xl border-2 border-[#155C47]/45 bg-emerald-50/45 px-3.5 text-lg font-bold font-num text-[#155C47] focus:outline-none focus:border-[#155C47]"
               />
             </div>
           </div>
@@ -605,17 +867,17 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <input
             type="text"
             value={quickTitle}
             onChange={(e) => setQuickTitle(e.target.value)}
             placeholder="ایک لفظ نوٹ (اختیاری)"
-            className="flex-1 min-w-[120px] h-[42px] rounded-xl border border-[#092D26]/15 px-3 text-xs sm:text-sm"
+            className="flex-1 min-w-[140px] h-[48px] rounded-xl border border-[#092D26]/20 px-3.5 text-sm sm:text-base focus:outline-none focus:border-[#155C47]"
           />
           <button
             type="submit"
-            className="h-[42px] px-6 rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm cursor-pointer whitespace-nowrap"
+            className="h-[48px] px-7 rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm sm:text-base cursor-pointer whitespace-nowrap"
           >
             {editingBillId ? 'اپڈیٹ کریں' : 'محفوظ کریں'}
           </button>
@@ -741,6 +1003,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           }
         }}
       />
+      {customerModals}
       <ReceiptPreviewModal data={receipt} onClose={() => setReceipt(null)} />
     </div>
   );

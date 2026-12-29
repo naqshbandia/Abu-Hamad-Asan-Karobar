@@ -154,3 +154,127 @@
     animation: none !important;
   }
 }
+
+/* Theme mode support (auto / dark / light) */
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  background-color: #061b17;
+  color: #ecfdf5;
+}
+
+html[data-theme="dark"] .ah-app-shell {
+  background-color: #061b17;
+  color: #ecfdf5;
+}
+
+html[data-theme="dark"] .ah-topbar {
+  background-color: #0c2c25 !important;
+  border-color: rgba(255, 215, 0, 0.22) !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .ah-topbar-title {
+  color: #ffd700 !important;
+}
+
+html[data-theme="dark"] .ah-topbar-subtitle {
+  color: #a7f3d0 !important;
+}
+
+html[data-theme="dark"] main .bg-white {
+  background-color: #0f3029;
+  color: #ecfdf5;
+  border-color: rgba(255, 215, 0, 0.16);
+}
+
+html[data-theme="dark"] main .text-\[\#092D26\] {
+  color: #ecfdf5;
+}
+
+html[data-theme="dark"] main .text-\[\#092D26\]\/60,
+html[data-theme="dark"] main .text-\[\#092D26\]\/65,
+html[data-theme="dark"] main .text-\[\#092D26\]\/70,
+html[data-theme="dark"] main .text-\[\#092D26\]\/80 {
+  color: rgba(236, 253, 245, 0.78);
+}
+
+html[data-theme="dark"] main input,
+html[data-theme="dark"] main select,
+html[data-theme="dark"] main textarea {
+  background-color: #08201b;
+  color: #f8fafc;
+  border-color: rgba(255, 215, 0, 0.28);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"],
+  html[data-theme="auto"] body {
+    background-color: #061b17;
+    color: #ecfdf5;
+  }
+
+  html[data-theme="auto"] .ah-app-shell {
+    background-color: #061b17;
+    color: #ecfdf5;
+  }
+
+  html[data-theme="auto"] .ah-topbar {
+    background-color: #0c2c25 !important;
+    border-color: rgba(255, 215, 0, 0.22) !important;
+    color: #f8fafc !important;
+  }
+
+  html[data-theme="auto"] .ah-topbar-title {
+    color: #ffd700 !important;
+  }
+
+  html[data-theme="auto"] .ah-topbar-subtitle {
+    color: #a7f3d0 !important;
+  }
+
+  html[data-theme="auto"] main .bg-white {
+    background-color: #0f3029;
+    color: #ecfdf5;
+    border-color: rgba(255, 215, 0, 0.16);
+  }
+
+  html[data-theme="auto"] main .text-\[\#092D26\] {
+    color: #ecfdf5;
+  }
+
+  html[data-theme="auto"] main .text-\[\#092D26\]\/60,
+  html[data-theme="auto"] main .text-\[\#092D26\]\/65,
+  html[data-theme="auto"] main .text-\[\#092D26\]\/70,
+  html[data-theme="auto"] main .text-\[\#092D26\]\/80 {
+    color: rgba(236, 253, 245, 0.78);
+  }
+
+  html[data-theme="auto"] main input,
+  html[data-theme="auto"] main select,
+  html[data-theme="auto"] main textarea {
+    background-color: #08201b;
+    color: #f8fafc;
+    border-color: rgba(255, 215, 0, 0.28);
+  }
+}
+
+/* English / LTR language overrides */
+html[dir="ltr"] {
+  direction: ltr;
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+html[dir="ltr"] .font-nastaliq {
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  line-height: 1.3;
+}
+
+html[dir="ltr"] .text-right {
+  text-align: left;
+}
+
+html[dir="ltr"] .text-left {
+  text-align: right;
+}
+
+

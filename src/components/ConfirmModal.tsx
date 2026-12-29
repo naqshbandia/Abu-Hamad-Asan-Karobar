@@ -1,5 +1,6 @@
 import React from 'react';
 import {AlertTriangle, X} from 'lucide-react';
+import {useLanguage} from '../i18n/LanguageContext';
 
 interface ConfirmModalProps {
   open: boolean;
@@ -16,15 +17,16 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   open,
   title,
   message,
-  confirmLabel = 'تصدیق کریں',
-  cancelLabel = 'منسوخ کریں',
+  confirmLabel,
+  cancelLabel,
   danger = true,
   onConfirm,
   onCancel,
 }) => {
+  const {dir, tr} = useLanguage();
   if (!open) return null;
   return (
-    <div className="no-print fixed inset-0 z-[100] flex items-center justify-center bg-black/55 backdrop-blur-xs p-4 animate-fade-in">
+    <div dir={dir} className="no-print fixed inset-0 z-[150] flex items-center justify-center bg-black/55 backdrop-blur-xs p-4 animate-fade-in">
       <div
         className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-[#092D26]/10"
         role="dialog"
@@ -45,7 +47,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             type="button"
             onClick={onCancel}
             className="p-2 rounded-lg text-[#092D26]/60 hover:bg-[#F8F0DF] cursor-pointer"
-            aria-label="بند کریں"
+            aria-label={tr('بند کریں', 'Close')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -61,17 +63,18 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
               danger ? 'bg-red-700 hover:bg-red-800' : 'bg-[#155C47] hover:bg-[#092D26]'
             }`}
           >
-            {confirmLabel}
+            {confirmLabel || tr('تصدیق کریں', 'Confirm')}
           </button>
           <button
             type="button"
             onClick={onCancel}
             className="flex-1 min-h-[44px] rounded-xl border border-[#092D26]/15 bg-[#F8F0DF]/70 px-4 py-2.5 text-sm font-semibold text-[#092D26] hover:bg-[#F8F0DF] transition-colors cursor-pointer"
           >
-            {cancelLabel}
+            {cancelLabel || tr('منسوخ کریں', 'Cancel')}
           </button>
         </div>
       </div>
     </div>
   );
 };
+

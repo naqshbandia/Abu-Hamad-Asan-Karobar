@@ -15,6 +15,7 @@ import {ConfirmModal} from '../components/ConfirmModal';
 import {CustomerFormModal} from '../components/CustomerFormModal';
 import {ReceiptPreviewModal, type ReceiptPreviewData} from '../components/ReceiptPreviewModal';
 import {useAppData} from '../context/AppDataContext';
+import {useLanguage} from '../i18n/LanguageContext';
 import type {Customer, PageKey} from '../types/business';
 import {
   describeBalance,
@@ -22,6 +23,8 @@ import {
   formatMinutesAsUrdu,
   formatMoney,
   formatNumber,
+  getCustomerRoleBadgeClass,
+  getCustomerRoleLabel,
 } from '../utils/format';
 
 interface CustomersPageProps {
@@ -30,6 +33,7 @@ interface CustomersPageProps {
 }
 
 export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, onNavigate}) => {
+  const {tr} = useLanguage();
   const {
     customers,
     ledgerEntries,
@@ -121,7 +125,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
             className="inline-flex items-center gap-2 rounded-xl bg-white border border-[#092D26]/15 px-4 py-2.5 text-sm font-semibold text-[#092D26] hover:bg-[#F8F0DF] cursor-pointer min-h-[44px]"
           >
             <ArrowRight className="w-4 h-4" />
-            <span>تمام کسٹمرز</span>
+            <span>{tr('تمام کسٹمرز', 'All Customers')}</span>
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -131,7 +135,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
               className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] text-[#092D26] px-4 py-2.5 text-sm font-bold hover:bg-[#E4C56E] cursor-pointer min-h-[44px]"
             >
               <FileText className="w-4 h-4" />
-              <span>مجموعی PDF رپورٹ</span>
+              <span>{tr('مجموعی PDF رپورٹ', 'Combined PDF Report')}</span>
             </button>
             <button
               type="button"
@@ -142,7 +146,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
               className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#092D26]/15 px-3.5 py-2.5 text-sm font-semibold text-[#092D26] hover:bg-[#F8F0DF] cursor-pointer min-h-[44px]"
             >
               <Edit3 className="w-4 h-4" />
-              <span>ترمیم</span>
+              <span>{tr('ترمیم', 'Edit')}</span>
             </button>
             <button
               type="button"
@@ -150,7 +154,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
               className="inline-flex items-center gap-1.5 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-100 cursor-pointer min-h-[44px]"
             >
               <Trash2 className="w-4 h-4" />
-              <span>حذف</span>
+              <span>{tr('حذف', 'Delete')}</span>
             </button>
           </div>
         </div>
@@ -163,7 +167,14 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
                 {selectedCustomer.code} · رجسٹریشن:{' '}
                 {formatDisplayDate(selectedCustomer.createdAt.slice(0, 10), settings.dateFormat)}
               </div>
-              <h2 className="text-2xl font-bold mt-1">{selectedCustomer.name}</h2>
+              <h2 className="text-2xl font-bold mt-1 inline-flex items-center gap-2 flex-wrap">
+                <span>{selectedCustomer.name}</span>
+                {(selectedCustomer.role === 'worker' || selectedCustomer.role === 'contractor') && (
+                  <span className="px-2 py-0.5 rounded-lg bg-[#D4AF37]/25 border border-[#D4AF37]/60 text-[#E4C56E] text-xs font-bold">
+                    {getCustomerRoleLabel(selectedCustomer.role)}
+                  </span>
+                )}
+              </h2>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-white/80">
                 {selectedCustomer.phone && <span className="font-num">{selectedCustomer.phone}</span>}
                 {selectedCustomer.address && (
@@ -184,10 +195,10 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
                 <div className="sm:text-left rounded-2xl bg-white/10 px-5 py-3.5 border border-[#D4AF37]/30 shrink-0">
                   <div className="text-xs text-[#E4C56E]">{headerBal.label}</div>
                   <div className="text-2xl font-bold tabular-nums mt-0.5">
-                    {headerBal.formattedAbs} روپے
+                    {formatMoney(headerBal.absAmount)}
                   </div>
                   <div className="text-[11px] text-white/70 mt-0.5">
-                    وصول شدہ: {formatMoney(bal.totalCustomerReceived)}
+                    {tr('وصول شدہ', 'Received')}: {formatMoney(bal.totalCustomerReceived)}
                   </div>
                 </div>
               );
@@ -457,7 +468,16 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({initialCustomerId, 
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-xs text-[#092D26]/55 font-num">{c.code}</div>
-                    <h3 className="text-base font-bold text-[#092D26] truncate mt-0.5">{c.name}</h3>
+                    <h3 className="text-base font-bold text-[#092D26] mt-0.5 flex items-center gap-1.5 min-w-0">
+                      <span className="truncate">{c.name}</span>
+                      {(c.role === 'worker' || c.role === 'contractor') && (
+                        <span
+                          className={`shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none ${getCustomerRoleBadgeClass(c.role)}`}
+                        >
+                          {getCustomerRoleLabel(c.role)}
+                        </span>
+                      )}
+                    </h3>
                     {c.phone && <div className="text-xs text-[#092D26]/70 font-num mt-0.5">{c.phone}</div>}
                     {c.address && <div className="text-xs text-[#092D26]/55 truncate mt-0.5">{c.address}</div>}
                   </div>

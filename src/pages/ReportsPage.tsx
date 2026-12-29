@@ -2,6 +2,7 @@ import React, {useMemo, useState} from 'react';
 import {FileText} from 'lucide-react';
 import {ReceiptPreviewModal, type ReceiptPreviewData} from '../components/ReceiptPreviewModal';
 import {useAppData} from '../context/AppDataContext';
+import {useLanguage} from '../i18n/LanguageContext';
 import {
   describeBalance,
   formatDisplayDate,
@@ -16,6 +17,7 @@ type PeriodKey = 'today' | 'week' | 'month' | 'year' | 'all' | 'custom';
 type DeptKey = 'all' | 'ledger' | 'chak' | 'labour';
 
 export const ReportsPage: React.FC = () => {
+  const {tr} = useLanguage();
   const {
     customers,
     ledgerEntries,
@@ -38,7 +40,9 @@ export const ReportsPage: React.FC = () => {
   }, [period, customFrom, customTo]);
 
   const summary = useMemo(() => {
-    const matchCustomer = (cid: string) => !filterCustomerId || cid === filterCustomerId;
+    const activeCustomerIds = new Set(customers.map((c) => c.id));
+    const matchCustomer = (cid: string) =>
+      activeCustomerIds.has(cid) && (!filterCustomerId || cid === filterCustomerId);
     const matchDate = (d: string) => isDateInRange(d, range.from, range.to);
 
     let ledgerGross = 0;
@@ -54,11 +58,11 @@ export const ReportsPage: React.FC = () => {
       else ledgerGross += e.amount;
     }
     for (const b of chakBills) {
-      if (!matchCustomer(b.customerId) || !matchDate(b.date)) continue;
+      if (b.archived || !matchCustomer(b.customerId) || !matchDate(b.date)) continue;
       chakGross += b.totalAmount;
     }
     for (const p of chakPayments) {
-      if (!matchCustomer(p.customerId) || !matchDate(p.date)) continue;
+      if (p.archived || !matchCustomer(p.customerId) || !matchDate(p.date)) continue;
       chakReceived += p.amount;
     }
     for (const l of labourEntries) {
@@ -86,6 +90,7 @@ export const ReportsPage: React.FC = () => {
       totalBusinessBalance,
     };
   }, [
+    customers,
     ledgerEntries,
     chakBills,
     chakPayments,
@@ -96,12 +101,12 @@ export const ReportsPage: React.FC = () => {
 
   const deptRows = useMemo(() => {
     const all = [
-      {key: 'ledger', label: 'عام کھاتہ (ادھار و وصول)', gross: summary.ledgerGross, rec: summary.ledgerReceived, bal: summary.ledgerBal},
-      {key: 'chak', label: 'چک کیلکولیٹر مزدوری', gross: summary.chakGross, rec: summary.chakReceived, bal: summary.chakBal},
-      {key: 'labour', label: 'دیہاڑی دار مزدوری', gross: summary.labourGross, rec: summary.labourReceived, bal: summary.labourBal},
+      {key: 'ledger', label: tr('عام کھاتہ (ادھار و وصول)', 'General Ledger (Credit & Payments)'), gross: summary.ledgerGross, rec: summary.ledgerReceived, bal: summary.ledgerBal},
+      {key: 'chak', label: tr('چک کیلکولیٹر مزدوری', 'Chak Calculator Wages'), gross: summary.chakGross, rec: summary.chakReceived, bal: summary.chakBal},
+      {key: 'labour', label: tr('دیہاڑی دار مزدوری', 'Daily Labour Wages'), gross: summary.labourGross, rec: summary.labourReceived, bal: summary.labourBal},
     ];
     return dept === 'all' ? all : all.filter((r) => r.key === dept);
-  }, [summary, dept]);
+  }, [summary, dept, tr]);
 
   const maxBar = Math.max(
     1,
@@ -155,9 +160,14 @@ export const ReportsPage: React.FC = () => {
     <div className="space-y-5 animate-enter">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#092D26]">مکمل کاروباری رپورٹ</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-[#092D26]">
+            {tr('مکمل کاروباری رپورٹ', 'Business Summary Report')}
+          </h2>
           <p className="text-xs sm:text-sm text-[#092D26]/65 mt-0.5">
-            آج، ہفتہ، ماہانہ، سالانہ اور کسٹمر یا شعبے کے لحاظ سے مکمل حساب
+            {tr(
+              'آج، ہفتہ، ماہانہ، سالانہ اور کسٹمر یا شعبے کے لحاظ سے مکمل حساب',
+              'Today, weekly, monthly, yearly, customer & department breakdown'
+            )}
           </p>
         </div>
 
@@ -167,7 +177,7 @@ export const ReportsPage: React.FC = () => {
           className="min-h-[44px] px-5 rounded-xl bg-[#D4AF37] text-[#092D26] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#E4C56E] cursor-pointer"
         >
           <FileText className="w-4 h-4" />
-          <span>رپورٹ PDF / پرنٹ</span>
+          <span>{tr('رپورٹ PDF / پرنٹ', 'Report PDF / Print')}</span>
         </button>
       </div>
 
@@ -176,12 +186,12 @@ export const ReportsPage: React.FC = () => {
         <div className="flex flex-wrap gap-1.5 p-1 rounded-xl bg-[#F8F0DF]">
           {(
             [
-              {k: 'today', l: 'آج'},
-              {k: 'week', l: 'ہفتہ وار'},
-              {k: 'month', l: 'ماہانہ'},
-              {k: 'year', l: 'سالانہ'},
-              {k: 'all', l: 'مکمل'},
-              {k: 'custom', l: 'مخصوص تاریخ'},
+              {k: 'today', l: tr('آج', 'Today')},
+              {k: 'week', l: tr('ہفتہ وار', 'Weekly')},
+              {k: 'month', l: tr('ماہانہ', 'Monthly')},
+              {k: 'year', l: tr('سالانہ', 'Yearly')},
+              {k: 'all', l: tr('مکمل', 'All Time')},
+              {k: 'custom', l: tr('مخصوص تاریخ', 'Custom Date')},
             ] as const
           ).map((p) => (
             <button
@@ -200,7 +210,7 @@ export const ReportsPage: React.FC = () => {
         {period === 'custom' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold mb-1">تاریخ سے</label>
+              <label className="block text-xs font-semibold mb-1">{tr('تاریخ سے', 'From Date')}</label>
               <input
                 type="date"
                 value={customFrom}
@@ -209,7 +219,7 @@ export const ReportsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">تاریخ تک</label>
+              <label className="block text-xs font-semibold mb-1">{tr('تاریخ تک', 'To Date')}</label>
               <input
                 type="date"
                 value={customTo}
@@ -222,26 +232,26 @@ export const ReportsPage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold mb-1">شعبے کا فلٹر</label>
+            <label className="block text-xs font-semibold mb-1">{tr('شعبے کا فلٹر', 'Department Filter')}</label>
             <select
               value={dept}
               onChange={(e) => setDept(e.target.value as DeptKey)}
               className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 bg-white px-3.5 text-sm"
             >
-              <option value="all">تمام کاروباری شعبے</option>
-              <option value="ledger">عام کھاتہ</option>
-              <option value="chak">چک کیلکولیٹر</option>
-              <option value="labour">دیہاڑی دار مزدوری</option>
+              <option value="all">{tr('تمام کاروباری شعبے', 'All Departments')}</option>
+              <option value="ledger">{tr('عام کھاتہ', 'General Ledger')}</option>
+              <option value="chak">{tr('چک کیلکولیٹر', 'Chak Calculator')}</option>
+              <option value="labour">{tr('دیہاڑی دار مزدوری', 'Daily Labour')}</option>
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">کسٹمر کا فلٹر</label>
+            <label className="block text-xs font-semibold mb-1">{tr('کسٹمر کا فلٹر', 'Customer Filter')}</label>
             <select
               value={filterCustomerId}
               onChange={(e) => setFilterCustomerId(e.target.value)}
               className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 bg-white px-3.5 text-sm"
             >
-              <option value="">تمام کسٹمرز ({customers.length})</option>
+              <option value="">{tr(`تمام کسٹمرز (${customers.length})`, `All Customers (${customers.length})`)}</option>
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} ({c.code})

@@ -172,6 +172,17 @@ export function setLocalAppLocked(locked: boolean): LocalLicenseState {
   return next;
 }
 
+export function resetLocalLicenseState(): LocalLicenseState {
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(LICENSE_STATE_KEY);
+    } catch {
+      // Ignore storage access issues
+    }
+  }
+  return getLocalLicenseState();
+}
+
 /**
  * Checks remote blacklist in asan_karobar_blacklist across:
  * 1) full cleaned phone digits

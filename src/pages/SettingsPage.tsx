@@ -4,6 +4,7 @@ import {
   FileSpreadsheet,
   History,
   ImagePlus,
+  Languages,
   Save,
   Trash2,
   Upload,
@@ -13,6 +14,7 @@ import {CloudBackupCard} from '../components/CloudBackupCard';
 import {ConfirmModal} from '../components/ConfirmModal';
 import {PWAInstallButton} from '../components/PWAInstallButton';
 import {useAppData} from '../context/AppDataContext';
+import {useLanguage} from '../i18n/LanguageContext';
 import {
   buildAllTransactionsCsv,
   createFullBackupSnapshot,
@@ -22,6 +24,7 @@ import type {AppDatabaseSnapshot} from '../types/business';
 import {downloadTextFile, formatDisplayDate, formatDisplayTime, todayISO} from '../utils/format';
 
 export const SettingsPage: React.FC = () => {
+  const {lang, setLang, tr} = useLanguage();
   const {
     settings,
     customers,
@@ -126,13 +129,62 @@ export const SettingsPage: React.FC = () => {
     <div className="space-y-6 animate-enter">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#092D26]">کاروباری سیٹنگز اور بیک اپ</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-[#092D26]">
+            {tr('کاروباری سیٹنگز اور بیک اپ', 'Business Settings & Backup')}
+          </h2>
           <p className="text-xs sm:text-sm text-[#092D26]/65 mt-0.5">
-            دکان کا نام، لوگو، ریٹس، PDF، JSON بیک اپ اور مکمل CSV ایکسپورٹ
+            {tr(
+              'زبان، دکان کا نام، لوگو، ریٹس، PDF، JSON بیک اپ اور مکمل CSV ایکسپورٹ',
+              'Language, shop profile, logo, rates, PDF, JSON backup & CSV export'
+            )}
           </p>
         </div>
         <PWAInstallButton />
       </div>
+
+      {/* App Language Switcher */}
+      <section className="rounded-2xl bg-white p-4 sm:p-5 border border-[#D4AF37]/45 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#092D26] text-[#ffd700] flex items-center justify-center shrink-0">
+            <Languages className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="font-bold text-[#092D26] text-sm sm:text-base">
+              {tr('ایپ کی زبان (App Language)', 'App Language (ایپ کی زبان)')}
+            </h3>
+            <p className="text-xs text-[#092D26]/65">
+              {tr(
+                'پوری ایپ کو اُردو (RTL) یا انگلش (LTR) میں تبدیل کریں',
+                'Switch the entire app between Urdu (RTL) and English (LTR)'
+              )}
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:w-60 shrink-0">
+          <button
+            type="button"
+            onClick={() => setLang('ur')}
+            className={`h-[42px] rounded-xl text-sm font-extrabold border transition cursor-pointer ${
+              lang === 'ur'
+                ? 'bg-[#092D26] text-[#ffd700] border-[#092D26] shadow-xs'
+                : 'bg-[#F8F0DF]/60 text-[#092D26] border-[#092D26]/15 hover:bg-[#F8F0DF]'
+            }`}
+          >
+            اُردو (RTL)
+          </button>
+          <button
+            type="button"
+            onClick={() => setLang('en')}
+            className={`h-[42px] rounded-xl text-sm font-extrabold border transition cursor-pointer ${
+              lang === 'en'
+                ? 'bg-[#092D26] text-[#ffd700] border-[#092D26] shadow-xs'
+                : 'bg-[#F8F0DF]/60 text-[#092D26] border-[#092D26]/15 hover:bg-[#F8F0DF]'
+            }`}
+          >
+            English (LTR)
+          </button>
+        </div>
+      </section>
 
       {/* Google Sign-In Lifetime Cloud Backup & Restore */}
       <CloudBackupCard />
@@ -140,7 +192,9 @@ export const SettingsPage: React.FC = () => {
       <form onSubmit={handleSave} className="space-y-5">
         {/* Business Profile */}
         <section className="rounded-2xl bg-white p-5 border border-[#092D26]/10 shadow-xs space-y-4">
-          <h3 className="font-bold text-[#092D26] text-base">کاروباری پروفائل</h3>
+          <h3 className="font-bold text-[#092D26] text-base">
+            {tr('کاروباری پروفائل', 'Business Profile')}
+          </h3>
 
           <div className="flex flex-wrap items-center gap-4 pb-3 border-b border-[#092D26]/10">
             <BrandLogo customSrc={form.logoDataUrl} size={68} />
@@ -158,7 +212,7 @@ export const SettingsPage: React.FC = () => {
                 className="min-h-[42px] px-4 rounded-xl bg-[#F8F0DF] text-[#092D26] border border-[#092D26]/15 text-xs font-bold inline-flex items-center gap-2 cursor-pointer hover:bg-[#E4C56E]/40"
               >
                 <ImagePlus className="w-4 h-4" />
-                <span>لوگو اپلوڈ کریں</span>
+                <span>{tr('لوگو اپلوڈ کریں', 'Upload Logo')}</span>
               </button>
               {form.logoDataUrl && (
                 <button
@@ -167,7 +221,7 @@ export const SettingsPage: React.FC = () => {
                   className="min-h-[42px] px-3 rounded-xl bg-red-50 text-red-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
-                  <span>ہٹائیں</span>
+                  <span>{tr('ہٹائیں', 'Remove')}</span>
                 </button>
               )}
             </div>
@@ -175,7 +229,9 @@ export const SettingsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold mb-1">دکان / کاروبار کا نام</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('دکان / کاروبار کا نام', 'Shop / Business Name')}
+              </label>
               <input
                 type="text"
                 value={form.shopName}
@@ -184,7 +240,9 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">مالک کا نام</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('مالک کا نام', 'Owner Name')}
+              </label>
               <input
                 type="text"
                 value={form.ownerName}
@@ -193,7 +251,9 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">موبائل نمبر</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('موبائل نمبر', 'Phone Number')}
+              </label>
               <input
                 type="tel"
                 value={form.phone}
@@ -203,7 +263,9 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">دکان کا پتہ</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('دکان کا پتہ', 'Shop Address')}
+              </label>
               <input
                 type="text"
                 value={form.address}
@@ -212,7 +274,9 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold mb-1">کاروباری تعارف / ٹیگ لائن</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('کاروباری تعارف / ٹیگ لائن', 'Business Tagline')}
+              </label>
               <input
                 type="text"
                 value={form.tagline}
@@ -226,9 +290,14 @@ export const SettingsPage: React.FC = () => {
         {/* Labour & Piece Rates */}
         <section className="rounded-2xl bg-white p-5 border border-[#092D26]/10 shadow-xs space-y-4">
           <div>
-            <h3 className="font-bold text-[#092D26] text-base">مزدوری ریٹس</h3>
+            <h3 className="font-bold text-[#092D26] text-base">
+              {tr('مزدوری ریٹس', 'Labour Rates')}
+            </h3>
             <p className="text-xs text-[#8F6E17] mt-0.5">
-              ریٹ تبدیل کرنے سے پرانی انٹریز کا حساب متاثر نہیں ہوگا۔ ہر پرانی انٹری اپنا ریٹ محفوظ رکھتی ہے۔
+              {tr(
+                'ریٹ تبدیل کرنے سے پرانی انٹریز کا حساب متاثر نہیں ہوگا۔ ہر پرانی انٹری اپنا ریٹ محفوظ رکھتی ہے۔',
+                'Changing rates will not affect past entries; every saved entry keeps its original rate.'
+              )}
             </p>
           </div>
 
@@ -336,7 +405,7 @@ export const SettingsPage: React.FC = () => {
             className="min-h-[46px] px-7 rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
           >
             <Save className="w-4 h-4" />
-            <span>تمام سیٹنگز محفوظ کریں</span>
+            <span>{tr('تمام سیٹنگز محفوظ کریں', 'Save All Settings')}</span>
           </button>
         </section>
       </form>
@@ -345,11 +414,16 @@ export const SettingsPage: React.FC = () => {
       <section className="rounded-2xl bg-[#092D26] text-white p-5 sm:p-6 border border-[#D4AF37]/40 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-bold text-lg text-[#E4C56E]">ڈیٹا بیس بیک اپ اور بحالی</h3>
+            <h3 className="font-bold text-lg text-[#E4C56E]">
+              {tr('ڈیٹا بیس بیک اپ اور بحالی', 'Database Backup & Restore')}
+            </h3>
             <p className="text-xs text-white/75 mt-0.5">
-              تمام ڈیٹا موبائل/براؤزر کے مستقل IndexedDB میں آف لائن محفوظ ہے
+              {tr(
+                'تمام ڈیٹا موبائل/براؤزر کے مستقل IndexedDB میں آف لائن محفوظ ہے',
+                'All data is stored offline in device IndexedDB'
+              )}
               {form.lastBackupAt
-                ? ` · آخری بیک اپ: ${formatDisplayDate(
+                ? ` · ${tr('آخری بیک اپ', 'Last backup')}: ${formatDisplayDate(
                     form.lastBackupAt,
                     settings.dateFormat
                   )} ${formatDisplayTime(form.lastBackupAt)}`
@@ -357,13 +431,13 @@ export const SettingsPage: React.FC = () => {
             </p>
           </div>
           <div className="text-xs text-white/75">
-            {customers.length} کسٹمرز ·{' '}
+            {customers.length} {tr('کسٹمرز', 'customers')} ·{' '}
             {ledgerEntries.length +
               chakBills.length +
               chakPayments.length +
               pieceEntries.length +
               labourEntries.length}{' '}
-            انٹریز
+            {tr('انٹریز', 'entries')}
           </div>
         </div>
 
@@ -374,7 +448,7 @@ export const SettingsPage: React.FC = () => {
             className="min-h-[46px] px-4 rounded-xl bg-[#D4AF37] text-[#092D26] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#E4C56E] cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            <span>مکمل JSON بیک اپ</span>
+            <span>{tr('مکمل JSON بیک اپ', 'Full JSON Backup')}</span>
           </button>
 
           <button
@@ -383,7 +457,7 @@ export const SettingsPage: React.FC = () => {
             className="min-h-[46px] px-4 rounded-xl bg-white/10 border border-[#D4AF37]/50 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-white/20 cursor-pointer"
           >
             <Upload className="w-4 h-4" />
-            <span>JSON بحال کریں</span>
+            <span>{tr('JSON بحال کریں', 'Restore JSON')}</span>
           </button>
           <input
             ref={fileInputRef}
@@ -399,7 +473,7 @@ export const SettingsPage: React.FC = () => {
             className="min-h-[46px] px-4 rounded-xl bg-[#155C47] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#1a7057] cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4" />
-            <span>CSV ایکسپورٹ</span>
+            <span>{tr('CSV ایکسپورٹ', 'Export CSV')}</span>
           </button>
         </div>
       </section>
@@ -408,10 +482,14 @@ export const SettingsPage: React.FC = () => {
       <section className="rounded-2xl bg-white border border-[#092D26]/10 overflow-hidden shadow-xs">
         <div className="px-5 py-3.5 border-b border-[#092D26]/10 flex items-center gap-2">
           <History className="w-4 h-4 text-[#155C47]" />
-          <h3 className="font-bold text-[#092D26]">تبدیلیوں کا ریکارڈ (Audit Log)</h3>
+          <h3 className="font-bold text-[#092D26]">
+            {tr('تبدیلیوں کا ریکارڈ (Audit Log)', 'Audit Log')}
+          </h3>
         </div>
         {auditLogs.length === 0 ? (
-          <div className="p-6 text-center text-xs text-[#092D26]/60">ابھی کوئی ریکارڈ نہیں۔</div>
+          <div className="p-6 text-center text-xs text-[#092D26]/60">
+            {tr('ابھی کوئی ریکارڈ نہیں۔', 'No records yet.')}
+          </div>
         ) : (
           <div className="divide-y divide-[#092D26]/8 max-h-64 overflow-y-auto">
             {auditLogs.slice(0, 40).map((log) => (
