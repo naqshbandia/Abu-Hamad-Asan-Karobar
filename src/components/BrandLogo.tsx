@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import {useLanguage} from '../i18n/LanguageContext';
 import {DEFAULT_LOGO_PATH} from '../utils/format';
 
 interface BrandLogoProps {
@@ -8,6 +9,7 @@ interface BrandLogoProps {
 }
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({customSrc, size = 44, className = ''}) => {
+  const {tr} = useLanguage();
   const [failed, setFailed] = useState(false);
   const src = customSrc || DEFAULT_LOGO_PATH;
 
@@ -26,7 +28,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({customSrc, size = 44, class
           flexShrink: 0,
         }}
         className={className}
-        aria-label="ابوحماد آسان کاروبار"
+        aria-label={tr('ابوحماد آسان کاروبار', 'AbuHamad Asaan Karobar')}
       >
         <svg viewBox="0 0 64 64" width="72%" height="72%" fill="none">
           <polygon
@@ -50,7 +52,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({customSrc, size = 44, class
   return (
     <img
       src={src}
-      alt="ابوحماد آسان کاروبار لوگو"
+      alt={tr('ابوحماد آسان کاروبار لوگو', 'AbuHamad Asaan Karobar Logo')}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       style={{

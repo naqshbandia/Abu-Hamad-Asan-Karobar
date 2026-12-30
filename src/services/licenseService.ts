@@ -7,6 +7,9 @@ import {
 } from 'firebase/firestore';
 import {db} from '../firebase';
 import {isCapacitorNative} from './otaUpdate';
+import {getActiveLanguage} from '../i18n/LanguageContext';
+
+const lt = (ur: string, en: string) => (getActiveLanguage() === 'en' ? en : ur);
 
 export const ADMIN_EMAIL = 'mirakhel2023@gmail.com';
 
@@ -220,7 +223,11 @@ export async function checkBlacklistOnline(
         return {
           blocked: true,
           reason: String(
-            snap.data()?.reason || 'ایڈمن کی طرف سے اس نمبر یا ڈیوائس کی رسائی معطل کر دی گئی ہے۔'
+            snap.data()?.reason ||
+              lt(
+                'ایڈمن کی طرف سے اس نمبر یا ڈیوائس کی رسائی معطل کر دی گئی ہے۔',
+                'Access for this number or device has been suspended by the admin.'
+              )
           ),
         };
       }
@@ -270,13 +277,22 @@ export async function submitRegistration(input: {
   const platform = detectPlatform();
 
   if (!cleanName) {
-    return {ok: false, message: 'براہِ کرم اپنا پورا نام درج کریں۔'};
+    return {ok: false, message: lt('براہِ کرم اپنا پورا نام درج کریں۔', 'Please enter your full name.')};
   }
   if (!phoneLast10) {
-    return {ok: false, message: 'براہِ کرم درست 10 یا 11 ہندسوں کا موبائل نمبر درج کریں۔'};
+    return {
+      ok: false,
+      message: lt(
+        'براہِ کرم درست 10 یا 11 ہندسوں کا موبائل نمبر درج کریں۔',
+        'Please enter a valid 10 or 11 digit mobile number.'
+      ),
+    };
   }
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return {ok: false, message: 'رجسٹریشن کے لیے انٹرنیٹ کنکشن ضروری ہے۔'};
+    return {
+      ok: false,
+      message: lt('رجسٹریشن کے لیے انٹرنیٹ کنکشن ضروری ہے۔', 'Internet connection is required for registration.'),
+    };
   }
 
   const bl = await checkBlacklistOnline(phoneLast10, deviceId, cleanPhone);
@@ -315,7 +331,10 @@ export async function submitRegistration(input: {
     if (!msg.includes('permission')) {
       return {
         ok: false,
-        message: 'رجسٹریشن محفوظ کرنے میں مسئلہ پیش آیا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
+        message: lt(
+          'رجسٹریشن محفوظ کرنے میں مسئلہ پیش آیا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
+          'Could not save registration. Please check your internet and try again.'
+        ),
       };
     }
   }
@@ -346,7 +365,10 @@ export async function submitRegistration(input: {
     ok: true,
     regId,
     state: nextState,
-    message: 'رجسٹریشن محفوظ ہو گئی! اب واٹس ایپ پر پیمنٹ اسکرین شاٹ بھیج کر 6 ہندسوں کا کوڈ حاصل کریں۔',
+    message: lt(
+      'رجسٹریشن محفوظ ہو گئی! اب واٹس ایپ پر پیمنٹ اسکرین شاٹ بھیج کر 6 ہندسوں کا کوڈ حاصل کریں۔',
+      'Registration saved! Send your payment screenshot on WhatsApp to receive your 6-digit code.'
+    ),
   };
 }
 
@@ -411,7 +433,10 @@ export async function verifyAndBindLicenseOnline(input: {
     return {
       ok: false,
       reason: 'invalid_input',
-      message: 'براہِ کرم درست موبائل نمبر اور 6 ہندسوں کا کوڈ درج کریں۔',
+      message: lt(
+        'براہِ کرم درست موبائل نمبر اور 6 ہندسوں کا کوڈ درج کریں۔',
+        'Please enter a valid mobile number and 6-digit code.'
+      ),
     };
   }
 
@@ -419,7 +444,10 @@ export async function verifyAndBindLicenseOnline(input: {
     return {
       ok: false,
       reason: 'offline',
-      message: 'کوڈ کی پہلی بار تصدیق کے لیے انٹرنیٹ کنکشن ضروری ہے۔',
+      message: lt(
+        'کوڈ کی پہلی بار تصدیق کے لیے انٹرنیٹ کنکشن ضروری ہے۔',
+        'Internet connection is required for first-time code verification.'
+      ),
     };
   }
 
@@ -463,8 +491,14 @@ export async function verifyAndBindLicenseOnline(input: {
         reason: 'invalid_code',
         message:
           nextAttempts >= 3
-            ? '3 بار غلط کوڈ درج ہوا! ایڈمن (03329106002) سے درست 6 ہندسوں کا کوڈ حاصل کریں۔'
-            : 'غلط موبائل نمبر یا کوڈ! براہِ کرم ایڈمن (03329106002) سے درست 6 ہندسوں کا کوڈ حاصل کریں۔',
+            ? lt(
+                '3 بار غلط کوڈ درج ہوا! ایڈمن (03329106002) سے درست 6 ہندسوں کا کوڈ حاصل کریں۔',
+                'Wrong code entered 3 times! Please contact admin (03329106002) for a valid 6-digit code.'
+              )
+            : lt(
+                'غلط موبائل نمبر یا کوڈ! براہِ کرم ایڈمن (03329106002) سے درست 6 ہندسوں کا کوڈ حاصل کریں۔',
+                'Invalid mobile number or code! Please get the correct 6-digit code from admin (03329106002).'
+              ),
         state: updated,
       };
     }
@@ -483,7 +517,10 @@ export async function verifyAndBindLicenseOnline(input: {
       return {
         ok: false,
         reason: 'inactive',
-        message: 'یہ کوڈ غیر فعال کر دیا گیا ہے۔ براہِ کرم ایڈمن (03329106002) سے رابطہ کریں۔',
+        message: lt(
+          'یہ کوڈ غیر فعال کر دیا گیا ہے۔ براہِ کرم ایڈمن (03329106002) سے رابطہ کریں۔',
+          'This code has been deactivated. Please contact admin (03329106002).'
+        ),
         state: updated,
       };
     }
@@ -502,7 +539,10 @@ export async function verifyAndBindLicenseOnline(input: {
       return {
         ok: false,
         reason: 'bound_other_device',
-        message: 'یہ کوڈ پہلے دوسرے موبائل پر استعمال ہو چکا ہے، ایڈمن (03329106002) سے ڈیوائس ری سیٹ کروائیں۔',
+        message: lt(
+          'یہ کوڈ پہلے دوسرے موبائل پر استعمال ہو چکا ہے، ایڈمن (03329106002) سے ڈیوائس ری سیٹ کروائیں۔',
+          'This code is already bound to another phone. Ask admin (03329106002) to reset the device.'
+        ),
         state: updated,
       };
     }
@@ -557,7 +597,10 @@ export async function verifyAndBindLicenseOnline(input: {
 
     return {
       ok: true,
-      message: 'مبارک ہو! ایپ کامیابی سے ان لاک اور اس موبائل کے ساتھ مستقل محفوظ ہو گئی ہے۔',
+      message: lt(
+        'مبارک ہو! ایپ کامیابی سے ان لاک اور اس موبائل کے ساتھ مستقل محفوظ ہو گئی ہے۔',
+        'Congratulations! The app is unlocked and permanently bound to this device.'
+      ),
       state: verifiedState,
     };
   } catch (err) {
@@ -568,20 +611,29 @@ export async function verifyAndBindLicenseOnline(input: {
       return {
         ok: false,
         reason: 'error',
-        message: 'لائسنس کی تصدیق یا ڈیوائس بائنڈنگ کی اجازت نہیں ملی۔ ایڈمن (03329106002) سے چیک کروائیں۔',
+        message: lt(
+          'لائسنس کی تصدیق یا ڈیوائس بائنڈنگ کی اجازت نہیں ملی۔ ایڈمن (03329106002) سے چیک کروائیں۔',
+          'Permission denied while verifying or binding the license. Please check with admin (03329106002).'
+        ),
       };
     }
     if (errCode === 'unavailable' || errMsg.includes('offline') || errMsg.includes('network')) {
       return {
         ok: false,
         reason: 'offline',
-        message: 'سرور سے رابطہ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
+        message: lt(
+          'سرور سے رابطہ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
+          'Could not reach server. Please check your internet connection and try again.'
+        ),
       };
     }
     return {
       ok: false,
       reason: 'error',
-      message: 'تصدیق کے دوران خرابی پیش آئی۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
+      message: lt(
+        'تصدیق کے دوران خرابی پیش آئی۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
+        'An error occurred during verification. Please check your internet and try again.'
+      ),
     };
   }
 }
@@ -598,9 +650,9 @@ export async function sendCustomerFeedback(input: {
   const cleanName = (input.name || '').trim().slice(0, 160);
   const cleanPhone = (input.phone || '').trim().slice(0, 24);
   const cleanMsg = (input.message || '').trim().slice(0, 1000);
-  if (!cleanMsg) return {ok: false, message: 'براہِ کرم اپنا پیغام لکھیں۔'};
+  if (!cleanMsg) return {ok: false, message: lt('براہِ کرم اپنا پیغام لکھیں۔', 'Please enter your message.')};
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return {ok: false, message: 'پیغام بھیجنے کے لیے انٹرنیٹ ضروری ہے۔'};
+    return {ok: false, message: lt('پیغام بھیجنے کے لیے انٹرنیٹ ضروری ہے۔', 'Internet connection is required to send a message.')};
   }
   const id = `fb_${Date.now().toString(36).toUpperCase()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
   const payload: {
@@ -612,7 +664,7 @@ export async function sendCustomerFeedback(input: {
     createdAt: ReturnType<typeof serverTimestamp>;
   } = {
     id,
-    name: cleanName || 'کسٹمر',
+    name: cleanName || lt('کسٹمر', 'Customer'),
     message: cleanMsg,
     status: 'new',
     createdAt: serverTimestamp(),
@@ -622,8 +674,8 @@ export async function sendCustomerFeedback(input: {
   }
   try {
     await setDoc(doc(db, COLLECTIONS.feedback, id), payload);
-    return {ok: true, message: 'آپ کا پیغام ایڈمن کو بھیج دیا گیا۔ شکریہ!'};
+    return {ok: true, message: lt('آپ کا پیغام ایڈمن کو بھیج دیا گیا۔ شکریہ!', 'Your message has been sent to the admin. Thank you!')};
   } catch {
-    return {ok: false, message: 'پیغام بھیجنے میں مسئلہ پیش آیا۔ دوبارہ کوشش کریں۔'};
+    return {ok: false, message: lt('پیغام بھیجنے میں مسئلہ پیش آیا۔ دوبارہ کوشش کریں۔', 'Failed to send message. Please try again.')};
   }
 }

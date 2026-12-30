@@ -1,6 +1,7 @@
 import React, {useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {Check, Contact, Phone, Search, ShieldCheck, Upload, X} from 'lucide-react';
+import {useLanguage} from '../i18n/LanguageContext';
 
 export interface PickedContact {
   name: string;
@@ -121,6 +122,7 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
   variant = 'full',
   className = '',
 }) => {
+  const {tr, dir, isEn} = useLanguage();
   const [stage, setStage] = useState<'closed' | 'permission' | 'list'>('closed');
   const [list, setList] = useState<PickedContact[]>([]);
   const [query, setQuery] = useState('');
@@ -171,7 +173,7 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
           .filter((c) => c.name || c.phone);
 
         if (mapped.length === 0) {
-          setStatusMsg('منتخب کنٹیکٹ میں نام یا نمبر نہیں ملا۔');
+          setStatusMsg(tr('منتخب کنٹیکٹ میں نام یا نمبر نہیں ملا۔', 'No name or phone number found in the selected contact.'));
           return;
         }
         if (mapped.length === 1) {
@@ -192,7 +194,10 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
         }
         // Cross-origin iframe / SecurityError / unsupported option fallback
         setStatusMsg(
-          'اس براؤزر یا پریویو ونڈو میں ڈائریکٹ کنٹیکٹس بند ہیں۔ براہِ کرم نیچے سے کنٹیکٹس فائل (.vcf) منتخب کریں، یا یہ ایپ کروم/ہوم اسکرین پر کھول کر دوبارہ الاؤ کریں۔'
+          tr(
+            'اس براؤزر یا پریویو ونڈو میں ڈائریکٹ کنٹیکٹس بند ہیں۔ براہِ کرم نیچے سے کنٹیکٹس فائل (.vcf) منتخب کریں، یا یہ ایپ کروم/ہوم اسکرین پر کھول کر دوبارہ الاؤ کریں۔',
+            'Direct contacts access is blocked in this browser or preview window. Please select a contacts file (.vcf) below, or open the app in Chrome / Home Screen and allow again.'
+          )
         );
         return;
       }
@@ -200,7 +205,10 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
 
     // Fallback when native Contact Picker API is unavailable (e.g. desktop / iOS Safari)
     setStatusMsg(
-      'اس ڈیوائس پر ڈائریکٹ کنٹیکٹس بٹن سپورٹ نہیں ہے۔ نیچے سے کنٹیکٹس فائل (.vcf) منتخب کریں تاکہ تمام نام اور نمبر یہاں کھل سکیں۔'
+      tr(
+        'اس ڈیوائس پر ڈائریکٹ کنٹیکٹس بٹن سپورٹ نہیں ہے۔ نیچے سے کنٹیکٹس فائل (.vcf) منتخب کریں تاکہ تمام نام اور نمبر یہاں کھل سکیں۔',
+        'Direct contacts picker is not supported on this device. Select a contacts file (.vcf) below to load all names and numbers here.'
+      )
     );
   };
 
@@ -212,7 +220,7 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
       const text = await file.text();
       const parsed = parseVCardContacts(text);
       if (parsed.length === 0) {
-        setStatusMsg('اس فائل میں کوئی کنٹیکٹ نمبر نہیں ملا۔');
+        setStatusMsg(tr('اس فائل میں کوئی کنٹیکٹ نمبر نہیں ملا۔', 'No contact numbers found in this file.'));
         return;
       }
       setList(parsed);
@@ -221,7 +229,7 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
       setStatusMsg('');
       setStage('list');
     } catch {
-      setStatusMsg('کنٹیکٹس فائل پڑھنے میں مسئلہ پیش آیا۔');
+      setStatusMsg(tr('کنٹیکٹس فائل پڑھنے میں مسئلہ پیش آیا۔', 'Could not read the contacts file.'));
     }
   };
 
@@ -254,11 +262,11 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
           type="button"
           onClick={handleOpenPermission}
           className={`h-[38px] px-2.5 rounded-xl bg-white border border-[#155C47]/35 text-[#155C47] text-xs font-bold inline-flex items-center gap-1 hover:bg-emerald-50 cursor-pointer shrink-0 ${className}`}
-          aria-label="فون کنٹیکٹس سے کسٹمر منتخب کریں"
-          title="فون کنٹیکٹس سے منتخب کریں"
+          aria-label={tr('فون کنٹیکٹس سے کسٹمر منتخب کریں', 'Select customer from phone contacts')}
+          title={tr('فون کنٹیکٹس سے منتخب کریں', 'Select from phone contacts')}
         >
           <Contact className="w-4 h-4 shrink-0" />
-          <span className="hidden sm:inline">کنٹیکٹس</span>
+          <span className="hidden sm:inline">{tr('کنٹیکٹس', 'Contacts')}</span>
         </button>
       ) : (
         <button
@@ -267,7 +275,7 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
           className={`w-full h-[42px] rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-[#155C47]/35 text-[#155C47] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${className}`}
         >
           <Contact className="w-4 h-4 shrink-0" />
-          <span>فون کنٹیکٹس سے نام اور نمبر منتخب کریں</span>
+          <span>{tr('فون کنٹیکٹس سے نام اور نمبر منتخب کریں', 'Pick name & phone from contacts')}</span>
         </button>
       )}
 
@@ -283,7 +291,7 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            dir="rtl"
+            dir={dir}
             className="no-print fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs sm:p-4 animate-fade-in"
           >
             {stage === 'permission' && (
@@ -298,14 +306,21 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
                     <ShieldCheck className="w-7 h-7" />
                   </div>
                   <h3 className="text-base sm:text-lg font-bold text-[#092D26]">
-                    کنٹیکٹس کی اجازت
+                    {tr('کنٹیکٹس کی اجازت', 'Contacts Permission')}
                   </h3>
                   <p className="text-xs sm:text-sm text-[#092D26]/75 leading-relaxed">
-                    کیا آپ اپنے موبائل کے کنٹیکٹس (نام اور نمبر) دکھانے کی اجازت دیتے ہیں تاکہ آپ اپنی مرضی کا نام اور نمبر چُن کر کھاتہ بنا سکیں؟
+                    {tr(
+                      'کیا آپ اپنے موبائل کے کنٹیکٹس (نام اور نمبر) دکھانے کی اجازت دیتے ہیں تاکہ آپ اپنی مرضی کا نام اور نمبر چُن کر کھاتہ بنا سکیں؟',
+                      'Allow access to your phone contacts (names & numbers) so you can quickly pick and create a customer ledger?'
+                    )}
                   </p>
 
                   {statusMsg && (
-                    <div className="rounded-xl bg-[#F8F0DF] border border-[#D4AF37]/60 px-3 py-2 text-xs text-[#092D26] text-right leading-relaxed">
+                    <div
+                      className={`rounded-xl bg-[#F8F0DF] border border-[#D4AF37]/60 px-3 py-2 text-xs text-[#092D26] leading-relaxed ${
+                        isEn ? 'text-left' : 'text-right'
+                      }`}
+                    >
                       {statusMsg}
                     </div>
                   )}
@@ -317,7 +332,7 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
                       className="w-full h-[44px] rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Contact className="w-4 h-4" />
-                      <span>الاؤ کریں (Allow)</span>
+                      <span>{tr('الاؤ کریں (Allow)', 'Allow')}</span>
                     </button>
 
                     <button
@@ -326,7 +341,12 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
                       className="w-full h-[42px] rounded-xl bg-[#F8F0DF] hover:bg-[#E4C56E]/50 border border-[#D4AF37]/60 text-[#092D26] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Upload className="w-4 h-4" />
-                      <span>کنٹیکٹس فائل (.vcf) سے تمام نمبر دکھائیں</span>
+                      <span>
+                        {tr(
+                          'کنٹیکٹس فائل (.vcf) سے تمام نمبر دکھائیں',
+                          'Load contacts from file (.vcf)'
+                        )}
+                      </span>
                     </button>
 
                     <button
@@ -334,7 +354,7 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
                       onClick={closeAll}
                       className="w-full h-[40px] rounded-xl border border-[#092D26]/15 text-[#092D26]/75 text-xs sm:text-sm font-semibold hover:bg-[#F8F0DF]/50 cursor-pointer"
                     >
-                      منسوخ کریں
+                      {tr('منسوخ کریں', 'Cancel')}
                     </button>
                   </div>
                 </div>
@@ -350,16 +370,18 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
                 <div className="w-10 h-1.5 bg-[#092D26]/15 rounded-full mx-auto mt-2.5 sm:hidden shrink-0" />
                 <div className="flex items-center justify-between px-4 py-3 bg-[#092D26] text-white shrink-0">
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold">کنٹیکٹس منتخب کریں</h3>
+                    <h3 className="text-sm sm:text-base font-bold">
+                      {tr('کنٹیکٹس منتخب کریں', 'Select Contacts')}
+                    </h3>
                     <div className="text-[11px] text-[#E4C56E]">
-                      کل {list.length} نمبر ملے
+                      {tr(`کل ${list.length} نمبر ملے`, `${list.length} contacts found`)}
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={closeAll}
                     className="p-1.5 rounded-lg text-white/80 hover:bg-white/10 cursor-pointer"
-                    aria-label="بند کریں"
+                    aria-label={tr('بند کریں', 'Close')}
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -367,13 +389,19 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
 
                 <div className="p-3 border-b border-[#092D26]/10 shrink-0">
                   <div className="relative">
-                    <Search className="w-4 h-4 text-[#092D26]/45 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search
+                      className={`w-4 h-4 text-[#092D26]/45 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
+                        isEn ? 'left-3' : 'right-3'
+                      }`}
+                    />
                     <input
                       type="text"
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
-                      placeholder="نام یا نمبر تلاش کریں..."
-                      className="w-full h-[38px] rounded-xl bg-[#F8F0DF]/45 border border-[#092D26]/20 pr-9 pl-3 text-xs sm:text-sm focus:outline-none focus:border-[#155C47]"
+                      placeholder={tr('نام یا نمبر تلاش کریں...', 'Search name or phone...')}
+                      className={`w-full h-[38px] rounded-xl bg-[#F8F0DF]/45 border border-[#092D26]/20 text-xs sm:text-sm focus:outline-none focus:border-[#155C47] ${
+                        isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
+                      }`}
                     />
                   </div>
                 </div>
@@ -381,7 +409,7 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
                 <div className="flex-1 overflow-y-auto divide-y divide-[#092D26]/8">
                   {filtered.length === 0 ? (
                     <div className="p-8 text-center text-xs sm:text-sm text-[#092D26]/60">
-                      کوئی کنٹیکٹ نہیں ملا۔
+                      {tr('کوئی کنٹیکٹ نہیں ملا۔', 'No contact found.')}
                     </div>
                   ) : (
                     filtered.map((c) => {
@@ -401,7 +429,7 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
                                   ? 'bg-[#155C47] border-[#155C47] text-white'
                                   : 'bg-white border-[#092D26]/25'
                               }`}
-                              aria-label="منتخب کریں"
+                              aria-label={tr('منتخب کریں', 'Select')}
                             >
                               {checked && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
                             </button>
@@ -412,14 +440,16 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
                               closeAll();
                               onPick(c);
                             }}
-                            className="flex-1 min-w-0 flex items-center gap-2.5 text-right cursor-pointer"
+                            className={`flex-1 min-w-0 flex items-center gap-2.5 cursor-pointer ${
+                              isEn ? 'text-left' : 'text-right'
+                            }`}
                           >
                             <div className="w-9 h-9 rounded-full bg-[#092D26] text-[#E4C56E] text-xs font-bold flex items-center justify-center shrink-0">
-                              {c.name.trim().slice(0, 1) || 'ک'}
+                              {c.name.trim().slice(0, 1) || (isEn ? 'C' : 'ک')}
                             </div>
                             <div className="min-w-0">
                               <div className="text-sm font-bold text-[#092D26] truncate">
-                                {c.name || 'بے نام'}
+                                {c.name || tr('بے نام', 'Unnamed')}
                               </div>
                               {c.phone && (
                                 <div className="text-[11px] text-[#092D26]/60 font-num inline-flex items-center gap-1">
@@ -437,7 +467,7 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
                             }}
                             className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-[#155C47] text-[11px] font-bold cursor-pointer shrink-0 hover:bg-emerald-100"
                           >
-                            چُنیں
+                            {tr('چُنیں', 'Pick')}
                           </button>
                         </div>
                       );
@@ -454,8 +484,11 @@ export const ContactPickerButton: React.FC<ContactPickerButtonProps> = ({
                       className="w-full h-[42px] rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm cursor-pointer disabled:opacity-60"
                     >
                       {busy
-                        ? 'کھاتے بن رہے ہیں...'
-                        : `منتخب ${selectedKeys.size} کنٹیکٹس کے کھاتے بنائیں`}
+                        ? tr('کھاتے بن رہے ہیں...', 'Creating ledgers...')
+                        : tr(
+                            `منتخب ${selectedKeys.size} کنٹیکٹس کے کھاتے بنائیں`,
+                            `Create ledgers for ${selectedKeys.size} selected contacts`
+                          )}
                     </button>
                   </div>
                 )}

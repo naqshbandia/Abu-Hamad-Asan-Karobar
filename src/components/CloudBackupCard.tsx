@@ -15,10 +15,12 @@ import {
   type CloudBackupSummary,
 } from '../services/cloudBackup';
 import {useAppData} from '../context/AppDataContext';
+import {useLanguage} from '../i18n/LanguageContext';
 import {formatDisplayDate, formatDisplayTime} from '../utils/format';
 import {ConfirmModal} from './ConfirmModal';
 
 export const CloudBackupCard: React.FC = () => {
+  const {tr} = useLanguage();
   const {settings, ledgerEntries, restoreBackup, notify} = useAppData();
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -54,24 +56,53 @@ export const CloudBackupCard: React.FC = () => {
 
   const handleSignIn = async () => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      notify('انٹرنیٹ بند ہے — گوگل سائن ان کے لیے آن لائن ہونا ضروری ہے، باقی ایپ آف لائن کام کر رہی ہے۔', 'info');
+      notify(
+        tr(
+          'انٹرنیٹ بند ہے — گوگل سائن ان کے لیے آن لائن ہونا ضروری ہے، باقی ایپ آف لائن کام کر رہی ہے۔',
+          'Offline — internet is required for Google Sign-In. The rest of the app works offline.'
+        ),
+        'info'
+      );
       return;
     }
     setBusy('login');
     try {
       const cred = await signInWithPopup(auth, googleProvider);
-      notify(`خوش آمدید ${cred.user.displayName || cred.user.email || ''} — گوگل اکاؤنٹ جڑ گیا۔`);
+      notify(
+        tr(
+          `خوش آمدید ${cred.user.displayName || cred.user.email || ''} — گوگل اکاؤنٹ جڑ گیا۔`,
+          `Welcome ${cred.user.displayName || cred.user.email || ''} — Google account connected.`
+        )
+      );
     } catch (err) {
       const code = (err as {code?: string})?.code ?? '';
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         return;
       }
       if (code === 'auth/popup-blocked') {
-        notify('براہِ کرم براؤزر میں پاپ اپ (Popup) کی اجازت دیں اور دوبارہ کوشش کریں۔', 'error');
+        notify(
+          tr(
+            'براہِ کرم براؤزر میں پاپ اپ (Popup) کی اجازت دیں اور دوبارہ کوشش کریں۔',
+            'Please allow popups in your browser and try again.'
+          ),
+          'error'
+        );
       } else if (code === 'auth/unauthorized-domain') {
-        notify('اس ویب ڈومین کو فائر بیس Authorized Domains میں شامل کریں۔', 'error');
+        notify(
+          tr(
+            'اس ویب ڈومین کو فائر بیس Authorized Domains میں شامل کریں۔',
+            'Add this web domain to Firebase Authorized Domains.'
+          ),
+          'error'
+        );
       } else {
-        notify('گوگل سائن ان مکمل نہ ہو سکا۔ کروم یا PWA سے کھول کر دوبارہ کوشش کریں۔', 'error');
+        notify(
+          tr(
+            'گوگل سائن ان مکمل نہ ہو سکا۔ کروم یا PWA سے کھول کر دوبارہ کوشش کریں۔',
+            'Google Sign-In failed. Try opening in Chrome or the installed PWA.'
+          ),
+          'error'
+        );
       }
     } finally {
       setBusy(null);
@@ -81,7 +112,13 @@ export const CloudBackupCard: React.FC = () => {
   const handleSignOut = async () => {
     await signOut(auth);
     setSummary(null);
-    notify('گوگل اکاؤنٹ سے سائن آؤٹ ہو گئے۔ موبائل کا ڈیٹا محفوظ ہے۔', 'info');
+    notify(
+      tr(
+        'گوگل اکاؤنٹ سے سائن آؤٹ ہو گئے۔ موبائل کا ڈیٹا محفوظ ہے۔',
+        'Signed out from Google. Your device data remains safe.'
+      ),
+      'info'
+    );
   };
 
   const handleBackupNow = async () => {
@@ -92,10 +129,19 @@ export const CloudBackupCard: React.FC = () => {
       const result = await uploadCloudBackup(user.uid, snapshot);
       setSummary(result);
       notify(
-        `گوگل کلاؤڈ بیک اپ محفوظ ہو گیا (${result.totalCustomers} کسٹمرز، ${result.totalRecords} انٹریز)۔`
+        tr(
+          `گوگل کلاؤڈ بیک اپ محفوظ ہو گیا (${result.totalCustomers} کسٹمرز، ${result.totalRecords} انٹریز)۔`,
+          `Cloud backup saved (${result.totalCustomers} customers, ${result.totalRecords} entries).`
+        )
       );
     } catch {
-      notify('کلاؤڈ بیک اپ میں خرابی ہوئی۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔', 'error');
+      notify(
+        tr(
+          'کلاؤڈ بیک اپ میں خرابی ہوئی۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔',
+          'Cloud backup failed. Check your internet and try again.'
+        ),
+        'error'
+      );
     } finally {
       setBusy(null);
     }
@@ -112,15 +158,27 @@ export const CloudBackupCard: React.FC = () => {
       }
       const restored = await downloadCloudBackup(user.uid, settings.logoDataUrl, localBillImages);
       if (restored.customers.length === 0 && restored.ledgerEntries.length === 0 && restored.labourEntries.length === 0) {
-        notify('اس گوگل اکاؤنٹ پر ابھی کوئی کلاؤڈ بیک اپ موجود نہیں ہے۔', 'info');
+        notify(
+          tr(
+            'اس گوگل اکاؤنٹ پر ابھی کوئی کلاؤڈ بیک اپ موجود نہیں ہے۔',
+            'No cloud backup found for this Google account.'
+          ),
+          'info'
+        );
         return;
       }
       await restoreBackup(restored);
       notify(
-        `کلاؤڈ سے ڈیٹا واپس آ گیا (${restored.customers.length} کسٹمرز)۔`
+        tr(
+          `کلاؤڈ سے ڈیٹا واپس آ گیا (${restored.customers.length} کسٹمرز)۔`,
+          `Cloud data restored (${restored.customers.length} customers).`
+        )
       );
     } catch {
-      notify('کلاؤڈ سے ڈیٹا بحال کرنے میں خرابی ہوئی۔', 'error');
+      notify(
+        tr('کلاؤڈ سے ڈیٹا بحال کرنے میں خرابی ہوئی۔', 'Failed to restore data from cloud.'),
+        'error'
+      );
     } finally {
       setBusy(null);
     }
@@ -135,10 +193,13 @@ export const CloudBackupCard: React.FC = () => {
           </div>
           <div>
             <h3 className="font-bold text-[#092D26] text-base">
-              گوگل کلاؤڈ بیک اپ اور ری اسٹور
+              {tr('گوگل کلاؤڈ بیک اپ اور ری اسٹور', 'Google Cloud Backup & Restore')}
             </h3>
             <p className="text-xs text-[#092D26]/65 mt-0.5 leading-relaxed">
-              موبائل گم ہونے یا ایپ ڈیلیٹ ہونے پر بھی اپنے اسی گوگل اکاؤنٹ سے سائن ان کر کے سارا ڈیٹا واپس لائیں۔
+              {tr(
+                'موبائل گم ہونے یا ایپ ڈیلیٹ ہونے پر بھی اپنے اسی گوگل اکاؤنٹ سے سائن ان کر کے سارا ڈیٹا واپس لائیں۔',
+                'Sign in with the same Google account anytime to recover all your data on a new device.'
+              )}
             </p>
           </div>
         </div>
@@ -146,7 +207,9 @@ export const CloudBackupCard: React.FC = () => {
       </div>
 
       {!authReady ? (
-        <div className="text-xs text-[#092D26]/60 py-2">گوگل اکاؤنٹ چیک ہو رہا ہے...</div>
+        <div className="text-xs text-[#092D26]/60 py-2">
+          {tr('گوگل اکاؤنٹ چیک ہو رہا ہے...', 'Checking Google account...')}
+        </div>
       ) : !user ? (
         <button
           type="button"
@@ -155,21 +218,27 @@ export const CloudBackupCard: React.FC = () => {
           className="w-full min-h-[46px] px-4 rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
         >
           <Cloud className="w-4 h-4" />
-          <span>{busy === 'login' ? 'سائن ان ہو رہا ہے...' : 'گوگل سے سائن ان کریں (Google Sign-In)'}</span>
+          <span>
+            {busy === 'login'
+              ? tr('سائن ان ہو رہا ہے...', 'Signing in...')
+              : tr('گوگل سے سائن ان کریں (Google Sign-In)', 'Sign in with Google')}
+          </span>
         </button>
       ) : (
         <div className="space-y-3">
           <div className="rounded-xl bg-[#F8F0DF]/70 border border-[#D4AF37]/45 p-3 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-sm font-bold text-[#092D26] truncate">
-                {user.displayName || 'گوگل اکاؤنٹ'}
+                {user.displayName || tr('گوگل اکاؤنٹ', 'Google Account')}
               </div>
               <div className="text-xs text-[#092D26]/70 font-num truncate">{user.email}</div>
               {summary?.lastBackupAt && (
                 <div className="text-[11px] text-[#155C47] font-semibold mt-1">
-                  آخری کلاؤڈ بیک اپ: {formatDisplayDate(summary.lastBackupAt, settings.dateFormat)}{' '}
-                  {formatDisplayTime(summary.lastBackupAt)} · {summary.totalCustomers} کسٹمرز ·{' '}
-                  {summary.totalRecords} انٹریز
+                  {tr('آخری کلاؤڈ بیک اپ', 'Last cloud backup')}:{' '}
+                  {formatDisplayDate(summary.lastBackupAt, settings.dateFormat)}{' '}
+                  {formatDisplayTime(summary.lastBackupAt)} · {summary.totalCustomers}{' '}
+                  {tr('کسٹمرز', 'customers')} · {summary.totalRecords}{' '}
+                  {tr('انٹریز', 'entries')}
                 </div>
               )}
             </div>
@@ -179,7 +248,7 @@ export const CloudBackupCard: React.FC = () => {
               className="h-[34px] px-3 rounded-xl bg-white border border-[#092D26]/20 text-[#092D26] text-xs font-bold inline-flex items-center gap-1 hover:bg-red-50 hover:text-red-700 cursor-pointer shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>سائن آؤٹ</span>
+              <span>{tr('سائن آؤٹ', 'Sign Out')}</span>
             </button>
           </div>
 
@@ -191,7 +260,11 @@ export const CloudBackupCard: React.FC = () => {
               className="min-h-[46px] px-4 rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               <CloudUpload className="w-4 h-4" />
-              <span>{busy === 'backup' ? 'محفوظ ہو رہا ہے...' : 'کلاؤڈ پر بیک اپ محفوظ کریں'}</span>
+              <span>
+                {busy === 'backup'
+                  ? tr('محفوظ ہو رہا ہے...', 'Saving...')
+                  : tr('کلاؤڈ پر بیک اپ محفوظ کریں', 'Save Backup to Cloud')}
+              </span>
             </button>
 
             <button
@@ -201,21 +274,31 @@ export const CloudBackupCard: React.FC = () => {
               className="min-h-[46px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E4C56E] text-[#092D26] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               <CloudDownload className="w-4 h-4" />
-              <span>{busy === 'restore' ? 'واپس آ رہا ہے...' : 'کلاؤڈ سے ڈیٹا واپس لائیں'}</span>
+              <span>
+                {busy === 'restore'
+                  ? tr('واپس آ رہا ہے...', 'Restoring...')
+                  : tr('کلاؤڈ سے ڈیٹا واپس لائیں', 'Restore from Cloud')}
+              </span>
             </button>
           </div>
 
           <p className="text-[11px] text-[#092D26]/55">
-            نوٹ: تمام کھاتہ انٹریز، کسٹمرز، چک بل، دیہاڑی ریکارڈ اور دکان سیٹنگز محفوظ ہوتی ہیں۔ بڑی بل تصاویر موبائل میں ہی محفوظ رہتی ہیں۔
+            {tr(
+              'نوٹ: تمام کھاتہ انٹریز، کسٹمرز، چک بل، دیہاڑی ریکارڈ اور دکان سیٹنگز محفوظ ہوتی ہیں۔ بڑی بل تصاویر موبائل میں ہی محفوظ رہتی ہیں۔',
+              'Note: All ledger entries, customers, chak bills, labour logs, and shop settings are backed up. Large bill images stay on your device.'
+            )}
           </p>
         </div>
       )}
 
       <ConfirmModal
         open={confirmRestore}
-        title="کلاؤڈ سے ڈیٹا واپس لائیں"
-        message={`کیا آپ اپنے گوگل کلاؤڈ بیک اپ (${summary?.totalCustomers ?? 0} کسٹمرز، ${summary?.totalRecords ?? 0} انٹریز) سے اس موبائل کا ڈیٹا بحال کرنا چاہتے ہیں؟`}
-        confirmLabel="جی ہاں، واپس لائیں"
+        title={tr('کلاؤڈ سے ڈیٹا واپس لائیں', 'Restore from Cloud')}
+        message={tr(
+          `کیا آپ اپنے گوگل کلاؤڈ بیک اپ (${summary?.totalCustomers ?? 0} کسٹمرز، ${summary?.totalRecords ?? 0} انٹریز) سے اس موبائل کا ڈیٹا بحال کرنا چاہتے ہیں؟`,
+          `Restore device data from your Google Cloud backup (${summary?.totalCustomers ?? 0} customers, ${summary?.totalRecords ?? 0} entries)?`
+        )}
+        confirmLabel={tr('جی ہاں، واپس لائیں', 'Yes, Restore')}
         danger={false}
         onCancel={() => setConfirmRestore(false)}
         onConfirm={handleRestoreConfirmed}

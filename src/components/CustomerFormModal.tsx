@@ -47,7 +47,7 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
     e.preventDefault();
     e.stopPropagation();
     if (!name.trim()) {
-      setError('کسٹمر کا نام لکھیں۔');
+      setError(tr('کسٹمر کا نام لکھیں۔', 'Please enter customer name.'));
       return;
     }
     setSaving(true);
@@ -65,7 +65,7 @@ export const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
       onSaved?.(saved);
       onClose();
     } catch {
-      setError('محفوظ کرنے میں خرابی ہوئی۔ دوبارہ کوشش کریں۔');
+      setError(tr('محفوظ کرنے میں خرابی ہوئی۔ دوبارہ کوشش کریں۔', 'Could not save. Please try again.'));
     } finally {
       setSaving(false);
     }

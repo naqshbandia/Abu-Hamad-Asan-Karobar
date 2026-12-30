@@ -190,18 +190,27 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
   };
 
   const waText = [
-    'السلام علیکم! مجھے ابوحماد آسان کاروبار ایپ کی منظوری اور 6 ہندسوں کا OTP کوڈ درکار ہے۔',
-    `نام: ${(submittedState?.name || name || '-').trim()}`,
-    `موبائل نمبر: ${(submittedState?.phone || phone || '-').trim()}`,
-    `ڈیوائس آئی ڈی: ${deviceId}`,
-    `پلیٹ فارم: ${platform}`,
-    `فیس: ${LICENSE_CONFIG.newCustomerFee} روپے (اسکرین شاٹ ساتھ منسلک ہے)`,
+    tr(
+      'السلام علیکم! مجھے ابوحماد آسان کاروبار ایپ کی منظوری اور 6 ہندسوں کا OTP کوڈ درکار ہے۔',
+      'Assalam-o-Alaikum! I need approval and a 6-digit OTP code for the AbuHamad Asaan Karobar app.'
+    ),
+    `${tr('نام', 'Name')}: ${(submittedState?.name || name || '-').trim()}`,
+    `${tr('موبائل نمبر', 'Mobile Number')}: ${(submittedState?.phone || phone || '-').trim()}`,
+    `${tr('ڈیوائس آئی ڈی', 'Device ID')}: ${deviceId}`,
+    `${tr('پلیٹ فارم', 'Platform')}: ${platform}`,
+    tr(
+      `فیس: ${LICENSE_CONFIG.newCustomerFee} روپے (اسکرین شاٹ ساتھ منسلک ہے)`,
+      `Fee: Rs. ${LICENSE_CONFIG.newCustomerFee} (screenshot attached)`
+    ),
   ].join('\n');
 
   const waSupportText = [
-    'السلام علیکم! ابوحماد گرافکس ڈیزائنر سے ایپ رجسٹریشن سے متعلق رہنمائی درکار ہے۔',
-    `ڈیوائس آئی ڈی: ${deviceId}`,
-    `پلیٹ فارم: ${platform}`,
+    tr(
+      'السلام علیکم! ابوحماد گرافکس ڈیزائنر سے ایپ رجسٹریشن سے متعلق رہنمائی درکار ہے۔',
+      'Assalam-o-Alaikum! I need guidance from AbuHamad Graphics Designer regarding app registration.'
+    ),
+    `${tr('ڈیوائس آئی ڈی', 'Device ID')}: ${deviceId}`,
+    `${tr('پلیٹ فارم', 'Platform')}: ${platform}`,
   ].join('\n');
 
   const HeaderBar = (

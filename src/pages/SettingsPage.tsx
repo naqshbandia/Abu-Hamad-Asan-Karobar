@@ -4,7 +4,6 @@ import {
   FileSpreadsheet,
   History,
   ImagePlus,
-  Languages,
   Save,
   Trash2,
   Upload,
@@ -24,7 +23,7 @@ import type {AppDatabaseSnapshot} from '../types/business';
 import {downloadTextFile, formatDisplayDate, formatDisplayTime, todayISO} from '../utils/format';
 
 export const SettingsPage: React.FC = () => {
-  const {lang, setLang, tr} = useLanguage();
+  const {tr, isEn} = useLanguage();
   const {
     settings,
     customers,
@@ -66,14 +65,14 @@ export const SettingsPage: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) {
-      notify('لوگو فائل 2MB سے کم ہونی چاہیے۔', 'error');
+      notify(tr('لوگو فائل 2MB سے کم ہونی چاہیے۔', 'Logo file must be smaller than 2MB.'), 'error');
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
         setForm((prev) => ({...prev, logoDataUrl: reader.result as string}));
-        notify('لوگو اپلوڈ ہو گیا۔ محفوظ کریں بٹن دبائیں۔', 'info');
+        notify(tr('لوگو اپلوڈ ہو گیا۔ محفوظ کریں بٹن دبائیں۔', 'Logo uploaded. Press Save to keep it.'), 'info');
       }
     };
     reader.readAsDataURL(file);
@@ -89,9 +88,9 @@ export const SettingsPage: React.FC = () => {
         'application/json;charset=utf-8'
       );
       setForm((prev) => ({...prev, lastBackupAt: snapshot.exportedAt}));
-      notify('مکمل JSON بیک اپ ڈاؤنلوڈ ہو گیا۔');
+      notify(tr('مکمل JSON بیک اپ ڈاؤنلوڈ ہو گیا۔', 'Full JSON backup downloaded.'));
     } catch {
-      notify('بیک اپ بنانے میں خرابی ہوئی۔', 'error');
+      notify(tr('بیک اپ بنانے میں خرابی ہوئی۔', 'Failed to create backup.'), 'error');
     }
   };
 
@@ -105,7 +104,7 @@ export const SettingsPage: React.FC = () => {
       labourEntries,
     });
     downloadTextFile(`abuhamad-records-${todayISO()}.csv`, csv, 'text/csv;charset=utf-8');
-    notify('مکمل CSV ایکسپورٹ ڈاؤنلوڈ ہو گئی۔');
+    notify(tr('مکمل CSV ایکسپورٹ ڈاؤنلوڈ ہو گئی۔', 'Full CSV export downloaded.'));
   };
 
   const handleRestoreFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -118,7 +117,7 @@ export const SettingsPage: React.FC = () => {
         const validated = validateBackupSnapshot(parsed);
         setPendingRestore(validated);
       } catch (err) {
-        notify(err instanceof Error ? err.message : 'غلط بیک اپ فائل ہے۔', 'error');
+        notify(err instanceof Error ? err.message : tr('غلط بیک اپ فائل ہے۔', 'Invalid backup file.'), 'error');
       }
     };
     reader.readAsText(file);
@@ -134,57 +133,13 @@ export const SettingsPage: React.FC = () => {
           </h2>
           <p className="text-xs sm:text-sm text-[#092D26]/65 mt-0.5">
             {tr(
-              'زبان، دکان کا نام، لوگو، ریٹس، PDF، JSON بیک اپ اور مکمل CSV ایکسپورٹ',
-              'Language, shop profile, logo, rates, PDF, JSON backup & CSV export'
+              'دکان کا نام، لوگو، ریٹس، PDF، JSON بیک اپ اور مکمل CSV ایکسپورٹ',
+              'Shop profile, logo, rates, PDF, JSON backup & CSV export'
             )}
           </p>
         </div>
         <PWAInstallButton />
       </div>
-
-      {/* App Language Switcher */}
-      <section className="rounded-2xl bg-white p-4 sm:p-5 border border-[#D4AF37]/45 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#092D26] text-[#ffd700] flex items-center justify-center shrink-0">
-            <Languages className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="font-bold text-[#092D26] text-sm sm:text-base">
-              {tr('ایپ کی زبان (App Language)', 'App Language (ایپ کی زبان)')}
-            </h3>
-            <p className="text-xs text-[#092D26]/65">
-              {tr(
-                'پوری ایپ کو اُردو (RTL) یا انگلش (LTR) میں تبدیل کریں',
-                'Switch the entire app between Urdu (RTL) and English (LTR)'
-              )}
-            </p>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:w-60 shrink-0">
-          <button
-            type="button"
-            onClick={() => setLang('ur')}
-            className={`h-[42px] rounded-xl text-sm font-extrabold border transition cursor-pointer ${
-              lang === 'ur'
-                ? 'bg-[#092D26] text-[#ffd700] border-[#092D26] shadow-xs'
-                : 'bg-[#F8F0DF]/60 text-[#092D26] border-[#092D26]/15 hover:bg-[#F8F0DF]'
-            }`}
-          >
-            اُردو (RTL)
-          </button>
-          <button
-            type="button"
-            onClick={() => setLang('en')}
-            className={`h-[42px] rounded-xl text-sm font-extrabold border transition cursor-pointer ${
-              lang === 'en'
-                ? 'bg-[#092D26] text-[#ffd700] border-[#092D26] shadow-xs'
-                : 'bg-[#F8F0DF]/60 text-[#092D26] border-[#092D26]/15 hover:bg-[#F8F0DF]'
-            }`}
-          >
-            English (LTR)
-          </button>
-        </div>
-      </section>
 
       {/* Google Sign-In Lifetime Cloud Backup & Restore */}
       <CloudBackupCard />
@@ -259,7 +214,9 @@ export const SettingsPage: React.FC = () => {
                 value={form.phone}
                 onChange={(e) => setForm((p) => ({...p, phone: e.target.value}))}
                 placeholder="0300-1234567"
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 text-sm font-num text-right"
+                className={`w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 text-sm font-num ${
+                  isEn ? 'text-left' : 'text-right'
+                }`}
               />
             </div>
             <div>
@@ -303,7 +260,9 @@ export const SettingsPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold mb-1">چک سینکڑا ریٹ (روپے)</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('چک سینکڑا ریٹ (روپے)', 'Chak Rate per 100 ft (Rs)')}
+              </label>
               <input
                 type="number"
                 step="0.01"
@@ -315,7 +274,9 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">ابتدائی دیہاڑی (روپے)</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('ابتدائی دیہاڑی (روپے)', 'Default Daily Wage (Rs)')}
+              </label>
               <input
                 type="number"
                 step="0.01"
@@ -325,7 +286,9 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">ابتدائی کام کے گھنٹے</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('ابتدائی کام کے گھنٹے', 'Default Work Hours')}
+              </label>
               <input
                 type="number"
                 step="0.5"
@@ -336,7 +299,7 @@ export const SettingsPage: React.FC = () => {
             </div>
             <div>
               <label className="block text-xs font-semibold mb-1">
-                اضافی وقت ریٹ / گھنٹہ (0 = خودکار)
+                {tr('اضافی وقت ریٹ / گھنٹہ (0 = خودکار)', 'Overtime Rate / Hr (0 = Auto)')}
               </label>
               <input
                 type="number"
@@ -353,10 +316,14 @@ export const SettingsPage: React.FC = () => {
 
         {/* Other PDF / Bill Settings */}
         <section className="rounded-2xl bg-white p-5 border border-[#092D26]/10 shadow-xs space-y-4">
-          <h3 className="font-bold text-[#092D26] text-base">دیگر اور PDF سیٹنگز</h3>
+          <h3 className="font-bold text-[#092D26] text-base">
+            {tr('دیگر اور PDF سیٹنگز', 'Other & PDF Settings')}
+          </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold mb-1">تاریخ کا فارمیٹ</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('تاریخ کا فارمیٹ', 'Date Format')}
+              </label>
               <select
                 value={form.dateFormat}
                 onChange={(e) =>
@@ -372,7 +339,9 @@ export const SettingsPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">بل نمبر سابقہ</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('بل نمبر سابقہ', 'Bill Number Prefix')}
+              </label>
               <input
                 type="text"
                 value={form.billPrefix}
@@ -381,7 +350,9 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">اگلا بل نمبر</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('اگلا بل نمبر', 'Next Bill Number')}
+              </label>
               <input
                 type="number"
                 value={form.nextBillSeq}
@@ -390,7 +361,9 @@ export const SettingsPage: React.FC = () => {
               />
             </div>
             <div className="sm:col-span-3">
-              <label className="block text-xs font-semibold mb-1">رسید فوٹر نوٹ (A4 PDF / پرنٹ)</label>
+              <label className="block text-xs font-semibold mb-1">
+                {tr('رسید فوٹر نوٹ (A4 PDF / پرنٹ)', 'Receipt Footer Note (A4 PDF / Print)')}
+              </label>
               <input
                 type="text"
                 value={form.receiptFooterNote}
@@ -507,9 +480,12 @@ export const SettingsPage: React.FC = () => {
 
       <ConfirmModal
         open={!!pendingRestore}
-        title="بیک اپ بحال کرنے کی تصدیق"
-        message={`کیا آپ واقعی "${pendingRestore?.customers.length ?? 0}" کسٹمرز والا بیک اپ بحال کرنا چاہتے ہیں؟ اس سے موجودہ ڈیٹا اس بیک اپ سے تبدیل ہو جائے گا۔`}
-        confirmLabel="جی ہاں، بحال کریں"
+        title={tr('بیک اپ بحال کرنے کی تصدیق', 'Confirm Backup Restore')}
+        message={tr(
+          `کیا آپ واقعی "${pendingRestore?.customers.length ?? 0}" کسٹمرز والا بیک اپ بحال کرنا چاہتے ہیں؟ اس سے موجودہ ڈیٹا اس بیک اپ سے تبدیل ہو جائے گا۔`,
+          `Are you sure you want to restore the backup with "${pendingRestore?.customers.length ?? 0}" customers? This will replace your current data.`
+        )}
+        confirmLabel={tr('جی ہاں، بحال کریں', 'Yes, Restore')}
         danger={false}
         onCancel={() => setPendingRestore(null)}
         onConfirm={async () => {

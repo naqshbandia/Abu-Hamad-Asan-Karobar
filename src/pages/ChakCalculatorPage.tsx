@@ -37,7 +37,7 @@ import {
 } from '../utils/format';
 
 export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({initialCustomerId}) => {
-  const {tr} = useLanguage();
+  const {tr, isEn, dir} = useLanguage();
   const {
     customers,
     chakBills,
@@ -113,7 +113,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           kind: 'bill',
           id: b.id,
           date: b.date,
-          name: b.archivedCustomerName || getCustomerById(b.customerId)?.name || 'حذف شدہ کسٹمر',
+          name: b.archivedCustomerName || getCustomerById(b.customerId)?.name || tr('حذف شدہ کسٹمر', 'Deleted Customer'),
           title: `${b.chakType} · ${b.title || b.billNumber}`,
           amount: b.totalAmount,
           raw: b,
@@ -127,15 +127,15 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           kind: 'payment',
           id: p.id,
           date: p.date,
-          name: p.archivedCustomerName || getCustomerById(p.customerId)?.name || 'حذف شدہ کسٹمر',
-          title: p.description || 'ادائیگی / وصول',
+          name: p.archivedCustomerName || getCustomerById(p.customerId)?.name || tr('حذف شدہ کسٹمر', 'Deleted Customer'),
+          title: p.description || tr('ادائیگی / وصول', 'Payment / Received'),
           amount: p.amount,
           raw: p,
         });
       }
     }
     return items.sort((a, b) => b.date.localeCompare(a.date));
-  }, [chakBills, chakPayments, activeCustomerIds, getCustomerById]);
+  }, [chakBills, chakPayments, activeCustomerIds, getCustomerById, tr]);
 
   const selectedCustomer = customerId ? getCustomerById(customerId) : undefined;
   const bal = customerId ? getCustomerBalances(customerId) : null;
@@ -194,7 +194,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
     const hasPay = pendingRecAmount > 0;
 
     if (!hasQty && !hasPay) {
-      notify('کم از کم تعداد یا وصولی درج کریں۔', 'error');
+      notify(tr('کم از کم تعداد یا وصولی درج کریں۔', 'Please enter quantity or payment received.'), 'error');
       return;
     }
 
@@ -273,21 +273,33 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
   const getChakShareText = () => {
     if (!selectedCustomer || !bal) return '';
     const abs = formatNumber(Math.abs(bal.chakBalance), 0);
-    const lines = [
-      `السلام علیکم ${selectedCustomer.name}!`,
-      `${settings.shopName} — چک حساب`,
-      `کل بل: ${bal.chakBillCount}`,
-      `کل چک مزدوری: ${formatNumber(bal.chakTotal, 0)} روپے`,
-      `ادائیگی / وصول: ${formatNumber(bal.chakReceived, 0)} روپے`,
-    ];
+    const lines = isEn
+      ? [
+          `Hello ${selectedCustomer.name}!`,
+          `${settings.shopName} — Chak Account`,
+          `Total Bills: ${bal.chakBillCount}`,
+          `Total Chak Labour: Rs ${formatNumber(bal.chakTotal, 0)}`,
+          `Paid / Received: Rs ${formatNumber(bal.chakReceived, 0)}`,
+        ]
+      : [
+          `السلام علیکم ${selectedCustomer.name}!`,
+          `${settings.shopName} — چک حساب`,
+          `کل بل: ${bal.chakBillCount}`,
+          `کل چک مزدوری: ${formatNumber(bal.chakTotal, 0)} روپے`,
+          `ادائیگی / وصول: ${formatNumber(bal.chakReceived, 0)} روپے`,
+        ];
     if (bal.chakBalance > 0) {
-      lines.push(`باقی رقم (ہم نے دینی ہے): ${abs} روپے`);
+      lines.push(
+        tr(`باقی رقم (ہم نے دینی ہے): ${abs} روپے`, `Balance Due (We Owe): Rs ${abs}`)
+      );
     } else if (bal.chakBalance < 0) {
-      lines.push(`ایڈوانس (آپ کے ذمہ): ${abs} روپے`);
+      lines.push(
+        tr(`ایڈوانس (آپ کے ذمہ): ${abs} روپے`, `Advance (Receivable): Rs ${abs}`)
+      );
     } else {
-      lines.push('حساب مکمل برابر ہے (0 روپے)');
+      lines.push(tr('حساب مکمل برابر ہے (0 روپے)', 'Account is settled (Rs 0)'));
     }
-    lines.push('شکریہ!');
+    lines.push(tr('شکریہ!', 'Thank you!'));
     return lines.join('\n');
   };
 
@@ -304,35 +316,43 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
 
   const openBillReceipt = (bill: ChakBill) => {
     const cust = getCustomerById(bill.customerId);
+    const chakLabel = (t: ChakType) =>
+      t === 'ناڑی چک'
+        ? tr('ناڑی چک', 'Nari Chak')
+        : t === 'کانا چک'
+        ? tr('کانا چک', 'Kana Chak')
+        : tr('پشاوری چک', 'Peshawari Chak');
     setReceipt({
-      title: 'چک مزدوری بل رسید',
-      subtitle: `${bill.chakType}${bill.title ? ` · ${bill.title}` : ''}`,
+      title: tr('چک مزدوری بل رسید', 'Chak Labour Bill Receipt'),
+      subtitle: `${chakLabel(bill.chakType)}${bill.title ? ` · ${bill.title}` : ''}`,
       billNumber: bill.billNumber,
-      dateLabel: `${formatDisplayDate(bill.date, settings.dateFormat)} (بروز ${getUrduWeekday(bill.date)})`,
-      partyLabel: 'کسٹمر کا نام',
+      dateLabel: `${formatDisplayDate(bill.date, settings.dateFormat)} (${tr('بروز ', '')}${getUrduWeekday(bill.date)})`,
+      partyLabel: tr('کسٹمر کا نام', 'Customer Name'),
       partyName: cust?.name || '-',
       partyPhone: cust?.phone || '',
       partyAddress: cust?.address || '',
       lastColTone: 'labour',
       summaryRows: [
-        {label: 'کل تعداد', value: `${formatNumber(bill.totalQty, 0)} عدد`},
-        {label: 'کل فٹ', value: `${formatNumber(bill.totalFeet)} فٹ`},
-        {label: 'کل سینکڑے', value: formatNumber(bill.totalHundreds)},
-        {label: 'ریٹ / سینکڑا', value: formatMoney(bill.ratePerHundred)},
+        {label: tr('کل تعداد', 'Total Qty'), value: `${formatNumber(bill.totalQty, 0)} ${tr('عدد', 'pcs')}`},
+        {label: tr('کل فٹ', 'Total Feet'), value: `${formatNumber(bill.totalFeet)} ${tr('فٹ', 'ft')}`},
+        {label: tr('کل سینکڑے', 'Total Hundreds'), value: formatNumber(bill.totalHundreds)},
+        {label: tr('ریٹ / سینکڑا', 'Rate / 100'), value: formatMoney(bill.ratePerHundred)},
       ],
-      tableHeaders: ['سائز (فٹ)', 'کٹنگ', 'تعداد', 'کل فٹ', 'سینکڑے', 'رقم (روپے)'],
+      tableHeaders: isEn
+        ? ['Size (ft)', 'Cutting', 'Qty', 'Total ft', '100s', 'Amount (Rs)']
+        : ['سائز (فٹ)', 'کٹنگ', 'تعداد', 'کل فٹ', 'سینکڑے', 'رقم (روپے)'],
       tableRows: bill.items.map((it) => [
-        `${it.size} فٹ`,
+        `${it.size} ${tr('فٹ', 'ft')}`,
         String(it.cutting),
         formatNumber(it.qty, 0),
         formatNumber(it.totalFeet),
         formatNumber(it.hundreds),
         formatMoney(it.amount),
       ]),
-      footerTotalLabel: 'کل چک مزدوری',
+      footerTotalLabel: tr('کل چک مزدوری', 'Total Chak Labour'),
       footerTotalValue: formatMoney(bill.totalAmount),
       showSignature: true,
-      fileNameBase: `${cust?.name || 'چک-بل'}-${bill.billNumber}`,
+      fileNameBase: `${cust?.name || (isEn ? 'chak-bill' : 'چک-بل')}-${bill.billNumber}`,
     });
   };
 
@@ -342,32 +362,34 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
     const tone: 'red' | 'green' | 'default' =
       bal.chakBalance > 0 ? 'red' : bal.chakBalance < 0 ? 'green' : 'default';
     setReceipt({
-      title: 'چک حساب اسٹیٹمنٹ',
-      subtitle: `کسٹمر کوڈ: ${selectedCustomer.code}`,
-      dateLabel: `${formatDisplayDate(todayISO(), settings.dateFormat)} (بروز ${getUrduWeekday(todayISO())})`,
-      partyLabel: 'کسٹمر کا نام',
+      title: tr('چک حساب اسٹیٹمنٹ', 'Chak Account Statement'),
+      subtitle: tr(`کسٹمر کوڈ: ${selectedCustomer.code}`, `Customer Code: ${selectedCustomer.code}`),
+      dateLabel: `${formatDisplayDate(todayISO(), settings.dateFormat)} (${tr('بروز ', '')}${getUrduWeekday(todayISO())})`,
+      partyLabel: tr('کسٹمر کا نام', 'Customer Name'),
       partyName: selectedCustomer.name,
       partyPhone: selectedCustomer.phone,
       partyAddress: selectedCustomer.address,
       lastColTone: 'labour',
       summaryRows: [
-        {label: 'کل چک بلز', value: `${bal.chakBillCount} بل`},
-        {label: 'کل چک مزدوری', value: formatMoney(bal.chakTotal), tone: 'red'},
-        {label: 'ادائیگی / وصول', value: formatMoney(bal.chakReceived), tone: 'green'},
+        {label: tr('کل چک بلز', 'Total Bills'), value: `${bal.chakBillCount} ${tr('بل', 'bills')}`},
+        {label: tr('کل چک مزدوری', 'Total Labour'), value: formatMoney(bal.chakTotal), tone: 'red'},
+        {label: tr('ادائیگی / وصول', 'Paid / Received'), value: formatMoney(bal.chakReceived), tone: 'green'},
         {
-          label: 'صافی بقایا',
-          value: `${abs} روپے`,
+          label: tr('صافی بقایا', 'Net Balance'),
+          value: tr(`${abs} روپے`, `Rs ${abs}`),
           sublabel:
             bal.chakBalance > 0
-              ? 'باقی حق (ہم نے دینی ہے)'
+              ? tr('باقی حق (ہم نے دینی ہے)', 'Due (We Owe)')
               : bal.chakBalance < 0
-              ? 'ایڈوانس (آپ کے ذمہ)'
-              : 'حساب برابر',
+              ? tr('ایڈوانس (آپ کے ذمہ)', 'Advance (Receivable)')
+              : tr('حساب برابر', 'Settled'),
           highlight: true,
           tone,
         },
       ],
-      tableHeaders: ['بل نمبر', 'تاریخ', 'قسم', 'تفصیل', 'کل فٹ', 'سینکڑے', 'ریٹ', 'رقم'],
+      tableHeaders: isEn
+        ? ['Bill #', 'Date', 'Type', 'Note', 'Total ft', '100s', 'Rate', 'Amount']
+        : ['بل نمبر', 'تاریخ', 'قسم', 'تفصیل', 'کل فٹ', 'سینکڑے', 'ریٹ', 'رقم'],
       tableRows: customerBills.map((b) => [
         b.billNumber,
         formatDisplayDate(b.date, settings.dateFormat),
@@ -380,11 +402,11 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
       ]),
       footerTotalLabel:
         bal.chakBalance > 0
-          ? 'باقی رقم (ہم نے دینی ہے)'
+          ? tr('باقی رقم (ہم نے دینی ہے)', 'Balance Due (We Owe)')
           : bal.chakBalance < 0
-          ? 'ایڈوانس (آپ کے ذمہ)'
-          : 'حساب مکمل برابر',
-      footerTotalValue: `${abs} روپے`,
+          ? tr('ایڈوانس (آپ کے ذمہ)', 'Advance (Receivable)')
+          : tr('حساب مکمل برابر', 'Account Settled'),
+      footerTotalValue: tr(`${abs} روپے`, `Rs ${abs}`),
       whatsappText: getChakShareText(),
       fileNameBase: selectedCustomer.name,
     });
@@ -412,24 +434,35 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
       />
       <ConfirmModal
         open={!!deleteCustomerTarget}
-        title="چک کسٹمر حذف کریں"
+        title={tr('چک کسٹمر حذف کریں', 'Delete Chak Customer')}
         message={
           deleteCustomerTarget
             ? (() => {
                 const {customer: c, balance: balVal, billCount, payCount} = deleteCustomerTarget;
                 const balWarning =
                   balVal > 0
-                    ? ` توجہ: اس کھاتے میں ${formatNumber(balVal, 0)} روپے دینا باقی ہیں۔`
+                    ? tr(
+                        ` توجہ: اس کھاتے میں ${formatNumber(balVal, 0)} روپے دینا باقی ہیں۔`,
+                        ` Note: Rs ${formatNumber(balVal, 0)} is pending payable in this ledger.`
+                      )
                     : balVal < 0
-                    ? ` توجہ: اس کھاتے میں ${formatNumber(Math.abs(balVal), 0)} روپے ایڈوانس باقی ہیں۔`
+                    ? tr(
+                        ` توجہ: اس کھاتے میں ${formatNumber(Math.abs(balVal), 0)} روپے ایڈوانس باقی ہیں۔`,
+                        ` Note: Rs ${formatNumber(Math.abs(balVal), 0)} advance remains in this ledger.`
+                      )
                     : '';
                 const otherFolders = (c.folders ?? []).filter((f) => f !== 'chak').length > 0;
-                const folderNote = otherFolders ? ' باقی فولڈرز کا ریکارڈ محفوظ رہے گا۔' : '';
-                return `کیا آپ واقعی "${c.name}" کو چک حساب سے حذف کرنا چاہتے ہیں؟ (${billCount} بل، ${payCount} وصولیاں "ہسٹری" میں محفوظ رہیں گی اور ہوم اسکرین پر نہیں دکھیں گی۔)${balWarning}${folderNote}`;
+                const folderNote = otherFolders
+                  ? tr(' باقی فولڈرز کا ریکارڈ محفوظ رہے گا۔', ' Records in other folders will stay safe.')
+                  : '';
+                return tr(
+                  `کیا آپ واقعی "${c.name}" کو چک حساب سے حذف کرنا چاہتے ہیں؟ (${billCount} بل، ${payCount} وصولیاں "ہسٹری" میں محفوظ رہیں گی اور ہوم اسکرین پر نہیں دکھیں گی۔)${balWarning}${folderNote}`,
+                  `Delete "${c.name}" from Chak account? (${billCount} bills, ${payCount} payments will move to History and be hidden from Home.)${balWarning}${folderNote}`
+                );
               })()
             : ''
         }
-        confirmLabel="حذف کریں"
+        confirmLabel={tr('حذف کریں', 'Delete')}
         onCancel={() => setDeleteCustomerTarget(null)}
         onConfirm={async () => {
           if (deleteCustomerTarget) {
@@ -452,7 +485,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            dir="rtl"
+            dir={dir}
             className="no-print fixed inset-0 z-[105] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs sm:p-4 animate-fade-in"
           >
             <div className="w-full sm:max-w-lg max-h-[85vh] rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#092D26]/10 overflow-hidden flex flex-col">
@@ -461,9 +494,14 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                 <div className="flex items-center gap-2">
                   <History className="w-5 h-5 text-[#E4C56E]" />
                   <div>
-                    <h3 className="text-base font-bold">چک ہسٹری (حذف شدہ ریکارڈ)</h3>
+                    <h3 className="text-base font-bold">
+                      {tr('چک ہسٹری (حذف شدہ ریکارڈ)', 'Chak History (Archived Records)')}
+                    </h3>
                     <div className="text-[10px] text-white/75">
-                      یہ ریکارڈ ہوم اسکرین کے کل حساب میں شامل نہیں ہوتے
+                      {tr(
+                        'یہ ریکارڈ ہوم اسکرین کے کل حساب میں شامل نہیں ہوتے',
+                        'These archived records are excluded from Home totals'
+                      )}
                     </div>
                   </div>
                 </div>
@@ -471,7 +509,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                   type="button"
                   onClick={() => setShowHistoryModal(false)}
                   className="p-1.5 rounded-lg text-white/80 hover:bg-white/10 cursor-pointer"
-                  aria-label="بند کریں"
+                  aria-label={tr('بند کریں', 'Close')}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -480,14 +518,17 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
               <div className="p-4 overflow-y-auto flex-1 space-y-2.5">
                 {deletedHistoryItems.length === 0 ? (
                   <div className="py-10 text-center text-xs sm:text-sm text-[#092D26]/55">
-                    کوئی حذف شدہ چک ریکارڈ موجود نہیں ہے۔
+                    {tr('کوئی حذف شدہ چک ریکارڈ موجود نہیں ہے۔', 'No archived chak records found.')}
                   </div>
                 ) : (
                   <>
                     <div className="rounded-xl bg-[#F8F0DF]/75 border border-[#D4AF37]/40 px-3.5 py-2 flex items-center justify-between text-xs font-bold text-[#092D26] tabular-nums">
-                      <span>کل بلز: {deletedHistoryItems.filter((i) => i.kind === 'bill').length}</span>
                       <span>
-                        کل وصولیاں:{' '}
+                        {tr('کل بلز: ', 'Total Bills: ')}
+                        {deletedHistoryItems.filter((i) => i.kind === 'bill').length}
+                      </span>
+                      <span>
+                        {tr('کل وصولیاں: ', 'Total Payments: ')}
                         {formatMoney(
                           deletedHistoryItems
                             .filter((i) => i.kind === 'payment')
@@ -512,16 +553,16 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                             </div>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <div className="text-left tabular-nums">
+                            <div className={`tabular-nums ${isEn ? 'text-right' : 'text-left'}`}>
                               <div
                                 className={`text-xs sm:text-sm font-bold ${
                                   item.kind === 'payment' ? 'text-[#155C47]' : 'text-[#092D26]'
                                 }`}
                               >
-                                {formatNumber(item.amount, 0)} روپے
+                                {formatMoney(item.amount, false)}
                               </div>
                               <div className="text-[9px] text-[#092D26]/55">
-                                {item.kind === 'payment' ? 'وصولی' : 'بل'}
+                                {item.kind === 'payment' ? tr('وصولی', 'Payment') : tr('بل', 'Bill')}
                               </div>
                             </div>
                             <button
@@ -531,8 +572,8 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                                 else await deleteChakPayment(item.id);
                               }}
                               className="w-8 h-8 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 flex items-center justify-center cursor-pointer"
-                              aria-label="مستقل حذف کریں"
-                              title="مستقل حذف کریں"
+                              aria-label={tr('مستقل حذف کریں', 'Delete permanently')}
+                              title={tr('مستقل حذف کریں', 'Delete permanently')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -584,7 +625,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
               gross: b.chakTotal,
               received: b.chakReceived,
               balance: b.chakBalance,
-              extraLabel: b.chakBillCount > 0 ? `${b.chakBillCount} بل` : undefined,
+              extraLabel: b.chakBillCount > 0 ? `${b.chakBillCount} ${tr('بل', 'bills')}` : undefined,
             };
           }}
           onSelectCustomer={setCustomerId}
@@ -608,8 +649,8 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           }}
           className="h-[38px] px-3.5 rounded-xl bg-white border border-[#092D26]/15 text-xs sm:text-sm font-bold text-[#092D26] inline-flex items-center gap-1.5 hover:bg-[#F8F0DF] cursor-pointer shadow-xs"
         >
-          <ArrowRight className="w-4 h-4" />
-          <span>چک کسٹمرز</span>
+          <ArrowRight className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
+          <span>{tr('چک کسٹمرز', 'Chak Customers')}</span>
         </button>
 
         <div className="flex items-center gap-1.5 shrink-0">
@@ -625,8 +666,8 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             type="button"
             onClick={() => setEditingCustomer(selectedCustomer)}
             className="h-[38px] w-[38px] rounded-xl bg-white border border-[#092D26]/15 text-[#092D26] hover:bg-[#F8F0DF] flex items-center justify-center cursor-pointer shadow-xs"
-            aria-label="نام ترمیم کریں"
-            title="نام ترمیم کریں"
+            aria-label={tr('نام ترمیم کریں', 'Edit name')}
+            title={tr('نام ترمیم کریں', 'Edit name')}
           >
             <Edit3 className="w-4 h-4" />
           </button>
@@ -634,8 +675,8 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             type="button"
             onClick={() => openDeleteCustomerModal(selectedCustomer)}
             className="h-[38px] w-[38px] rounded-xl bg-red-50 border border-red-200/70 text-red-700 hover:bg-red-100 flex items-center justify-center cursor-pointer shadow-xs"
-            aria-label="کسٹمر حذف کریں"
-            title="کسٹمر حذف کریں"
+            aria-label={tr('کسٹمر حذف کریں', 'Delete customer')}
+            title={tr('کسٹمر حذف کریں', 'Delete customer')}
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -655,23 +696,23 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                 </span>
               )}
               <span className="font-num">
-                {selectedCustomer.phone || selectedCustomer.code} · ریٹ: {ratePerHundred}/سینکڑا
+                {selectedCustomer.phone || selectedCustomer.code} · {tr('ریٹ: ', 'Rate: ')}{ratePerHundred}/{tr('سینکڑا', '100')}
               </span>
             </div>
           </div>
-          <div className="text-left shrink-0">
+          <div className={`shrink-0 ${isEn ? 'text-right' : 'text-left'}`}>
             <div className="text-[11px] text-[#E4C56E]">{balInfo.label}</div>
-            <div className="text-xl font-bold tabular-nums">{balInfo.formattedAbs} روپے</div>
+            <div className="text-xl font-bold tabular-nums">{tr(`${balInfo.formattedAbs} روپے`, `Rs ${balInfo.formattedAbs}`)}</div>
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-2 pt-2 border-t border-white/15 text-center text-xs tabular-nums">
           <div>
-            <div className="text-white/70">کل مزدوری</div>
+            <div className="text-white/70">{tr('کل مزدوری', 'Total Labour')}</div>
             <div className="font-bold text-sm">{formatNumber(bal.chakTotal, 0)}</div>
           </div>
           <div>
-            <div className="text-white/70">ادائیگی / وصول</div>
+            <div className="text-white/70">{tr('ادائیگی / وصول', 'Paid / Received')}</div>
             <div className="font-bold text-sm text-emerald-300">{formatNumber(bal.chakReceived, 0)}</div>
           </div>
           <div>
@@ -682,22 +723,30 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
       </div>
 
       {/* SMS / WhatsApp Strip */}
-      <div className="rounded-2xl bg-white border border-[#092D26]/10 shadow-xs grid grid-cols-2 divide-x divide-x-reverse divide-[#092D26]/10">
+      <div
+        className={`rounded-2xl bg-white border border-[#092D26]/10 shadow-xs grid grid-cols-2 divide-x ${
+          isEn ? '' : 'divide-x-reverse'
+        } divide-[#092D26]/10`}
+      >
         <button
           type="button"
           onClick={handleChakSms}
-          className="py-2.5 inline-flex items-center justify-center gap-2 text-xs font-bold text-[#092D26] hover:bg-[#F8F0DF]/40 cursor-pointer rounded-r-2xl"
+          className={`py-2.5 inline-flex items-center justify-center gap-2 text-xs font-bold text-[#092D26] hover:bg-[#F8F0DF]/40 cursor-pointer ${
+            isEn ? 'rounded-l-2xl' : 'rounded-r-2xl'
+          }`}
         >
           <MessageSquare className="w-4 h-4 text-[#092D26]" />
-          <span>ایس ایم ایس</span>
+          <span>{tr('ایس ایم ایس', 'SMS')}</span>
         </button>
         <button
           type="button"
           onClick={() => openWhatsAppShare(selectedCustomer.phone, getChakShareText())}
-          className="py-2.5 inline-flex items-center justify-center gap-2 text-xs font-bold text-[#155C47] hover:bg-emerald-50/60 cursor-pointer rounded-l-2xl"
+          className={`py-2.5 inline-flex items-center justify-center gap-2 text-xs font-bold text-[#155C47] hover:bg-emerald-50/60 cursor-pointer ${
+            isEn ? 'rounded-r-2xl' : 'rounded-l-2xl'
+          }`}
         >
           <MessageCircle className="w-4 h-4 text-[#155C47]" />
-          <span>واٹس ایپ</span>
+          <span>{tr('واٹس ایپ', 'WhatsApp')}</span>
         </button>
       </div>
 
@@ -706,15 +755,15 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
         onSubmit={handleQuickSave}
         className="rounded-2xl bg-white p-4 border border-[#092D26]/10 shadow-xs space-y-3"
       >
-        {/* Native Overlay Date Picker + Urdu Weekday */}
+        {/* Native Overlay Date Picker + Weekday */}
         <label className="relative h-[46px] w-full rounded-xl bg-[#F8F0DF]/55 border border-[#092D26]/15 px-3.5 flex items-center justify-between text-sm font-bold text-[#092D26] cursor-pointer overflow-hidden">
           <span className="inline-flex items-center gap-1.5">
             <Calendar className="w-4 h-4 text-[#155C47]" />
-            <span>تاریخ</span>
+            <span>{tr('تاریخ', 'Date')}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="font-num">{formatDisplayDate(date, settings.dateFormat)}</span>
-            <span className="text-[#8F6E17]">(بروز {getUrduWeekday(date)})</span>
+            <span className="text-[#8F6E17]">({tr('بروز ', '')}{getUrduWeekday(date)})</span>
           </span>
           <input
             type="date"
@@ -734,7 +783,11 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                 chakType === t ? 'bg-[#092D26] text-[#E4C56E]' : 'text-[#092D26]/75'
               }`}
             >
-              {t}
+              {t === 'ناڑی چک'
+                ? tr('ناڑی چک', 'Nari Chak')
+                : t === 'کانا چک'
+                ? tr('کانا چک', 'Kana Chak')
+                : tr('پشاوری چک', 'Peshawari Chak')}
             </button>
           ))}
         </div>
@@ -743,7 +796,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           <div className="grid grid-cols-3 gap-2.5">
             <div>
               <label className="block text-xs font-bold text-[#092D26] mb-1.5">
-                سائز (فٹ)
+                {tr('سائز (فٹ)', 'Size (ft)')}
               </label>
               <select
                 value={quickSize}
@@ -752,14 +805,14 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
               >
                 {CHAK_SIZE_TABLE.map((row) => (
                   <option key={row.size} value={row.size}>
-                    {row.size} فٹ
+                    {row.size} {tr('فٹ', 'ft')}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#092D26] mb-1.5">تعداد</label>
+              <label className="block text-xs font-bold text-[#092D26] mb-1.5">{tr('تعداد', 'Quantity')}</label>
               <input
                 type="number"
                 inputMode="numeric"
@@ -772,7 +825,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#155C47] mb-1.5">ادائیگی / وصول</label>
+              <label className="block text-xs font-bold text-[#155C47] mb-1.5">{tr('ادائیگی / وصول', 'Paid / Received')}</label>
               <input
                 type="number"
                 inputMode="decimal"
@@ -791,10 +844,10 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
               <table className="w-full text-xs">
                 <thead>
                   <tr className="bg-[#F8F0DF] text-[#092D26]">
-                    <th className="px-2 py-2 text-right">سائز</th>
-                    <th className="px-2 py-2 text-center">کٹنگ</th>
-                    <th className="px-2 py-2 text-center">تعداد</th>
-                    <th className="px-2 py-2 text-right">مزدوری</th>
+                    <th className={`px-2 py-2 ${isEn ? 'text-left' : 'text-right'}`}>{tr('سائز', 'Size')}</th>
+                    <th className="px-2 py-2 text-center">{tr('کٹنگ', 'Cutting')}</th>
+                    <th className="px-2 py-2 text-center">{tr('تعداد', 'Qty')}</th>
+                    <th className={`px-2 py-2 ${isEn ? 'text-right' : 'text-left'}`}>{tr('مزدوری', 'Labour')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#092D26]/10">
@@ -803,7 +856,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                     const rowAmt = ((qty * size * cutting) / 100) * (Number(ratePerHundred) || 0);
                     return (
                       <tr key={size} className={qty > 0 ? 'bg-[#155C47]/8' : ''}>
-                        <td className="px-2 py-1.5 font-bold">{size} فٹ</td>
+                        <td className="px-2 py-1.5 font-bold">{size} {tr('فٹ', 'ft')}</td>
                         <td className="px-2 py-1.5 text-center font-num">{cutting}</td>
                         <td className="px-2 py-1 text-center">
                           <input
@@ -821,7 +874,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                             className="w-20 sm:w-24 h-[44px] rounded-xl border-2 border-[#092D26]/20 bg-white text-center text-base font-bold font-num focus:outline-none focus:border-[#155C47]"
                           />
                         </td>
-                        <td className="px-2 py-2 font-bold tabular-nums text-[#155C47]">
+                        <td className={`px-2 py-2 font-bold tabular-nums text-[#155C47] ${isEn ? 'text-right' : 'text-left'}`}>
                           {qty > 0 ? formatNumber(rowAmt) : '-'}
                         </td>
                       </tr>
@@ -832,7 +885,9 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#155C47] mb-1.5">ادائیگی / وصول (روپے)</label>
+              <label className="block text-xs font-bold text-[#155C47] mb-1.5">
+                {tr('ادائیگی / وصول (روپے)', 'Paid / Received (Rs)')}
+              </label>
               <input
                 type="number"
                 inputMode="decimal"
@@ -852,18 +907,18 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           <div className="text-[#092D26]/80">
             {!showFullTable ? (
               <>
-                کٹنگ: <strong>{quickCutting}</strong> · فٹ: <strong>{formatNumber(quickCalc.totalFeet)}</strong> · مزدوری:{' '}
+                {tr('کٹنگ: ', 'Cutting: ')}<strong>{quickCutting}</strong> · {tr('فٹ: ', 'Feet: ')}<strong>{formatNumber(quickCalc.totalFeet)}</strong> · {tr('مزدوری: ', 'Labour: ')}
                 <strong className="text-[#092D26]">{formatNumber(quickCalc.amount)}</strong>
               </>
             ) : (
               <>
-                کل فٹ: <strong>{formatNumber(tableTotals.totalFeet)}</strong> · مزدوری:{' '}
+                {tr('کل فٹ: ', 'Total Feet: ')}<strong>{formatNumber(tableTotals.totalFeet)}</strong> · {tr('مزدوری: ', 'Labour: ')}
                 <strong className="text-[#092D26]">{formatNumber(tableTotals.totalAmount)}</strong>
               </>
             )}
           </div>
           <div className={`font-bold ${projectedInfo.colorClass}`}>
-            نیا {projectedInfo.shortLabel}: {projectedInfo.formattedAbs}
+            {tr('نیا ', 'New ')}{projectedInfo.shortLabel}: {projectedInfo.formattedAbs}
           </div>
         </div>
 
@@ -872,14 +927,14 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             type="text"
             value={quickTitle}
             onChange={(e) => setQuickTitle(e.target.value)}
-            placeholder="ایک لفظ نوٹ (اختیاری)"
+            placeholder={tr('ایک لفظ نوٹ (اختیاری)', 'Short note (optional)')}
             className="flex-1 min-w-[140px] h-[48px] rounded-xl border border-[#092D26]/20 px-3.5 text-sm sm:text-base focus:outline-none focus:border-[#155C47]"
           />
           <button
             type="submit"
             className="h-[48px] px-7 rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm sm:text-base cursor-pointer whitespace-nowrap"
           >
-            {editingBillId ? 'اپڈیٹ کریں' : 'محفوظ کریں'}
+            {editingBillId ? tr('اپڈیٹ کریں', 'Update') : tr('محفوظ کریں', 'Save')}
           </button>
         </div>
 
@@ -890,19 +945,29 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           className="inline-flex items-center gap-1 text-xs font-semibold text-[#155C47] hover:underline cursor-pointer"
         >
           {showFullTable ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          <span>{showFullTable ? 'سادہ 3 خانے دکھائیں' : 'مکمل جدول دیکھیں (18 تا 5 فٹ)'}</span>
+          <span>
+            {showFullTable
+              ? tr('سادہ 3 خانے دکھائیں', 'Show simple 3 inputs')
+              : tr('مکمل جدول دیکھیں (18 تا 5 فٹ)', 'View full size table (18 to 5 ft)')}
+          </span>
         </button>
       </form>
 
       {/* Combined History (Bills + Payments) */}
       <div className="rounded-2xl bg-white border border-[#092D26]/10 overflow-hidden shadow-xs">
         <div className="px-4 py-3 border-b border-[#092D26]/10 font-bold text-sm text-[#092D26]">
-          مکمل چک ہسٹری ({customerBills.length} بل · {customerPayments.length} وصولیاں)
+          {tr(
+            `مکمل چک ہسٹری (${customerBills.length} بل · ${customerPayments.length} وصولیاں)`,
+            `Full Chak History (${customerBills.length} bills · ${customerPayments.length} payments)`
+          )}
         </div>
 
         {customerBills.length === 0 && customerPayments.length === 0 ? (
           <div className="p-6 text-center text-xs text-[#092D26]/60">
-            ابھی کوئی انٹری نہیں۔ اوپر سائز، تعداد یا وصولی درج کرکے محفوظ کریں۔
+            {tr(
+              'ابھی کوئی انٹری نہیں۔ اوپر سائز، تعداد یا وصولی درج کرکے محفوظ کریں۔',
+              'No entries yet. Enter size, quantity, or payment above and save.'
+            )}
           </div>
         ) : (
           <div className="divide-y divide-[#092D26]/8">
@@ -913,18 +978,18 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                     {bill.chakType} · {bill.title || bill.billNumber}
                   </div>
                   <div className="text-[11px] text-[#092D26]/65 tabular-nums">
-                    {formatDisplayDate(bill.date, settings.dateFormat)} · {formatNumber(bill.totalFeet)} فٹ · {formatNumber(bill.totalHundreds)} سینکڑے
+                    {formatDisplayDate(bill.date, settings.dateFormat)} · {formatNumber(bill.totalFeet)} {tr('فٹ', 'ft')} · {formatNumber(bill.totalHundreds)} {tr('سینکڑے', '100s')}
                   </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <span className="text-sm font-bold text-[#092D26] tabular-nums ml-1">
+                  <span className={`text-sm font-bold text-[#092D26] tabular-nums ${isEn ? 'mr-1' : 'ml-1'}`}>
                     {formatNumber(bill.totalAmount)}
                   </span>
                   <button
                     type="button"
                     onClick={() => openBillReceipt(bill)}
                     className="p-1.5 rounded-lg bg-[#D4AF37]/25 text-[#092D26] cursor-pointer"
-                    aria-label="رسید"
+                    aria-label={tr('رسید', 'Receipt')}
                   >
                     <FileText className="w-4 h-4" />
                   </button>
@@ -932,7 +997,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                     type="button"
                     onClick={() => loadBillForEdit(bill)}
                     className="p-1.5 rounded-lg text-[#092D26]/70 hover:bg-[#F8F0DF] cursor-pointer"
-                    aria-label="ترمیم"
+                    aria-label={tr('ترمیم', 'Edit')}
                   >
                     <Edit3 className="w-4 h-4" />
                   </button>
@@ -940,7 +1005,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                     type="button"
                     onClick={() => setDeleteBillTarget(bill)}
                     className="p-1.5 rounded-lg text-red-700 hover:bg-red-50 cursor-pointer"
-                    aria-label="حذف"
+                    aria-label={tr('حذف', 'Delete')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -952,21 +1017,22 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
               <div key={p.id} className="px-4 py-3 flex items-center justify-between gap-2 bg-emerald-50/35">
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-[#155C47] truncate">
-                    ادائیگی / وصول{p.description && p.description !== 'ادائیگی / وصول' ? ` · ${p.description}` : ''}
+                    {tr('ادائیگی / وصول', 'Paid / Received')}
+                    {p.description && p.description !== 'ادائیگی / وصول' ? ` · ${p.description}` : ''}
                   </div>
                   <div className="text-[11px] text-[#092D26]/60 font-num">
                     {formatDisplayDate(p.date, settings.dateFormat)}
                   </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <span className="text-sm font-bold text-[#155C47] tabular-nums ml-1">
+                  <span className={`text-sm font-bold text-[#155C47] tabular-nums ${isEn ? 'mr-1' : 'ml-1'}`}>
                     {formatNumber(p.amount)}
                   </span>
                   <button
                     type="button"
                     onClick={() => setDeletePayTarget(p)}
                     className="p-1.5 rounded-lg text-red-700 hover:bg-red-50 cursor-pointer"
-                    aria-label="حذف"
+                    aria-label={tr('حذف', 'Delete')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -979,9 +1045,12 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
 
       <ConfirmModal
         open={!!deleteBillTarget}
-        title="چک بل حذف کریں"
-        message={`کیا آپ واقعی بل نمبر ${deleteBillTarget?.billNumber} حذف کرنا چاہتے ہیں؟`}
-        confirmLabel="حذف کریں"
+        title={tr('چک بل حذف کریں', 'Delete Chak Bill')}
+        message={tr(
+          `کیا آپ واقعی بل نمبر ${deleteBillTarget?.billNumber} حذف کرنا چاہتے ہیں؟`,
+          `Are you sure you want to delete bill #${deleteBillTarget?.billNumber}?`
+        )}
+        confirmLabel={tr('حذف کریں', 'Delete')}
         onCancel={() => setDeleteBillTarget(null)}
         onConfirm={async () => {
           if (deleteBillTarget) {
@@ -992,9 +1061,12 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
       />
       <ConfirmModal
         open={!!deletePayTarget}
-        title="وصولی حذف کریں"
-        message={`کیا آپ واقعی ${formatMoney(deletePayTarget?.amount ?? 0)} کی وصولی حذف کرنا چاہتے ہیں؟`}
-        confirmLabel="حذف کریں"
+        title={tr('وصولی حذف کریں', 'Delete Payment')}
+        message={tr(
+          `کیا آپ واقعی ${formatMoney(deletePayTarget?.amount ?? 0)} کی وصولی حذف کرنا چاہتے ہیں؟`,
+          `Are you sure you want to delete the payment of ${formatMoney(deletePayTarget?.amount ?? 0)}?`
+        )}
+        confirmLabel={tr('حذف کریں', 'Delete')}
         onCancel={() => setDeletePayTarget(null)}
         onConfirm={async () => {
           if (deletePayTarget) {

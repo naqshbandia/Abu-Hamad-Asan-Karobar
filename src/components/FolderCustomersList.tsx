@@ -106,7 +106,7 @@ export const FolderCustomersList: React.FC<FolderCustomersListProps> = ({
       {showLinkPicker && otherCustomers.length > 0 && (
         <div className="rounded-2xl bg-white p-3.5 border border-[#D4AF37]/50 space-y-2">
           <div className="text-xs font-bold text-[#092D26]">
-            دوسرے فولڈر کا کسٹمر اس میں شامل کریں:
+            {tr('دوسرے فولڈر کا کسٹمر اس میں شامل کریں:', 'Add a customer from another folder:')}
           </div>
           <div className="flex flex-wrap gap-2">
             {otherCustomers.map((c) => (
@@ -116,7 +116,7 @@ export const FolderCustomersList: React.FC<FolderCustomersListProps> = ({
                 onClick={async () => {
                   await assignCustomerToFolder(c.id, folderKey);
                   setShowLinkPicker(false);
-                  notify(`${c.name} کو اس فولڈر میں شامل کر دیا گیا۔`);
+                  notify(tr(`${c.name} کو اس فولڈر میں شامل کر دیا گیا۔`, `${c.name} added to this folder.`));
                   onSelectCustomer(c.id);
                 }}
                 className="px-3 py-1.5 rounded-xl bg-[#F8F0DF] hover:bg-[#D4AF37]/40 text-[#092D26] text-xs font-semibold cursor-pointer"
@@ -181,11 +181,11 @@ export const FolderCustomersList: React.FC<FolderCustomersListProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectCustomer(c.id)}
-                  className="flex-1 min-w-0 text-right flex items-center justify-between gap-2.5 cursor-pointer active:scale-[0.99]"
+                  className={`flex-1 min-w-0 ${isEn ? 'text-left' : 'text-right'} flex items-center justify-between gap-2.5 cursor-pointer active:scale-[0.99]`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-10 h-10 rounded-full bg-[#092D26] text-[#E4C56E] font-bold text-sm flex items-center justify-center shrink-0">
-                      {c.name.trim().slice(0, 1) || 'ک'}
+                      {c.name.trim().slice(0, 1) || tr('ک', 'C')}
                     </div>
                     <div className="min-w-0">
                       <div className="font-bold text-sm text-[#092D26] flex items-center gap-1.5 min-w-0">
@@ -228,8 +228,8 @@ export const FolderCustomersList: React.FC<FolderCustomersListProps> = ({
                         type="button"
                         onClick={() => onEditCustomer(c)}
                         className="w-8 h-8 rounded-lg bg-[#F8F0DF] text-[#092D26] hover:bg-[#E4C56E]/60 flex items-center justify-center cursor-pointer transition-colors"
-                        aria-label={`${c.name} ترمیم`}
-                        title="ترمیم"
+                        aria-label={tr(`${c.name} ترمیم`, `Edit ${c.name}`)}
+                        title={tr('ترمیم', 'Edit')}
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
@@ -239,8 +239,8 @@ export const FolderCustomersList: React.FC<FolderCustomersListProps> = ({
                         type="button"
                         onClick={() => onDeleteCustomer(c)}
                         className="w-8 h-8 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 flex items-center justify-center cursor-pointer transition-colors"
-                        aria-label={`${c.name} حذف`}
-                        title="حذف"
+                        aria-label={tr(`${c.name} حذف`, `Delete ${c.name}`)}
+                        title={tr('حذف', 'Delete')}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

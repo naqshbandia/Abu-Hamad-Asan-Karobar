@@ -59,10 +59,13 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
   };
 
   const supportMsg = [
-    'السلام علیکم! میری ایپ لاک / بلاک ہے، براہِ کرم مدد کریں۔',
-    `نام: ${state.name || '-'}`,
-    `موبائل: ${state.phone || phone || '-'}`,
-    `ڈیوائس آئی ڈی: ${state.deviceId}`,
+    tr(
+      'السلام علیکم! میری ایپ لاک / بلاک ہے، براہِ کرم مدد کریں۔',
+      'Assalam-o-Alaikum! My app is locked/blocked, please help.'
+    ),
+    `${tr('نام', 'Name')}: ${state.name || '-'}`,
+    `${tr('موبائل', 'Mobile')}: ${state.phone || phone || '-'}`,
+    `${tr('ڈیوائس آئی ڈی', 'Device ID')}: ${state.deviceId}`,
   ].join('\n');
 
   return (

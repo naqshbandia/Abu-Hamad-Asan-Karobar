@@ -117,30 +117,35 @@ export const ReportsPage: React.FC = () => {
 
   const openPdfReport = () => {
     const pNames: Record<PeriodKey, string> = {
-      today: 'آج کی رپورٹ',
-      week: 'ہفتہ وار رپورٹ',
-      month: 'ماہانہ رپورٹ',
-      year: 'سالانہ رپورٹ',
-      all: 'مکمل کاروباری رپورٹ',
-      custom: `${formatDisplayDate(customFrom, settings.dateFormat)} تا ${formatDisplayDate(customTo, settings.dateFormat)}`,
+      today: tr('آج کی رپورٹ', "Today's Report"),
+      week: tr('ہفتہ وار رپورٹ', 'Weekly Report'),
+      month: tr('ماہانہ رپورٹ', 'Monthly Report'),
+      year: tr('سالانہ رپورٹ', 'Yearly Report'),
+      all: tr('مکمل کاروباری رپورٹ', 'Full Business Report'),
+      custom: `${formatDisplayDate(customFrom, settings.dateFormat)} ${tr('تا', 'to')} ${formatDisplayDate(customTo, settings.dateFormat)}`,
     };
     const cName = filterCustomerId
       ? customers.find((c) => c.id === filterCustomerId)?.name || ''
-      : 'تمام کسٹمرز';
+      : tr('تمام کسٹمرز', 'All Customers');
 
     const totalInfo = describeBalance(summary.totalBusinessBalance, 'work');
 
     setReceipt({
-      title: 'مکمل کاروباری رپورٹ',
+      title: tr('مکمل کاروباری رپورٹ', 'Full Business Report'),
       subtitle: `${pNames[period]} · ${cName}`,
       dateLabel: formatDisplayDate(todayISO(), settings.dateFormat),
       summaryRows: [
-        {label: 'کل کسٹمرز', value: String(customers.length)},
-        {label: 'کل کاروبار / ادھار', value: formatMoney(summary.totalBusinessGross)},
-        {label: 'کل وصولی', value: formatMoney(summary.totalBusinessReceived), tone: 'green'},
-        {label: totalInfo.label, value: `${totalInfo.formattedAbs} روپے`, highlight: true},
+        {label: tr('کل کسٹمرز', 'Total Customers'), value: String(customers.length)},
+        {label: tr('کل کاروبار / ادھار', 'Total Business / Credit'), value: formatMoney(summary.totalBusinessGross)},
+        {label: tr('کل وصولی', 'Total Received'), value: formatMoney(summary.totalBusinessReceived), tone: 'green'},
+        {label: totalInfo.label, value: formatMoney(Math.abs(summary.totalBusinessBalance)), highlight: true},
       ],
-      tableHeaders: ['کاروباری شعبہ', 'کل رقم / مزدوری', 'وصول / ادائیگی', 'باقی / ایڈوانس'],
+      tableHeaders: [
+        tr('کاروباری شعبہ', 'Department'),
+        tr('کل رقم / مزدوری', 'Total / Wages'),
+        tr('وصول / ادائیگی', 'Received / Paid'),
+        tr('باقی / ایڈوانس', 'Balance / Advance'),
+      ],
       tableRows: deptRows.map((r) => {
         const rowInfo = describeBalance(r.bal, r.key === 'ledger' ? 'ledger' : 'work');
         return [
@@ -151,7 +156,7 @@ export const ReportsPage: React.FC = () => {
         ];
       }),
       footerTotalLabel: totalInfo.label,
-      footerTotalValue: `${totalInfo.formattedAbs} روپے`,
+      footerTotalValue: formatMoney(Math.abs(summary.totalBusinessBalance)),
       fileNameBase: `business-report-${period}-${todayISO()}`,
     });
   };
@@ -265,17 +270,17 @@ export const ReportsPage: React.FC = () => {
       {/* Main KPI Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="rounded-2xl bg-white p-4 sm:p-5 border border-[#092D26]/10">
-          <div className="text-xs text-[#092D26]/65">کل کسٹمرز</div>
+          <div className="text-xs text-[#092D26]/65">{tr('کل کسٹمرز', 'Total Customers')}</div>
           <div className="text-2xl font-bold text-[#092D26] tabular-nums mt-1">{customers.length}</div>
         </div>
         <div className="rounded-2xl bg-white p-4 sm:p-5 border border-[#092D26]/10">
-          <div className="text-xs text-[#092D26]/65">کل ادھار و کام</div>
+          <div className="text-xs text-[#092D26]/65">{tr('کل ادھار و کام', 'Total Credit & Work')}</div>
           <div className="text-xl sm:text-2xl font-bold text-[#092D26] tabular-nums mt-1">
             {formatMoney(summary.totalBusinessGross)}
           </div>
         </div>
         <div className="rounded-2xl bg-white p-4 sm:p-5 border border-[#092D26]/10">
-          <div className="text-xs text-[#092D26]/65">کل وصولی</div>
+          <div className="text-xs text-[#092D26]/65">{tr('کل وصولی', 'Total Received')}</div>
           <div className="text-xl sm:text-2xl font-bold text-[#155C47] tabular-nums mt-1">
             {formatMoney(summary.totalBusinessReceived)}
           </div>
@@ -284,9 +289,11 @@ export const ReportsPage: React.FC = () => {
           const totalInfo = describeBalance(summary.totalBusinessBalance, 'work');
           return (
             <div className="rounded-2xl bg-[#092D26] text-white p-4 sm:p-5 border border-[#D4AF37]/40">
-              <div className="text-xs text-[#E4C56E]">{totalInfo.shortLabel} (مجموعی)</div>
+              <div className="text-xs text-[#E4C56E]">
+                {totalInfo.shortLabel} ({tr('مجموعی', 'Net')})
+              </div>
               <div className="text-xl sm:text-2xl font-bold tabular-nums mt-1">
-                {totalInfo.formattedAbs} روپے
+                {formatMoney(Math.abs(summary.totalBusinessBalance))}
               </div>
             </div>
           );
@@ -295,7 +302,9 @@ export const ReportsPage: React.FC = () => {
 
       {/* Department Breakdown Table & Visual Bars */}
       <div className="rounded-2xl bg-white p-5 border border-[#092D26]/10 shadow-xs space-y-5">
-        <h3 className="font-bold text-[#092D26]">شعبہ وار تفصیلی حساب</h3>
+        <h3 className="font-bold text-[#092D26]">
+          {tr('شعبہ وار تفصیلی حساب', 'Department Breakdown')}
+        </h3>
 
         <div className="space-y-4">
           {deptRows.map((r) => {
@@ -306,8 +315,12 @@ export const ReportsPage: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                   <span className="font-bold text-[#092D26]">{r.label}</span>
                   <div className="flex items-center gap-3 text-xs sm:text-sm tabular-nums">
-                    <span className="text-[#092D26]/70">کل: {formatMoney(r.gross)}</span>
-                    <span className="text-[#155C47] font-semibold">وصولی: {formatMoney(r.rec)}</span>
+                    <span className="text-[#092D26]/70">
+                      {tr('کل', 'Total')}: {formatMoney(r.gross)}
+                    </span>
+                    <span className="text-[#155C47] font-semibold">
+                      {tr('وصولی', 'Received')}: {formatMoney(r.rec)}
+                    </span>
                     <span className={`font-bold ${rowInfo.colorClass}`}>
                       {rowInfo.shortLabel}: {rowInfo.formattedAbs}
                     </span>

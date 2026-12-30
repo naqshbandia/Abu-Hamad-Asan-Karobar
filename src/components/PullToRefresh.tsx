@@ -1,5 +1,6 @@
 import React, {useRef, useState} from 'react';
 import {RefreshCw} from 'lucide-react';
+import {useLanguage} from '../i18n/LanguageContext';
 
 interface PullToRefreshProps {
   onRefresh: () => Promise<void>;
@@ -10,6 +11,7 @@ const PULL_THRESHOLD = 66;
 const MAX_PULL = 104;
 
 export const PullToRefresh: React.FC<PullToRefreshProps> = ({onRefresh, children}) => {
+  const {tr} = useLanguage();
   const [pullDistance, setPullDistance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -150,10 +152,10 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({onRefresh, children
           />
           <span>
             {refreshing
-              ? 'ریفریش ہو رہا ہے...'
+              ? tr('ریفریش ہو رہا ہے...', 'Refreshing...')
               : ready
-              ? 'چھوڑیں، ریفریش ہو جائے گا'
-              : 'ریفریش کے لیے نیچے کھینچیں'}
+              ? tr('چھوڑیں، ریفریش ہو جائے گا', 'Release to refresh')
+              : tr('ریفریش کے لیے نیچے کھینچیں', 'Pull down to refresh')}
           </span>
         </div>
       </div>

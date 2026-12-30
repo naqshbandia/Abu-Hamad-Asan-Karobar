@@ -430,7 +430,7 @@ const AppShell: React.FC = () => {
 
       {/* Permanent Subtle Single-Line Bottom Switcher (Watermark-style) */}
       <nav
-        aria-label="فوری صفحات"
+        aria-label={tr('فوری صفحات', 'Quick Pages')}
         className="no-print lg:hidden fixed bottom-0 right-0 left-0 z-40 bg-[#092D26]/92 backdrop-blur-md border-t border-[#D4AF37]/25 pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-4 h-[52px]">
@@ -530,7 +530,9 @@ const AppShell: React.FC = () => {
                       key={c.id}
                       type="button"
                       onClick={() => navigate('customers', c.id)}
-                      className="w-full px-4 py-3 flex items-center justify-between gap-2 text-right hover:bg-[#F8F0DF]/65 cursor-pointer"
+                      className={`w-full px-4 py-3 flex items-center justify-between gap-2 hover:bg-[#F8F0DF]/65 cursor-pointer ${
+                        isEn ? 'text-left' : 'text-right'
+                      }`}
                     >
                       <div className="min-w-0">
                         <div className="font-bold text-sm text-[#092D26] truncate">{c.name}</div>
@@ -578,7 +580,11 @@ const AppShell: React.FC = () => {
       />
 
       {/* Toasts */}
-      <div className="no-print fixed top-16 lg:top-5 left-4 z-[200] flex flex-col gap-2 max-w-[90vw] sm:max-w-sm">
+      <div
+        className={`no-print fixed top-16 lg:top-5 z-[200] flex flex-col gap-2 max-w-[90vw] sm:max-w-sm ${
+          isEn ? 'right-4' : 'left-4'
+        }`}
+      >
         {toasts.map((t) => (
           <div
             key={t.id}

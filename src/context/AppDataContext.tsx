@@ -23,6 +23,9 @@ import type {
   PieceEntry,
 } from '../types/business';
 import {generateId, round2, todayISO} from '../utils/format';
+import {getActiveLanguage} from '../i18n/LanguageContext';
+
+const lt = (ur: string, en: string) => (getActiveLanguage() === 'en' ? en : ur);
 
 export interface CustomerBalances {
   ledgerOpening: number;
@@ -160,7 +163,7 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
       setSettings(data.settings);
       setAuditLogs(data.auditLogs);
     } catch {
-      notify('ڈیٹا بیس لوڈ کرنے میں مسئلہ پیش آیا۔', 'error');
+      notify(lt('ڈیٹا بیس لوڈ کرنے میں مسئلہ پیش آیا۔', 'Failed to load database.'), 'error');
     } finally {
       setLoading(false);
     }
@@ -310,10 +313,15 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
           updatedAt: now,
         };
         await dbApi.putCustomer(updated);
-        const log = await addAuditLog('update', 'customer', updated.id, `کسٹمر اپڈیٹ: ${updated.name}`);
+        const log = await addAuditLog(
+          'update',
+          'customer',
+          updated.id,
+          lt(`کسٹمر اپڈیٹ: ${updated.name}`, `Customer updated: ${updated.name}`)
+        );
         setCustomers((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
         await pushLog(log);
-        notify('کسٹمر کی معلومات محفوظ ہو گئیں۔');
+        notify(lt('کسٹمر کی معلومات محفوظ ہو گئیں۔', 'Customer details saved.'));
         return updated;
       }
 
@@ -332,11 +340,24 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
       };
       const nextSettings: BusinessSettings = {...settings, nextCustomerSeq: seq + 1};
       await Promise.all([dbApi.putCustomer(newCustomer), dbApi.putSettings(nextSettings)]);
-      const log = await addAuditLog('create', 'customer', newCustomer.id, `نیا کسٹمر: ${newCustomer.name} (${newCustomer.code})`);
+      const log = await addAuditLog(
+        'create',
+        'customer',
+        newCustomer.id,
+        lt(
+          `نیا کسٹمر: ${newCustomer.name} (${newCustomer.code})`,
+          `New customer: ${newCustomer.name} (${newCustomer.code})`
+        )
+      );
       setCustomers((prev) => [newCustomer, ...prev]);
       setSettings(nextSettings);
       await pushLog(log);
-      notify(`کسٹمر "${newCustomer.name}" کامیابی سے رجسٹر ہو گیا۔`);
+      notify(
+        lt(
+          `کسٹمر "${newCustomer.name}" کامیابی سے رجسٹر ہو گیا۔`,
+          `Customer "${newCustomer.name}" registered successfully.`
+        )
+      );
       return newCustomer;
     },
     [customerMap, settings, notify, pushLog]
@@ -421,12 +442,25 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
           'create',
           'customer',
           added[0].id,
-          `کنٹیکٹس سے ${added.length} نئے کھاتے شامل کیے گئے`
+          lt(
+            `کنٹیکٹس سے ${added.length} نئے کھاتے شامل کیے گئے`,
+            `Added ${added.length} new accounts from contacts`
+          )
         );
         await pushLog(log);
-        notify(`${added.length} نئے کسٹمر کھاتے شامل ہو گئے۔`);
+        notify(
+          lt(
+            `${added.length} نئے کسٹمر کھاتے شامل ہو گئے۔`,
+            `${added.length} new customer accounts added.`
+          )
+        );
       } else if (result.length > 0) {
-        notify('منتخب کنٹیکٹس عام کھاتہ میں شامل ہو گئے۔');
+        notify(
+          lt(
+            'منتخب کنٹیکٹس عام کھاتہ میں شامل ہو گئے۔',
+            'Selected contacts added to General Ledger.'
+          )
+        );
       }
       return result;
     },
@@ -470,10 +504,15 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
         setChakPayments((prev) => prev.map((p) => map.get(p.id) ?? p));
       }
 
-      const log = await addAuditLog('delete', 'customer', id, `کسٹمر حذف: ${target.name}`);
+      const log = await addAuditLog(
+        'delete',
+        'customer',
+        id,
+        lt(`کسٹمر حذف: ${target.name}`, `Customer deleted: ${target.name}`)
+      );
       setCustomers((prev) => prev.filter((c) => c.id !== id));
       await pushLog(log);
-      notify('کسٹمر حذف کر دیا گیا۔', 'info');
+      notify(lt('کسٹمر حذف کر دیا گیا۔', 'Customer deleted.'), 'info');
     },
     [customerMap, chakBills, chakPayments, notify, pushLog]
   );
@@ -500,7 +539,10 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
         existing ? 'update' : 'create',
         'ledger',
         entry.id,
-        `کھاتہ انٹری (${entry.type}): ${entry.amount} روپے`
+        lt(
+          `کھاتہ انٹری (${entry.type}): ${entry.amount} روپے`,
+          `Ledger entry (${entry.type}): Rs. ${entry.amount}`
+        )
       );
       setLedgerEntries((prev) =>
         existing
@@ -508,7 +550,11 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
           : [entry, ...prev].sort((a, b) => b.timestamp.localeCompare(a.timestamp))
       );
       await pushLog(log);
-      notify(existing ? 'کھاتہ انٹری اپڈیٹ ہو گئی۔' : 'کھاتہ انٹری محفوظ ہو گئی۔');
+      notify(
+        existing
+          ? lt('کھاتہ انٹری اپڈیٹ ہو گئی۔', 'Ledger entry updated.')
+          : lt('کھاتہ انٹری محفوظ ہو گئی۔', 'Ledger entry saved.')
+      );
       return entry;
     },
     [ledgerEntries, notify, pushLog]
@@ -518,10 +564,18 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
     async (id: string) => {
       const target = ledgerEntries.find((e) => e.id === id);
       await dbApi.deleteLedgerEntry(id);
-      const log = await addAuditLog('delete', 'ledger', id, `کھاتہ انٹری حذف: ${target?.amount ?? ''} روپے`);
+      const log = await addAuditLog(
+        'delete',
+        'ledger',
+        id,
+        lt(
+          `کھاتہ انٹری حذف: ${target?.amount ?? ''} روپے`,
+          `Ledger entry deleted: Rs. ${target?.amount ?? ''}`
+        )
+      );
       setLedgerEntries((prev) => prev.filter((e) => e.id !== id));
       await pushLog(log);
-      notify('کھاتہ انٹری حذف کر دی گئی۔', 'info');
+      notify(lt('کھاتہ انٹری حذف کر دی گئی۔', 'Ledger entry deleted.'), 'info');
     },
     [ledgerEntries, notify, pushLog]
   );
@@ -563,13 +617,16 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
         existing ? 'update' : 'create',
         'chakBill',
         bill.id,
-        `چک بل ${bill.billNumber} (${bill.chakType}): ${bill.totalAmount} روپے`
+        lt(
+          `چک بل ${bill.billNumber} (${bill.chakType}): ${bill.totalAmount} روپے`,
+          `Chak bill ${bill.billNumber} (${bill.chakType}): Rs. ${bill.totalAmount}`
+        )
       );
       setChakBills((prev) =>
         existing ? prev.map((b) => (b.id === bill.id ? bill : b)) : [bill, ...prev]
       );
       await pushLog(log);
-      notify(`چک بل ${bill.billNumber} محفوظ ہو گیا۔`);
+      notify(lt(`چک بل ${bill.billNumber} محفوظ ہو گیا۔`, `Chak bill ${bill.billNumber} saved.`));
       return bill;
     },
     [chakBills, settings, notify, pushLog]
@@ -579,10 +636,15 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
     async (id: string) => {
       const target = chakBills.find((b) => b.id === id);
       await dbApi.deleteChakBill(id);
-      const log = await addAuditLog('delete', 'chakBill', id, `چک بل حذف: ${target?.billNumber ?? id}`);
+      const log = await addAuditLog(
+        'delete',
+        'chakBill',
+        id,
+        lt(`چک بل حذف: ${target?.billNumber ?? id}`, `Chak bill deleted: ${target?.billNumber ?? id}`)
+      );
       setChakBills((prev) => prev.filter((b) => b.id !== id));
       await pushLog(log);
-      notify('چک بل حذف کر دیا گیا۔', 'info');
+      notify(lt('چک بل حذف کر دیا گیا۔', 'Chak bill deleted.'), 'info');
     },
     [chakBills, notify, pushLog]
   );
@@ -607,13 +669,13 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
         existing ? 'update' : 'create',
         'chakPayment',
         payment.id,
-        `چک وصولی: ${payment.amount} روپے`
+        lt(`چک وصولی: ${payment.amount} روپے`, `Chak payment received: Rs. ${payment.amount}`)
       );
       setChakPayments((prev) =>
         existing ? prev.map((p) => (p.id === payment.id ? payment : p)) : [payment, ...prev]
       );
       await pushLog(log);
-      notify('چک کی وصولی محفوظ ہو گئی۔');
+      notify(lt('چک کی وصولی محفوظ ہو گئی۔', 'Chak payment saved.'));
       return payment;
     },
     [chakPayments, notify, pushLog]
@@ -622,10 +684,10 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
   const deleteChakPayment = useCallback(
     async (id: string) => {
       await dbApi.deleteChakPayment(id);
-      const log = await addAuditLog('delete', 'chakPayment', id, 'چک وصولی حذف');
+      const log = await addAuditLog('delete', 'chakPayment', id, lt('چک وصولی حذف', 'Chak payment deleted'));
       setChakPayments((prev) => prev.filter((p) => p.id !== id));
       await pushLog(log);
-      notify('چک وصولی حذف کر دی گئی۔', 'info');
+      notify(lt('چک وصولی حذف کر دی گئی۔', 'Chak payment deleted.'), 'info');
     },
     [notify, pushLog]
   );
@@ -649,18 +711,28 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
         updatedAt: now,
       };
       await dbApi.putPieceEntry(entry);
-      const label = input.bucket === 'five' ? '5 روپے والا حساب' : '10 روپے والا حساب';
+      const label =
+        input.bucket === 'five'
+          ? lt('5 روپے والا حساب', '5 PKR account')
+          : lt('10 روپے والا حساب', '10 PKR account');
       const log = await addAuditLog(
         existing ? 'update' : 'create',
         `piece_${input.bucket}`,
         entry.id,
-        `${label} (${entry.kind === 'work' ? `${entry.qty} عدد` : 'وصولی'}): ${entry.amount} روپے`
+        lt(
+          `${label} (${entry.kind === 'work' ? `${entry.qty} عدد` : 'وصولی'}): ${entry.amount} روپے`,
+          `${label} (${entry.kind === 'work' ? `${entry.qty} pcs` : 'Payment'}): Rs. ${entry.amount}`
+        )
       );
       setPieceEntries((prev) =>
         existing ? prev.map((p) => (p.id === entry.id ? entry : p)) : [entry, ...prev]
       );
       await pushLog(log);
-      notify(entry.kind === 'work' ? 'کام کی تعداد محفوظ ہو گئی۔' : 'وصولی محفوظ ہو گئی۔');
+      notify(
+        entry.kind === 'work'
+          ? lt('کام کی تعداد محفوظ ہو گئی۔', 'Work quantity saved.')
+          : lt('وصولی محفوظ ہو گئی۔', 'Payment saved.')
+      );
       return entry;
     },
     [pieceEntries, notify, pushLog]
@@ -669,10 +741,10 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
   const deletePieceEntry = useCallback(
     async (id: string) => {
       await dbApi.deletePieceEntry(id);
-      const log = await addAuditLog('delete', 'pieceEntry', id, 'عدد والی انٹری حذف');
+      const log = await addAuditLog('delete', 'pieceEntry', id, lt('عدد والی انٹری حذف', 'Piece entry deleted'));
       setPieceEntries((prev) => prev.filter((p) => p.id !== id));
       await pushLog(log);
-      notify('انٹری حذف کر دی گئی۔', 'info');
+      notify(lt('انٹری حذف کر دی گئی۔', 'Entry deleted.'), 'info');
     },
     [notify, pushLog]
   );
@@ -699,13 +771,20 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
         existing ? 'update' : 'create',
         'labourWorker',
         worker.id,
-        `مزدور ریکارڈ: ${worker.workType} (${worker.dailyWage} روپے یومیہ)`
+        lt(
+          `مزدور ریکارڈ: ${worker.workType} (${worker.dailyWage} روپے یومیہ)`,
+          `Worker record: ${worker.workType} (Rs. ${worker.dailyWage}/day)`
+        )
       );
       setLabourWorkers((prev) =>
         existing ? prev.map((w) => (w.id === worker.id ? worker : w)) : [worker, ...prev]
       );
       await pushLog(log);
-      notify(existing ? 'مزدور کی تفصیل اپڈیٹ ہو گئی۔' : 'مزدور کا کھاتہ بن گیا۔');
+      notify(
+        existing
+          ? lt('مزدور کی تفصیل اپڈیٹ ہو گئی۔', 'Worker details updated.')
+          : lt('مزدور کا کھاتہ بن گیا۔', 'Worker account created.')
+      );
       return worker;
     },
     [labourWorkers, notify, pushLog]
@@ -714,10 +793,10 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
   const deleteLabourWorker = useCallback(
     async (id: string) => {
       await dbApi.deleteLabourWorker(id);
-      const log = await addAuditLog('delete', 'labourWorker', id, 'مزدور کھاتہ حذف');
+      const log = await addAuditLog('delete', 'labourWorker', id, lt('مزدور کھاتہ حذف', 'Worker account deleted'));
       setLabourWorkers((prev) => prev.filter((w) => w.id !== id));
       await pushLog(log);
-      notify('مزدور کا کھاتہ حذف کر دیا گیا۔', 'info');
+      notify(lt('مزدور کا کھاتہ حذف کر دیا گیا۔', 'Worker account deleted.'), 'info');
     },
     [notify, pushLog]
   );
@@ -742,14 +821,21 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
         'labourEntry',
         entry.id,
         entry.kind === 'attendance'
-          ? `مزدور حاضری (${entry.date}): ${entry.amount} روپے`
-          : `مزدور وصولی: ${entry.amount} روپے`
+          ? lt(
+              `مزدور حاضری (${entry.date}): ${entry.amount} روپے`,
+              `Labour attendance (${entry.date}): Rs. ${entry.amount}`
+            )
+          : lt(`مزدور وصولی: ${entry.amount} روپے`, `Labour payment: Rs. ${entry.amount}`)
       );
       setLabourEntries((prev) =>
         existing ? prev.map((e) => (e.id === entry.id ? entry : e)) : [entry, ...prev]
       );
       await pushLog(log);
-      notify(entry.kind === 'attendance' ? 'حاضری اور مزدوری محفوظ ہو گئی۔' : 'مزدور وصولی محفوظ ہو گئی۔');
+      notify(
+        entry.kind === 'attendance'
+          ? lt('حاضری اور مزدوری محفوظ ہو گئی۔', 'Attendance and wage saved.')
+          : lt('مزدور وصولی محفوظ ہو گئی۔', 'Worker payment saved.')
+      );
       return entry;
     },
     [labourEntries, notify, pushLog]
@@ -758,10 +844,10 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
   const deleteLabourEntry = useCallback(
     async (id: string) => {
       await dbApi.deleteLabourEntry(id);
-      const log = await addAuditLog('delete', 'labourEntry', id, 'مزدور انٹری حذف');
+      const log = await addAuditLog('delete', 'labourEntry', id, lt('مزدور انٹری حذف', 'Labour entry deleted'));
       setLabourEntries((prev) => prev.filter((e) => e.id !== id));
       await pushLog(log);
-      notify('مزدور انٹری حذف کر دی گئی۔', 'info');
+      notify(lt('مزدور انٹری حذف کر دی گئی۔', 'Labour entry deleted.'), 'info');
     },
     [notify, pushLog]
   );
@@ -770,10 +856,20 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
     async (patch: Partial<BusinessSettings>) => {
       const updated: BusinessSettings = {...settings, ...patch, id: 'main'};
       await dbApi.putSettings(updated);
-      const log = await addAuditLog('settings', 'settings', 'main', 'کاروباری سیٹنگز اپڈیٹ ہوئیں');
+      const log = await addAuditLog(
+        'settings',
+        'settings',
+        'main',
+        lt('کاروباری سیٹنگز اپڈیٹ ہوئیں', 'Business settings updated')
+      );
       setSettings(updated);
       await pushLog(log);
-      notify('سیٹنگز محفوظ ہو گئیں۔ پرانی انٹریز کا ریٹ تبدیل نہیں ہوگا۔');
+      notify(
+        lt(
+          'سیٹنگز محفوظ ہو گئیں۔ پرانی انٹریز کا ریٹ تبدیل نہیں ہوگا۔',
+          'Settings saved. Past entries keep their original rates.'
+        )
+      );
       return updated;
     },
     [settings, notify, pushLog]
@@ -783,7 +879,12 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
     async (snapshot: AppDatabaseSnapshot) => {
       await restoreFullBackupSnapshot(snapshot);
       await refreshAll();
-      notify(`بیک اپ کامیابی سے بحال ہو گیا (${snapshot.customers.length} کسٹمرز)۔`);
+      notify(
+        lt(
+          `بیک اپ کامیابی سے بحال ہو گیا (${snapshot.customers.length} کسٹمرز)۔`,
+          `Backup restored successfully (${snapshot.customers.length} customers).`
+        )
+      );
     },
     [refreshAll, notify]
   );
@@ -839,10 +940,19 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
           'delete',
           'ledger',
           customerId,
-          `عام کھاتہ سے ہٹایا گیا: ${target.name} (${entriesToDelete.length} انٹریز حذف)`
+          lt(
+            `عام کھاتہ سے ہٹایا گیا: ${target.name} (${entriesToDelete.length} انٹریز حذف)`,
+            `Removed from General Ledger: ${target.name} (${entriesToDelete.length} entries deleted)`
+          )
         );
         await pushLog(log);
-        notify(`"${target.name}" عام کھاتہ سے ہٹا دیا گیا۔ باقی فولڈرز محفوظ ہیں۔`, 'info');
+        notify(
+          lt(
+            `"${target.name}" عام کھاتہ سے ہٹا دیا گیا۔ باقی فولڈرز محفوظ ہیں۔`,
+            `"${target.name}" removed from General Ledger. Other folders are safe.`
+          ),
+          'info'
+        );
       } else {
         await dbApi.deleteCustomer(customerId);
         setCustomers((prev) => prev.filter((c) => c.id !== customerId));
@@ -850,10 +960,16 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
           'delete',
           'customer',
           customerId,
-          `کھاتہ مکمل حذف: ${target.name}`
+          lt(`کھاتہ مکمل حذف: ${target.name}`, `Account deleted completely: ${target.name}`)
         );
         await pushLog(log);
-        notify(`"${target.name}" کا کھاتہ حذف کر دیا گیا۔`, 'info');
+        notify(
+          lt(
+            `"${target.name}" کا کھاتہ حذف کر دیا گیا۔`,
+            `Account for "${target.name}" deleted.`
+          ),
+          'info'
+        );
       }
     },
     [customerMap, ledgerEntries, chakBills, chakPayments, pieceEntries, labourWorkers, labourEntries, notify, pushLog]
@@ -916,10 +1032,19 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
           'delete',
           'chak',
           customerId,
-          `چک حساب سے ہٹایا گیا (ہسٹری میں محفوظ): ${target.name} (${archivedBills.length} بل، ${archivedPays.length} وصولیاں)`
+          lt(
+            `چک حساب سے ہٹایا گیا (ہسٹری میں محفوظ): ${target.name} (${archivedBills.length} بل، ${archivedPays.length} وصولیاں)`,
+            `Removed from Chak (kept in history): ${target.name} (${archivedBills.length} bills, ${archivedPays.length} payments)`
+          )
         );
         await pushLog(log);
-        notify(`"${target.name}" چک سے ہٹا دیا گیا — پرانا حساب ہسٹری میں محفوظ ہے۔`, 'info');
+        notify(
+          lt(
+            `"${target.name}" چک سے ہٹا دیا گیا — پرانا حساب ہسٹری میں محفوظ ہے۔`,
+            `"${target.name}" removed from Chak — past records kept in history.`
+          ),
+          'info'
+        );
       } else {
         await dbApi.deleteCustomer(customerId);
         setCustomers((prev) => prev.filter((c) => c.id !== customerId));
@@ -927,10 +1052,19 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
           'delete',
           'customer',
           customerId,
-          `چک کسٹمر حذف (ہسٹری میں محفوظ): ${target.name}`
+          lt(
+            `چک کسٹمر حذف (ہسٹری میں محفوظ): ${target.name}`,
+            `Chak customer deleted (kept in history): ${target.name}`
+          )
         );
         await pushLog(log);
-        notify(`"${target.name}" حذف ہو گیا — پرانا حساب ہسٹری میں محفوظ ہے۔`, 'info');
+        notify(
+          lt(
+            `"${target.name}" حذف ہو گیا — پرانا حساب ہسٹری میں محفوظ ہے۔`,
+            `"${target.name}" deleted — past records kept in history.`
+          ),
+          'info'
+        );
       }
     },
     [customerMap, ledgerEntries, chakBills, chakPayments, pieceEntries, labourWorkers, labourEntries, notify, pushLog]

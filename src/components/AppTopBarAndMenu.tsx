@@ -93,7 +93,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
   showMenuLabelOnDesktop = true,
   onBrandClick,
 }) => {
-  const {lang, isEn, dir, setLang, toggleLang, tr} = useLanguage();
+  const {lang, isEn, dir, setLang, tr} = useLanguage();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [subview, setSubview] = useState<DrawerSubview>('menu');
   const [moreAppsOpen, setMoreAppsOpen] = useState(false);
@@ -175,7 +175,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
           <button
             type="button"
             onClick={onBrandClick}
-            className="min-w-0 text-right leading-tight cursor-pointer"
+            className={`min-w-0 leading-tight cursor-pointer ${isEn ? 'text-left' : 'text-right'}`}
           >
             <div className="ah-topbar-title text-[15px] sm:text-[17px] font-extrabold text-[#0b1f1c] truncate">
               {tr('ابوحماد گرافکس', 'AbuHamad Graphics')}
@@ -186,19 +186,8 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
           </button>
         </div>
 
-        {/* End: Quick Language Toggle + Optional New Entry + Search + Wifi + Menu */}
+        {/* End: Optional New Entry + Search + Wifi + Menu */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Quick 1-Tap Urdu/English Switch */}
-          <button
-            type="button"
-            onClick={toggleLang}
-            aria-label={isEn ? 'Switch to Urdu' : 'Switch to English'}
-            className="h-9 sm:h-10 px-2.5 rounded-[13px] bg-[#fffbeb] border border-[#eab308]/60 text-[#78350f] hover:bg-[#fef3c7] text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer active:scale-95 transition shrink-0"
-          >
-            <Languages className="w-3.5 h-3.5 shrink-0" />
-            <span className="whitespace-nowrap">{isEn ? 'اردو' : 'EN'}</span>
-          </button>
-
           {unlocked && onNewEntry && (
             <button
               type="button"

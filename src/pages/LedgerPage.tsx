@@ -181,7 +181,7 @@ const DirectionBadge: React.FC<{
 };
 
 export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCustomerId}) => {
-  const {tr} = useLanguage();
+  const {tr, isEn, dir} = useLanguage();
   const {
     customers,
     ledgerEntries,
@@ -419,9 +419,9 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
     try {
       const dataUrl = await compressBillImage(file);
       setBillImage(dataUrl);
-      notify('بل کی تصویر شامل ہو گئی۔');
+      notify(tr('بل کی تصویر شامل ہو گئی۔', 'Bill photo added.'));
     } catch {
-      notify('تصویر لوڈ کرنے میں مسئلہ پیش آیا۔', 'error');
+      notify(tr('تصویر لوڈ کرنے میں مسئلہ پیش آیا۔', 'Could not load image.'), 'error');
     }
   };
 
@@ -429,7 +429,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
     if (!customerId) return;
     const finalAmount = evaluateExpression(expr);
     if (!Number.isFinite(finalAmount) || finalAmount <= 0) {
-      notify('پہلے درست رقم درج کریں۔', 'error');
+      notify(tr('پہلے درست رقم درج کریں۔', 'Please enter a valid amount first.'), 'error');
       return;
     }
     await assignCustomerToFolder(customerId, 'ledger');
@@ -455,20 +455,30 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
     if (entry) {
       const isTook = entry.type === 'received';
       const amt = formatNumber(entry.amount, 0);
-      const dt = `${formatDisplayDate(entry.date, settings.dateFormat)} (بروز ${getUrduWeekday(entry.date)})`;
-      const desc = entry.description ? `\nتفصیل: ${entry.description}` : '';
-      return `السلام علیکم ${selectedCustomer.name}!\n${settings.shopName} — حساب کا پرچہ\n${
-        isTook ? 'آپ نے دیے (وصولی)' : 'آپ نے لیے (ادھار)'
-      }: ${amt} روپے\nتاریخ: ${dt}${desc}\nشکریہ!`;
+      const dt = `${formatDisplayDate(entry.date, settings.dateFormat)} (${tr('بروز ', '')}${getUrduWeekday(entry.date)})`;
+      const desc = entry.description ? `\n${tr('تفصیل: ', 'Note: ')}${entry.description}` : '';
+      return isEn
+        ? `Hello ${selectedCustomer.name}!\n${settings.shopName} — Account Slip\n${
+            isTook ? 'You Paid (Received)' : 'You Took (Credit)'
+          }: Rs ${amt}\nDate: ${dt}${desc}\nThank you!`
+        : `السلام علیکم ${selectedCustomer.name}!\n${settings.shopName} — حساب کا پرچہ\n${
+            isTook ? 'آپ نے دیے (وصولی)' : 'آپ نے لیے (ادھار)'
+          }: ${amt} روپے\nتاریخ: ${dt}${desc}\nشکریہ!`;
     }
     const abs = formatNumber(Math.abs(netBalance), 0);
     if (netBalance > 0) {
-      return `السلام علیکم ${selectedCustomer.name}! ${settings.shopName} کی طرف سے یاد دہانی: آپ کے کھاتے میں ${abs} روپے لینے ہیں (بقایا)۔ شکریہ!`;
+      return isEn
+        ? `Hello ${selectedCustomer.name}! Reminder from ${settings.shopName}: Rs ${abs} is receivable on your account. Thank you!`
+        : `السلام علیکم ${selectedCustomer.name}! ${settings.shopName} کی طرف سے یاد دہانی: آپ کے کھاتے میں ${abs} روپے لینے ہیں (بقایا)۔ شکریہ!`;
     }
     if (netBalance < 0) {
-      return `السلام علیکم ${selectedCustomer.name}! ${settings.shopName} کھاتہ تفصیل: آپ کے ${abs} روپے ہمارے ذمہ دینے ہیں (ایڈوانس)۔ شکریہ!`;
+      return isEn
+        ? `Hello ${selectedCustomer.name}! Account update from ${settings.shopName}: We owe you Rs ${abs} (Advance). Thank you!`
+        : `السلام علیکم ${selectedCustomer.name}! ${settings.shopName} کھاتہ تفصیل: آپ کے ${abs} روپے ہمارے ذمہ دینے ہیں (ایڈوانس)۔ شکریہ!`;
     }
-    return `السلام علیکم ${selectedCustomer.name}! ${settings.shopName} کی طرف سے آپ کا حساب برابر (0 روپے) ہے۔ شکریہ!`;
+    return isEn
+      ? `Hello ${selectedCustomer.name}! Your account balance with ${settings.shopName} is settled (Rs 0). Thank you!`
+      : `السلام علیکم ${selectedCustomer.name}! ${settings.shopName} کی طرف سے آپ کا حساب برابر (0 روپے) ہے۔ شکریہ!`;
   };
 
   const handleSmsReminder = () => {
@@ -494,7 +504,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
       if (!blob) throw new Error('Image creation failed');
 
       const safeCustomer = sanitizeUnicodeFileName(selectedCustomer.name, selectedCustomer.code);
-      const file = new File([blob], `${safeCustomer}-پرچہ-${entry.date}.png`, {
+      const file = new File([blob], `${safeCustomer}-${isEn ? 'slip' : 'پرچہ'}-${entry.date}.png`, {
         type: 'image/png',
       });
       if (
@@ -504,18 +514,24 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
       ) {
         await navigator.share({
           files: [file],
-          title: 'حساب کا پرچہ',
+          title: tr('حساب کا پرچہ', 'Account Slip'),
         });
-        notify('حساب کا پرچہ شیئر ہو گیا۔');
+        notify(tr('حساب کا پرچہ شیئر ہو گیا۔', 'Account slip shared.'));
         return;
       }
 
       downloadBlobReliably(blob, file.name);
-      notify('حساب کا پرچہ تصویر ڈاؤن لوڈ ہو گئی، واٹس ایپ میں اٹیچ کر کے بھیجیں۔', 'info');
+      notify(
+        tr(
+          'حساب کا پرچہ تصویر ڈاؤن لوڈ ہو گئی، واٹس ایپ میں اٹیچ کر کے بھیجیں۔',
+          'Slip image downloaded. Attach and send it on WhatsApp.'
+        ),
+        'info'
+      );
     } catch (err) {
       const errName = err instanceof Error ? err.name : '';
       if (errName !== 'AbortError') {
-        notify('حساب کا پرچہ تیار کرنے میں مسئلہ پیش آیا۔', 'error');
+        notify(tr('حساب کا پرچہ تیار کرنے میں مسئلہ پیش آیا۔', 'Failed to prepare account slip.'), 'error');
       }
     } finally {
       setSharingParcha(false);
@@ -526,10 +542,10 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
     if (!selectedCustomer || !bal) return;
     const statusLabel =
       netBalance > 0
-        ? 'صافی بقایا (لینے ہیں)'
+        ? tr('صافی بقایا (لینے ہیں)', 'Net Balance (Receivable)')
         : netBalance < 0
-        ? 'صافی بقایا (دینے ہیں)'
-        : 'حساب برابر';
+        ? tr('صافی بقایا (دینے ہیں)', 'Net Balance (Payable)')
+        : tr('حساب برابر', 'Account Settled');
     const balanceTone: 'red' | 'green' | 'default' =
       netBalance > 0 ? 'red' : netBalance < 0 ? 'green' : 'default';
     const absFormatted = formatNumber(Math.abs(netBalance), 0);
@@ -541,33 +557,45 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
     );
 
     setReceipt({
-      title: 'عام کھاتہ اسٹیٹمنٹ',
-      dateLabel: `${formatDisplayDate(todayISO(), settings.dateFormat)} (بروز ${getUrduWeekday(todayISO())})`,
-      partyLabel: 'کسٹمر کا نام',
+      title: tr('عام کھاتہ اسٹیٹمنٹ', 'General Ledger Statement'),
+      dateLabel: `${formatDisplayDate(todayISO(), settings.dateFormat)} (${tr('بروز ', '')}${getUrduWeekday(todayISO())})`,
+      partyLabel: tr('کسٹمر کا نام', 'Customer Name'),
       partyName: selectedCustomer.name,
       partyPhone: selectedCustomer.phone,
       partyAddress: selectedCustomer.address,
       summaryRows: [
         {
-          label: 'کل میں نے دیے',
+          label: tr('کل میں نے دیے', 'Total I Gave'),
           value: formatMoney(bal.ledgerOpening + bal.ledgerCredit + bal.ledgerPaid),
           tone: 'red',
         },
-        {label: 'کل میں نے لیے (وصول)', value: formatMoney(bal.ledgerReceived), tone: 'green'},
         {
-          label: 'صافی بقایا',
-          value: `${absFormatted} روپے`,
+          label: tr('کل میں نے لیے (وصول)', 'Total I Got (Received)'),
+          value: formatMoney(bal.ledgerReceived),
+          tone: 'green',
+        },
+        {
+          label: tr('صافی بقایا', 'Net Balance'),
+          value: tr(`${absFormatted} روپے`, `Rs ${absFormatted}`),
           highlight: true,
           tone: balanceTone,
         },
       ],
       tableHeaders: hasQtyRate
-        ? ['تاریخ و وقت', 'تفصیل', 'تعداد', 'ریٹ', 'کل رقم (دیے)', 'وصول (لیے)', 'بقایا']
+        ? isEn
+          ? ['Date & Time', 'Details', 'Qty', 'Rate', 'Total (Gave)', 'Received', 'Balance']
+          : ['تاریخ و وقت', 'تفصیل', 'تعداد', 'ریٹ', 'کل رقم (دیے)', 'وصول (لیے)', 'بقایا']
+        : isEn
+        ? ['Date & Time', 'Details', 'I Gave', 'I Got', 'Balance']
         : ['تاریخ و وقت', 'تفصیل', 'میں نے دیے', 'میں نے لیے', 'بقایا'],
       tableRows: orderedRows.map((e) => {
         const wk = getUrduWeekday(e.date);
         const rLabel =
-          e.runningBalance > 0 ? 'لینے ہیں' : e.runningBalance < 0 ? 'دینے ہیں' : 'برابر';
+          e.runningBalance > 0
+            ? tr('لینے ہیں', 'Receivable')
+            : e.runningBalance < 0
+            ? tr('دینے ہیں', 'Payable')
+            : tr('برابر', 'Settled');
         const formula = extractQtyRateFromEntry(e.referenceNo, e.description, e.amount);
         const dateText = `${formatDisplayDate(e.date, settings.dateFormat)}${wk ? ` (${wk})` : ''}\n${formatDisplayTime(e.timestamp)}`;
         const descText =
@@ -575,10 +603,10 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
           (formula
             ? `${formula.display}`
             : e.type === 'opening'
-            ? 'پچھلا بقایا'
+            ? tr('پچھلا بقایا', 'Opening Balance')
             : e.type === 'received'
-            ? 'وصول (لیے)'
-            : 'میں نے دیے');
+            ? tr('وصول (لیے)', 'Received (Got)')
+            : tr('میں نے دیے', 'I Gave'));
         const gaveText = e.type === 'received' ? '-' : formatNumber(e.amount, 2);
         const recText = e.type === 'received' ? formatNumber(e.amount, 2) : '-';
         const balText = `${rLabel}: ${formatNumber(Math.abs(e.runningBalance), 2)}`;
@@ -596,7 +624,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
         return [dateText, descText, gaveText, recText, balText];
       }),
       footerTotalLabel: statusLabel,
-      footerTotalValue: `${absFormatted} روپے`,
+      footerTotalValue: tr(`${absFormatted} روپے`, `Rs ${absFormatted}`),
       fileNameBase: `aam-khata-${selectedCustomer.code}`,
     });
   };
@@ -604,7 +632,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
   const deleteCustomerModal = (
     <ConfirmModal
       open={!!deleteCustomerTarget}
-      title="کھاتہ حذف کریں"
+      title={tr('کھاتہ حذف کریں', 'Delete Ledger')}
       message={
         deleteCustomerTarget
           ? (() => {
@@ -614,18 +642,27 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               const otherFolders = (c.folders ?? []).filter((f) => f !== 'ledger').length > 0;
               const balWarning =
                 balVal > 0
-                  ? ` توجہ: اس کھاتے میں ${formatNumber(balVal, 0)} روپے لینے باقی ہیں۔`
+                  ? tr(
+                      ` توجہ: اس کھاتے میں ${formatNumber(balVal, 0)} روپے لینے باقی ہیں۔`,
+                      ` Note: Rs ${formatNumber(balVal, 0)} is receivable in this ledger.`
+                    )
                   : balVal < 0
-                  ? ` توجہ: اس کھاتے میں ${formatNumber(Math.abs(balVal), 0)} روپے دینے باقی ہیں۔`
+                  ? tr(
+                      ` توجہ: اس کھاتے میں ${formatNumber(Math.abs(balVal), 0)} روپے دینے باقی ہیں۔`,
+                      ` Note: Rs ${formatNumber(Math.abs(balVal), 0)} is payable in this ledger.`
+                    )
                   : '';
               const folderNote = otherFolders
-                ? ' باقی فولڈرز کا ریکارڈ محفوظ رہے گا۔'
+                ? tr(' باقی فولڈرز کا ریکارڈ محفوظ رہے گا۔', ' Records in other folders will stay safe.')
                 : '';
-              return `کیا آپ واقعی "${c.name}" کو عام کھاتہ سے حذف کرنا چاہتے ہیں؟ (${count} انٹریز حذف ہوں گی۔)${balWarning}${folderNote}`;
+              return tr(
+                `کیا آپ واقعی "${c.name}" کو عام کھاتہ سے حذف کرنا چاہتے ہیں؟ (${count} انٹریز حذف ہوں گی۔)${balWarning}${folderNote}`,
+                `Delete "${c.name}" from General Ledger? (${count} entries will be deleted.)${balWarning}${folderNote}`
+              );
             })()
           : ''
       }
-      confirmLabel="حذف کریں"
+      confirmLabel={tr('حذف کریں', 'Delete')}
       onCancel={() => setDeleteCustomerTarget(null)}
       onConfirm={async () => {
         if (deleteCustomerTarget) {
@@ -679,11 +716,11 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               <DirectionBadge kind="lene" />
               <div className="min-w-0">
                 <div className="text-base sm:text-lg font-bold text-red-700 tabular-nums truncate">
-                  {hideTotals ? '••••' : `${formatNumber(totalLene, 0)} روپے`}
+                  {hideTotals ? '••••' : tr(`${formatNumber(totalLene, 0)} روپے`, `Rs ${formatNumber(totalLene, 0)}`)}
                 </div>
                 <div className="inline-flex items-center gap-1 text-xs font-semibold text-red-700/85">
                   <HandCoins className="w-3.5 h-3.5 shrink-0" />
-                  <span>لینے ہیں</span>
+                  <span>{tr('لینے ہیں', 'Receivable')}</span>
                 </div>
               </div>
             </div>
@@ -692,11 +729,11 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               <DirectionBadge kind="dene" />
               <div className="min-w-0">
                 <div className="text-base sm:text-lg font-bold text-[#155C47] tabular-nums truncate">
-                  {hideTotals ? '••••' : `${formatNumber(totalDene, 0)} روپے`}
+                  {hideTotals ? '••••' : tr(`${formatNumber(totalDene, 0)} روپے`, `Rs ${formatNumber(totalDene, 0)}`)}
                 </div>
                 <div className="inline-flex items-center gap-1 text-xs font-semibold text-[#155C47]/90">
                   <HandCoins className="w-3.5 h-3.5 shrink-0" />
-                  <span>دینے ہیں</span>
+                  <span>{tr('دینے ہیں', 'Payable')}</span>
                 </div>
               </div>
             </div>
@@ -706,13 +743,19 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
         {/* Search + Add Customer / Link Existing Bar */}
         <div className="flex items-center gap-1.5">
           <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 text-[#092D26]/45 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search
+              className={`w-4 h-4 text-[#092D26]/45 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
+                isEn ? 'left-3' : 'right-3'
+              }`}
+            />
             <input
               type="text"
               value={listQuery}
               onChange={(e) => setListQuery(e.target.value)}
-              placeholder="نام، گاؤں یا نمبر تلاش کریں..."
-              className="w-full h-[38px] rounded-xl bg-white border border-[#092D26]/20 pr-9 pl-3 text-xs sm:text-sm focus:outline-none focus:border-[#155C47]"
+              placeholder={tr('نام، گاؤں یا نمبر تلاش کریں...', 'Search name, village, or phone...')}
+              className={`w-full h-[38px] rounded-xl bg-white border border-[#092D26]/20 text-xs sm:text-sm focus:outline-none focus:border-[#155C47] ${
+                isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
+              }`}
             />
           </div>
           {otherCustomers.length > 0 && (
@@ -720,10 +763,10 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               type="button"
               onClick={() => setShowLinkPicker((v) => !v)}
               className="h-[38px] px-2.5 rounded-xl bg-white border border-[#092D26]/20 text-[#092D26] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#F8F0DF] cursor-pointer shrink-0"
-              aria-label="پرانا کسٹمر شامل کریں"
+              aria-label={tr('پرانا کسٹمر شامل کریں', 'Add existing customer')}
             >
               <Link2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">پرانا</span>
+              <span className="hidden sm:inline">{tr('پرانا', 'Existing')}</span>
             </button>
           )}
           <ContactPickerButton
@@ -743,18 +786,19 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
             className="h-[38px] px-3 rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            <span>نیا کسٹمر</span>
+            <span>{tr('نیا کسٹمر', 'New Customer')}</span>
           </button>
         </div>
 
         {showLinkPicker && otherCustomers.length > 0 && (
           <div className="rounded-2xl bg-white border border-[#D4AF37]/60 overflow-hidden shadow-xs">
             <div className="px-3.5 py-2 bg-[#F8F0DF]/70 border-b border-[#092D26]/10 flex items-center justify-between text-xs font-bold">
-              <span>دوسرے فولڈر سے کسٹمر شامل کریں</span>
+              <span>{tr('دوسرے فولڈر سے کسٹمر شامل کریں', 'Add customer from another folder')}</span>
               <button
                 type="button"
                 onClick={() => setShowLinkPicker(false)}
                 className="p-1 text-[#092D26]/65 cursor-pointer"
+                aria-label={tr('بند کریں', 'Close')}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -769,10 +813,12 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                     setShowLinkPicker(false);
                     setCustomerId(c.id);
                   }}
-                  className="w-full px-3.5 py-2.5 flex items-center justify-between text-right hover:bg-[#F8F0DF]/50 cursor-pointer"
+                  className={`w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-[#F8F0DF]/50 cursor-pointer ${
+                    isEn ? 'text-left' : 'text-right'
+                  }`}
                 >
                   <span className="text-sm font-semibold text-[#092D26]">{c.name}</span>
-                  <span className="text-xs font-bold text-[#155C47]">+ شامل کریں</span>
+                  <span className="text-xs font-bold text-[#155C47]">{tr('+ شامل کریں', '+ Add')}</span>
                 </button>
               ))}
             </div>
@@ -786,10 +832,15 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
             </div>
             <div>
               <h3 className="text-lg font-bold text-[#092D26]">
-                {listQuery.trim() ? 'کوئی کسٹمر نہیں ملا' : 'کھاتہ کسٹمر شامل کریں'}
+                {listQuery.trim()
+                  ? tr('کوئی کسٹمر نہیں ملا', 'No customer found')
+                  : tr('کھاتہ کسٹمر شامل کریں', 'Add Ledger Customer')}
               </h3>
               <p className="text-xs sm:text-sm text-[#092D26]/65 mt-1">
-                پہلا کسٹمر شامل کریں اور لینے دینے کا آسان حساب شروع کریں۔
+                {tr(
+                  'پہلا کسٹمر شامل کریں اور لینے دینے کا آسان حساب شروع کریں۔',
+                  'Add your first customer to start tracking credit and payments easily.'
+                )}
               </p>
             </div>
             <button
@@ -798,7 +849,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               className="h-[44px] px-6 rounded-2xl bg-[#155C47] hover:bg-[#092D26] text-white text-sm font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
-              <span>نیا کسٹمر شامل کریں</span>
+              <span>{tr('نیا کسٹمر شامل کریں', 'Add New Customer')}</span>
             </button>
           </div>
         ) : (
@@ -814,11 +865,13 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                   <button
                     type="button"
                     onClick={() => setCustomerId(customer.id)}
-                    className="flex-1 min-w-0 flex items-center justify-between gap-3 text-right cursor-pointer"
+                    className={`flex-1 min-w-0 flex items-center justify-between gap-3 cursor-pointer ${
+                      isEn ? 'text-left' : 'text-right'
+                    }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-full bg-[#092D26] text-[#E4C56E] font-bold text-sm flex items-center justify-center shrink-0">
-                        {customer.name.trim().slice(0, 1) || 'ک'}
+                        {customer.name.trim().slice(0, 1) || (isEn ? 'C' : 'ک')}
                       </div>
                       <div className="min-w-0">
                         <div className="text-sm sm:text-base font-bold text-[#092D26] truncate">
@@ -827,29 +880,29 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                         <div className="text-[11px] text-[#092D26]/55 truncate">
                           {[customer.address, customer.phone].filter(Boolean).join(' · ') ||
                             customer.code}{' '}
-                          · {entryCount} انٹریز
+                          · {entryCount} {tr('انٹریز', 'entries')}
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <div className="text-left tabular-nums">
+                      <div className={`tabular-nums ${isEn ? 'text-right' : 'text-left'}`}>
                         {kind === 'lene' && (
                           <>
-                            <div className="text-sm font-bold text-red-700">{abs} روپے</div>
-                            <div className="text-[10px] font-semibold text-red-600">لینے ہیں</div>
+                            <div className="text-sm font-bold text-red-700">{tr(`${abs} روپے`, `Rs ${abs}`)}</div>
+                            <div className="text-[10px] font-semibold text-red-600">{tr('لینے ہیں', 'Receivable')}</div>
                           </>
                         )}
                         {kind === 'dene' && (
                           <>
-                            <div className="text-sm font-bold text-[#155C47]">{abs} روپے</div>
-                            <div className="text-[10px] font-semibold text-[#155C47]">دینے ہیں</div>
+                            <div className="text-sm font-bold text-[#155C47]">{tr(`${abs} روپے`, `Rs ${abs}`)}</div>
+                            <div className="text-[10px] font-semibold text-[#155C47]">{tr('دینے ہیں', 'Payable')}</div>
                           </>
                         )}
                         {kind === 'clear' && (
                           <>
-                            <div className="text-sm font-bold text-[#092D26]/70">0 روپے</div>
-                            <div className="text-[10px] font-semibold text-[#155C47]">حساب برابر</div>
+                            <div className="text-sm font-bold text-[#092D26]/70">{tr('0 روپے', 'Rs 0')}</div>
+                            <div className="text-[10px] font-semibold text-[#155C47]">{tr('حساب برابر', 'Settled')}</div>
                           </>
                         )}
                       </div>
@@ -860,8 +913,8 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                     type="button"
                     onClick={() => setDeleteCustomerTarget({customer, balance, entryCount})}
                     className="w-8 h-8 rounded-xl bg-red-50/80 text-red-600 hover:bg-red-100 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                    aria-label={`${customer.name} کا کھاتہ حذف کریں`}
-                    title="کھاتہ حذف کریں"
+                    aria-label={tr(`${customer.name} کا کھاتہ حذف کریں`, `Delete ${customer.name} ledger`)}
+                    title={tr('کھاتہ حذف کریں', 'Delete ledger')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -906,9 +959,9 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               setFilterDate('');
             }}
             className="w-9 h-9 rounded-xl bg-[#F8F0DF] text-[#092D26] flex items-center justify-center shrink-0 hover:bg-[#E4C56E]/50 cursor-pointer"
-            aria-label="واپس"
+            aria-label={tr('واپس', 'Back')}
           >
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
           </button>
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-bold text-[#092D26] truncate">
@@ -938,8 +991,8 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               })
             }
             className="h-[34px] w-[34px] rounded-xl bg-red-50 text-red-700 hover:bg-red-100 flex items-center justify-center cursor-pointer"
-            aria-label="کھاتہ حذف کریں"
-            title="کھاتہ حذف کریں"
+            aria-label={tr('کھاتہ حذف کریں', 'Delete ledger')}
+            title={tr('کھاتہ حذف کریں', 'Delete ledger')}
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -971,10 +1024,10 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               <HandCoins className="w-3.5 h-3.5" />
               <span>
                 {balKind === 'lene'
-                  ? 'میں نے لینے ہیں'
+                  ? tr('میں نے لینے ہیں', 'I Will Receive')
                   : balKind === 'dene'
-                  ? 'میں نے دینے ہیں'
-                  : 'حساب برابر ہے'}
+                  ? tr('میں نے دینے ہیں', 'I Have to Pay')
+                  : tr('حساب برابر ہے', 'Account Settled')}
               </span>
             </div>
             <div
@@ -986,33 +1039,48 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                   : 'text-[#092D26]'
               }`}
             >
-              {balAbs} <span className="text-sm font-semibold">روپے</span>
+              {isEn ? (
+                <>
+                  <span className="text-sm font-semibold">Rs </span>
+                  {balAbs}
+                </>
+              ) : (
+                <>
+                  {balAbs} <span className="text-sm font-semibold">روپے</span>
+                </>
+              )}
             </div>
           </div>
         </div>
-        <div className="text-left text-[10px] sm:text-xs tabular-nums space-y-0.5 shrink-0">
+        <div className={`text-[10px] sm:text-xs tabular-nums space-y-0.5 shrink-0 ${isEn ? 'text-right' : 'text-left'}`}>
           <div className="text-red-700 font-semibold">
-            دیے: {formatNumber(bal.ledgerOpening + bal.ledgerCredit + bal.ledgerPaid, 0)}
+            {tr('دیے: ', 'Gave: ')}{formatNumber(bal.ledgerOpening + bal.ledgerCredit + bal.ledgerPaid, 0)}
           </div>
           <div className="text-[#155C47] font-semibold">
-            لیے: {formatNumber(bal.ledgerReceived, 0)}
+            {tr('لیے: ', 'Got: ')}{formatNumber(bal.ledgerReceived, 0)}
           </div>
         </div>
       </div>
 
-      {/* 3-Action Strip: تاریخ | ایس ایم ایس | واٹس ایپ */}
-      <div className="rounded-2xl bg-white border border-[#092D26]/10 shadow-xs grid grid-cols-3 divide-x divide-x-reverse divide-[#092D26]/10">
+      {/* 3-Action Strip: Date | SMS | WhatsApp */}
+      <div
+        className={`rounded-2xl bg-white border border-[#092D26]/10 shadow-xs grid grid-cols-3 divide-x ${
+          isEn ? '' : 'divide-x-reverse'
+        } divide-[#092D26]/10`}
+      >
         <button
           type="button"
           onClick={() => setShowDateFilter((v) => !v)}
-          className={`py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-bold cursor-pointer rounded-r-2xl ${
+          className={`py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-bold cursor-pointer ${
+            isEn ? 'rounded-l-2xl' : 'rounded-r-2xl'
+          } ${
             showDateFilter || filterDate
               ? 'bg-[#F8F0DF] text-[#092D26]'
               : 'text-[#092D26]/80 hover:bg-[#F8F0DF]/40'
           }`}
         >
           <Calendar className="w-4 h-4 text-[#8F6E17]" />
-          <span>تاریخ</span>
+          <span>{tr('تاریخ', 'Date')}</span>
         </button>
         <button
           type="button"
@@ -1020,15 +1088,17 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
           className="py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-[#092D26]/80 hover:bg-[#F8F0DF]/40 cursor-pointer"
         >
           <MessageSquare className="w-4 h-4 text-[#092D26]" />
-          <span>ایس ایم ایس</span>
+          <span>{tr('ایس ایم ایس', 'SMS')}</span>
         </button>
         <button
           type="button"
           onClick={() => openWhatsAppShare(selectedCustomer.phone, getShareMessage())}
-          className="py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-[#155C47] hover:bg-emerald-50/60 cursor-pointer rounded-l-2xl"
+          className={`py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-[#155C47] hover:bg-emerald-50/60 cursor-pointer ${
+            isEn ? 'rounded-r-2xl' : 'rounded-l-2xl'
+          }`}
         >
           <MessageCircle className="w-4 h-4 text-[#155C47]" />
-          <span>واٹس ایپ</span>
+          <span>{tr('واٹس ایپ', 'WhatsApp')}</span>
         </button>
       </div>
 
@@ -1046,7 +1116,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               onClick={() => setFilterDate('')}
               className="h-[36px] px-3 rounded-lg bg-[#F8F0DF] text-xs font-bold text-[#092D26] cursor-pointer"
             >
-              صاف کریں
+              {tr('صاف کریں', 'Clear')}
             </button>
           )}
         </div>
@@ -1055,20 +1125,26 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
       {/* Compact One-Line Search + Sort + PDF */}
       <div className="grid grid-cols-[1fr_auto_auto] gap-1.5 items-center">
         <div className="relative min-w-0">
-          <Search className="w-3.5 h-3.5 text-[#092D26]/45 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search
+            className={`w-3.5 h-3.5 text-[#092D26]/45 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
+              isEn ? 'left-2.5' : 'right-2.5'
+            }`}
+          />
           <input
             type="text"
             value={detailQuery}
             onChange={(e) => setDetailQuery(e.target.value)}
-            placeholder="تفصیل یا رقم تلاش کریں..."
-            className="w-full h-[36px] rounded-xl bg-white border border-[#092D26]/15 pr-8 pl-2.5 text-xs focus:outline-none focus:border-[#155C47]"
+            placeholder={tr('تفصیل یا رقم تلاش کریں...', 'Search details or amount...')}
+            className={`w-full h-[36px] rounded-xl bg-white border border-[#092D26]/15 text-xs focus:outline-none focus:border-[#155C47] ${
+              isEn ? 'pl-8 pr-2.5' : 'pr-8 pl-2.5'
+            }`}
           />
         </div>
         <button
           type="button"
           onClick={() => setSortOrder((s) => (s === 'desc' ? 'asc' : 'desc'))}
           className="h-[36px] w-[36px] rounded-xl bg-white border border-[#092D26]/15 flex items-center justify-center text-[#092D26] hover:bg-[#F8F0DF] cursor-pointer"
-          aria-label="ترتیب بدلیں"
+          aria-label={tr('ترتیب بدلیں', 'Change sort order')}
         >
           <ArrowUpDown className="w-4 h-4" />
         </button>
@@ -1076,32 +1152,35 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
           type="button"
           onClick={openPdfReport}
           className="h-[36px] w-[36px] rounded-xl bg-white border border-[#092D26]/15 flex items-center justify-center text-[#092D26] hover:bg-[#F8F0DF] cursor-pointer"
-          aria-label="PDF رپورٹ"
+          aria-label={tr('PDF رپورٹ', 'PDF Report')}
         >
           <FileText className="w-4 h-4" />
         </button>
       </div>
 
-      {/* 3-Column EasyKhata Ledger Table (tap any row to view "حساب کا پرچہ"!) */}
+      {/* 3-Column Ledger Table */}
       <div className="rounded-2xl bg-white border border-[#092D26]/10 overflow-hidden shadow-xs">
         <div className="grid grid-cols-[1.65fr_0.75fr_0.75fr] px-3 py-2 bg-[#F8F0DF]/75 border-b border-[#092D26]/10 text-[11px] font-bold text-[#092D26]/80">
-          <div>تاریخ و وقت</div>
+          <div>{tr('تاریخ و وقت', 'Date & Time')}</div>
           <div className="text-center text-red-700 inline-flex items-center justify-center gap-0.5">
             <ArrowUp className="w-3 h-3" />
-            <span>میں نے دیے</span>
+            <span>{tr('میں نے دیے', 'I Gave')}</span>
           </div>
           <div className="text-center text-[#155C47] inline-flex items-center justify-center gap-0.5">
             <ArrowDown className="w-3 h-3" />
-            <span>میں نے لیے</span>
+            <span>{tr('میں نے لیے', 'I Got')}</span>
           </div>
         </div>
 
         {entriesWithBalance.length === 0 ? (
           <div className="p-8 text-center text-xs sm:text-sm text-[#092D26]/55 space-y-1">
-            <p className="font-semibold">ابھی کوئی انٹری موجود نہیں۔</p>
+            <p className="font-semibold">{tr('ابھی کوئی انٹری موجود نہیں۔', 'No entries yet.')}</p>
             <p className="text-[11px]">
-              نیچے <strong className="text-red-700">میں نے دیے</strong> یا{' '}
-              <strong className="text-[#155C47]">میں نے لیے</strong> بٹن دبائیں۔
+              {tr('نیچے ', 'Tap ')}
+              <strong className="text-red-700">{tr('میں نے دیے', 'I Gave')}</strong>
+              {tr(' یا ', ' or ')}
+              <strong className="text-[#155C47]">{tr('میں نے لیے', 'I Got')}</strong>
+              {tr(' بٹن دبائیں۔', ' below.')}
             </p>
           </div>
         ) : (
@@ -1116,7 +1195,9 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                   key={entry.id}
                   type="button"
                   onClick={() => setViewingEntryId(entry.id)}
-                  className="w-full text-right grid grid-cols-[1.65fr_0.75fr_0.75fr] items-stretch hover:bg-[#F8F0DF]/40 transition-colors cursor-pointer"
+                  className={`w-full grid grid-cols-[1.65fr_0.75fr_0.75fr] items-stretch hover:bg-[#F8F0DF]/40 transition-colors cursor-pointer ${
+                    isEn ? 'text-left' : 'text-right'
+                  }`}
                 >
                   <div className="px-2.5 py-2.5 flex items-start gap-2 min-w-0">
                     <span
@@ -1133,7 +1214,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                     <div className="min-w-0 flex-1">
                       <div className="text-[11px] font-semibold text-[#092D26]/85 leading-snug">
                         <span className="font-num">{formatDisplayDate(entry.date, settings.dateFormat)}</span>
-                        {wk ? <span className="text-[#8F6E17] mr-1">({wk})</span> : null}
+                        {wk ? <span className={`text-[#8F6E17] ${isEn ? 'ml-1' : 'mr-1'}`}>({wk})</span> : null}
                       </div>
                       <div className="text-[10px] text-[#092D26]/55 font-num mt-0.5">
                         {formatDisplayTime(entry.timestamp)}
@@ -1148,10 +1229,16 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                         }`}
                       >
                         {rKind === 'lene'
-                          ? `بقایا لینے: ${formatNumber(Math.abs(entry.runningBalance), 0)} روپے`
+                          ? tr(
+                              `بقایا لینے: ${formatNumber(Math.abs(entry.runningBalance), 0)} روپے`,
+                              `Bal Due: Rs ${formatNumber(Math.abs(entry.runningBalance), 0)}`
+                            )
                           : rKind === 'dene'
-                          ? `بقایا دینے: ${formatNumber(Math.abs(entry.runningBalance), 0)} روپے`
-                          : 'حساب برابر'}
+                          ? tr(
+                              `بقایا دینے: ${formatNumber(Math.abs(entry.runningBalance), 0)} روپے`,
+                              `Bal Payable: Rs ${formatNumber(Math.abs(entry.runningBalance), 0)}`
+                            )
+                          : tr('حساب برابر', 'Settled')}
                       </span>
                       {(() => {
                         const f = extractQtyRateFromEntry(
@@ -1165,7 +1252,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                               <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F8F0DF] border border-[#D4AF37]/45 text-[10px] font-bold text-[#092D26] font-num">
                                 <span>{f.display}</span>
                                 <span className="text-[#8F6E17]">
-                                  (تعداد {formatNumber(f.qty, 2)} · ریٹ {formatNumber(f.rate, 2)})
+                                  ({tr('تعداد', 'Qty')} {formatNumber(f.qty, 2)} · {tr('ریٹ', 'Rate')} {formatNumber(f.rate, 2)})
                                 </span>
                               </div>
                             )}
@@ -1174,7 +1261,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                                 {entry.billImageDataUrl && (
                                   <Camera className="w-3 h-3 text-[#8F6E17] shrink-0" />
                                 )}
-                                <span className="truncate">{entry.description || 'بل کی تصویر'}</span>
+                                <span className="truncate">{entry.description || tr('بل کی تصویر', 'Bill Photo')}</span>
                               </div>
                             )}
                           </>
@@ -1205,12 +1292,14 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
         )}
       </div>
 
-      {/* Pinned Bottom Dual Action Buttons (portaled to body so they stay flush above the bottom nav bar) */}
+      {/* Pinned Bottom Dual Action Buttons */}
       {typeof document !== 'undefined' &&
         createPortal(
           <div
-            dir="rtl"
-            className="no-print fixed bottom-[calc(52px+env(safe-area-inset-bottom))] lg:bottom-0 right-0 left-0 lg:right-64 xl:right-72 z-30 bg-[#F8F0DF]/95 backdrop-blur-md border-t border-[#092D26]/10 px-3 py-2"
+            dir={dir}
+            className={`no-print fixed bottom-[calc(52px+env(safe-area-inset-bottom))] lg:bottom-0 right-0 left-0 z-30 bg-[#F8F0DF]/95 backdrop-blur-md border-t border-[#092D26]/10 px-3 py-2 ${
+              isEn ? 'lg:left-64 xl:left-72' : 'lg:right-64 xl:right-72'
+            }`}
           >
             <div className="max-w-6xl mx-auto grid grid-cols-2 gap-2.5">
               <button
@@ -1221,7 +1310,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 <span className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
                   <ArrowUp className="w-4 h-4" strokeWidth={2.5} />
                 </span>
-                <span>میں نے دیے</span>
+                <span>{tr('میں نے دیے', 'I Gave')}</span>
               </button>
               <button
                 type="button"
@@ -1231,21 +1320,19 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 <span className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
                   <ArrowDown className="w-4 h-4" strokeWidth={2.5} />
                 </span>
-                <span>میں نے لیے</span>
+                <span>{tr('میں نے لیے', 'I Got')}</span>
               </button>
             </div>
           </div>,
           document.body
         )}
 
-      {/* ================================================================= */}
-      {/* FULL-SCREEN CALCULATOR ENTRY ("میں نے دیے" / "میں نے لیے")        */}
-      {/* ================================================================= */}
+      {/* FULL-SCREEN CALCULATOR ENTRY */}
       {calcMode &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            dir="rtl"
+            dir={dir}
             className="fixed inset-0 z-[95] bg-[#F8F0DF] flex flex-col max-w-lg mx-auto shadow-2xl animate-fade-in"
           >
             {/* Header */}
@@ -1255,9 +1342,9 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                   type="button"
                   onClick={closeCalculator}
                   className="w-9 h-9 rounded-xl bg-[#F8F0DF] text-[#092D26] flex items-center justify-center cursor-pointer"
-                  aria-label="واپس"
+                  aria-label={tr('واپس', 'Back')}
                 >
-                  <ArrowRight className="w-5 h-5" />
+                  <ArrowRight className={`w-5 h-5 ${isEn ? 'rotate-180' : ''}`} />
                 </button>
                 <h3
                   className={`text-lg font-bold ${
@@ -1266,11 +1353,11 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 >
                   {editingId
                     ? calcMode === 'gave'
-                      ? 'میں نے دیے (ترمیم)'
-                      : 'میں نے لیے (ترمیم)'
+                      ? tr('میں نے دیے (ترمیم)', 'I Gave (Edit)')
+                      : tr('میں نے لیے (ترمیم)', 'I Got (Edit)')
                     : calcMode === 'gave'
-                    ? 'میں نے دیے'
-                    : 'میں نے لیے'}
+                    ? tr('میں نے دیے', 'I Gave')
+                    : tr('میں نے لیے', 'I Got')}
                 </h3>
               </div>
               {calcMode === 'gave' && (
@@ -1283,7 +1370,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                       : 'bg-white text-[#092D26]/75 border-[#092D26]/20'
                   }`}
                 >
-                  {entryType === 'opening' ? 'پچھلا بقایا ✓' : 'پچھلا بقایا'}
+                  {entryType === 'opening' ? tr('پچھلا بقایا ✓', 'Opening ✓') : tr('پچھلا بقایا', 'Opening')}
                 </button>
               )}
             </div>
@@ -1302,11 +1389,13 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                       calcMode === 'gave' ? 'text-red-700' : 'text-[#155C47]'
                     }`}
                   >
-                    روپے
+                    {tr('روپے', 'Rs')}
                   </span>
                   <div
                     dir="ltr"
-                    className="text-2xl font-bold text-[#092D26] font-num tracking-wide truncate text-left"
+                    className={`text-2xl font-bold text-[#092D26] font-num tracking-wide truncate ${
+                      isEn ? 'text-right' : 'text-left'
+                    }`}
                   >
                     {expr || '0'}
                   </div>
@@ -1315,22 +1404,25 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                   <div className="flex items-center justify-between gap-2 text-xs font-bold mt-0.5 tabular-nums">
                     <span className="text-[#8F6E17]">
                       {activeFormula
-                        ? `تعداد: ${formatNumber(activeFormula.qty, 2)} × ریٹ: ${formatNumber(activeFormula.rate, 2)}`
+                        ? tr(
+                            `تعداد: ${formatNumber(activeFormula.qty, 2)} × ریٹ: ${formatNumber(activeFormula.rate, 2)}`,
+                            `Qty: ${formatNumber(activeFormula.qty, 2)} × Rate: ${formatNumber(activeFormula.rate, 2)}`
+                          )
                         : ''}
                     </span>
                     <span className="text-[#155C47]">
-                      = {formatNumber(computedAmount, 2)} روپے
+                      = {formatMoney(computedAmount)}
                     </span>
                   </div>
                 )}
               </div>
 
-              {/* Tafseel / Description */}
+              {/* Description */}
               <input
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="تفصیل (اختیاری)"
+                placeholder={tr('تفصیل (اختیاری)', 'Details / Note (optional)')}
                 className="w-full h-[44px] rounded-2xl bg-white border border-[#092D26]/15 px-4 text-sm text-[#092D26] placeholder:text-[#092D26]/45 focus:outline-none focus:border-[#155C47]"
               />
 
@@ -1348,7 +1440,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    aria-label="تاریخ منتخب کریں"
+                    aria-label={tr('تاریخ منتخب کریں', 'Select Date')}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   />
                 </label>
@@ -1364,7 +1456,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 >
                   <Camera className="w-4 h-4 shrink-0" />
                   <span className="truncate">
-                    {billImage ? 'تصویر شامل ہے' : 'بل کی تصویر'}
+                    {billImage ? tr('تصویر شامل ہے', 'Photo Added') : tr('بل کی تصویر', 'Bill Photo')}
                   </span>
                 </button>
                 <input
@@ -1380,7 +1472,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 <div className="relative rounded-2xl overflow-hidden border border-[#092D26]/15 bg-white p-1.5 inline-flex items-center gap-2">
                   <img
                     src={billImage}
-                    alt="بل کی تصویر"
+                    alt={tr('بل کی تصویر', 'Bill Photo')}
                     className="w-16 h-16 object-cover rounded-xl"
                   />
                   <button
@@ -1388,7 +1480,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                     onClick={() => setBillImage(undefined)}
                     className="px-2.5 py-1.5 rounded-xl bg-red-50 text-red-700 text-xs font-bold cursor-pointer"
                   >
-                    تصویر ہٹائیں
+                    {tr('تصویر ہٹائیں', 'Remove Photo')}
                   </button>
                 </div>
               )}
@@ -1405,10 +1497,10 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                     : 'bg-[#155C47] hover:bg-[#092D26]'
                 }`}
               >
-                {editingId ? 'اپڈیٹ کریں' : 'محفوظ کریں'}
+                {editingId ? tr('اپڈیٹ کریں', 'Update') : tr('محفوظ کریں', 'Save')}
               </button>
 
-              {/* Numeric Calculator Grid (LTR so digits 7-8-9 / 4-5-6 / 1-2-3 match standard keypad!) */}
+              {/* Numeric Calculator Grid */}
               <div dir="ltr" className="grid grid-cols-4 gap-2 select-none">
                 <button
                   type="button"
@@ -1435,7 +1527,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                   type="button"
                   onClick={() => pressKey('BACK')}
                   className="h-[46px] rounded-xl bg-[#F8F0DF] text-[#092D26] flex items-center justify-center hover:bg-[#E4C56E]/40 active:scale-95 cursor-pointer"
-                  aria-label="مٹائیں"
+                  aria-label={tr('مٹائیں', 'Backspace')}
                 >
                   <Delete className="w-5 h-5" />
                 </button>
@@ -1521,14 +1613,12 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
           document.body
         )}
 
-      {/* ================================================================= */}
-      {/* ENTRY DETAIL + SHAREABLE "حساب کا پرچہ" CARD (Screenshots 3 & 4)   */}
-      {/* ================================================================= */}
+      {/* ENTRY DETAIL + SHAREABLE SLIP CARD */}
       {viewingEntry &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            dir="rtl"
+            dir={dir}
             className="fixed inset-0 z-[94] bg-[#F8F0DF] flex flex-col max-w-lg mx-auto shadow-2xl animate-fade-in"
           >
             {/* Header */}
@@ -1538,23 +1628,23 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                   type="button"
                   onClick={() => setViewingEntryId(null)}
                   className="w-9 h-9 rounded-xl bg-[#F8F0DF] text-[#092D26] flex items-center justify-center cursor-pointer"
-                  aria-label="واپس"
+                  aria-label={tr('واپس', 'Back')}
                 >
-                  <ArrowRight className="w-5 h-5" />
+                  <ArrowRight className={`w-5 h-5 ${isEn ? 'rotate-180' : ''}`} />
                 </button>
                 <h3
                   className={`text-lg font-bold ${
                     viewingEntry.type === 'received' ? 'text-[#155C47]' : 'text-red-700'
                   }`}
                 >
-                  {viewingEntry.type === 'received' ? 'میں نے لیے' : 'میں نے دیے'}
+                  {viewingEntry.type === 'received' ? tr('میں نے لیے', 'I Got') : tr('میں نے دیے', 'I Gave')}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setDeleteTarget(viewingEntry)}
                 className="w-9 h-9 rounded-xl bg-red-50 text-red-700 flex items-center justify-center cursor-pointer hover:bg-red-100"
-                aria-label="حذف"
+                aria-label={tr('حذف', 'Delete')}
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -1563,8 +1653,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
             <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
               {/* Compact Summary Boxes */}
               <div className="rounded-2xl bg-white p-3.5 border border-[#092D26]/10 font-bold text-lg text-[#092D26] tabular-nums">
-                {formatNumber(viewingEntry.amount, 0)}{' '}
-                <span className="text-sm font-semibold text-[#092D26]/70">روپے</span>
+                {formatMoney(viewingEntry.amount, false)}
               </div>
 
               <div className="inline-flex items-center gap-2 rounded-full bg-white border border-[#092D26]/10 px-3.5 py-2 text-xs font-bold text-[#092D26]">
@@ -1585,24 +1674,29 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 <div className="rounded-2xl bg-white p-2 border border-[#092D26]/10">
                   <img
                     src={viewingEntry.billImageDataUrl}
-                    alt="بل کی تصویر"
+                    alt={tr('بل کی تصویر', 'Bill Photo')}
                     className="w-full max-h-60 object-contain rounded-xl"
                   />
                 </div>
               )}
 
-              {/* Shareable "حساب کا پرچہ" Card (Hex-only colors for html2canvas!) */}
+              {/* Shareable Account Slip Card (Hex-only colors for html2canvas!) */}
               <div className="space-y-2 pt-1">
-                <div className="text-xs font-bold text-[#092D26]/65 px-1">حساب کا پرچہ</div>
+                <div className="text-xs font-bold text-[#092D26]/65 px-1">
+                  {tr('حساب کا پرچہ', 'Account Slip')}
+                </div>
                 <div
                   ref={parchaRef}
-                  dir="rtl"
+                  dir={dir}
                   style={{
                     backgroundColor: '#FFFFFF',
                     borderRadius: '20px',
                     border: '1px solid #E5E7EB',
                     overflow: 'hidden',
                     boxShadow: '0 4px 14px rgba(9,45,38,0.08)',
+                    fontFamily: isEn
+                      ? "'Inter', system-ui, sans-serif"
+                      : "'IBM Plex Sans Arabic', 'Noto Nastaliq Urdu', system-ui, sans-serif",
                   }}
                 >
                   <div style={{padding: '18px 20px 12px'}}>
@@ -1613,11 +1707,11 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                         color: '#092D26',
                       }}
                     >
-                      حساب کا پرچہ
+                      {tr('حساب کا پرچہ', 'Account Slip')}
                     </div>
                     <div style={{fontSize: '12px', color: '#4B5563', marginTop: '2px'}}>
                       {formatDisplayTime(viewingEntry.timestamp)} ·{' '}
-                      {formatDisplayDate(viewingEntry.date, settings.dateFormat)} (بروز{' '}
+                      {formatDisplayDate(viewingEntry.date, settings.dateFormat)} ({tr('بروز ', '')}
                       {getUrduWeekday(viewingEntry.date)})
                     </div>
                     <div style={{fontSize: '13px', fontWeight: 700, color: '#155C47', marginTop: '6px'}}>
@@ -1639,10 +1733,12 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                   >
                     <div>
                       <div style={{fontSize: '12px', opacity: 0.92}}>
-                        {viewingEntry.type === 'received' ? 'آپ نے دیے (وصولی)' : 'آپ نے لیے (ادھار)'}
+                        {viewingEntry.type === 'received'
+                          ? tr('آپ نے دیے (وصولی)', 'You Paid (Received)')
+                          : tr('آپ نے لیے (ادھار)', 'You Took (Credit)')}
                       </div>
                       <div style={{fontSize: '28px', fontWeight: 800, marginTop: '2px'}}>
-                        {formatNumber(viewingEntry.amount, 2)} روپے
+                        {formatMoney(viewingEntry.amount)}
                       </div>
                       {(() => {
                         const f = extractQtyRateFromEntry(
@@ -1653,7 +1749,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                         if (!f) return null;
                         return (
                           <div style={{fontSize: '12px', marginTop: '3px', opacity: 0.95}}>
-                            تعداد: {formatNumber(f.qty, 2)} × ریٹ: {formatNumber(f.rate, 2)}
+                            {tr('تعداد', 'Qty')}: {formatNumber(f.qty, 2)} × {tr('ریٹ', 'Rate')}: {formatNumber(f.rate, 2)}
                           </div>
                         );
                       })()}
@@ -1678,10 +1774,14 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                   </div>
 
                   <div style={{padding: '14px 20px 18px'}}>
-                    <div style={{fontSize: '11px', fontWeight: 700, color: '#6B7280'}}>تفصیل</div>
+                    <div style={{fontSize: '11px', fontWeight: 700, color: '#6B7280'}}>
+                      {tr('تفصیل', 'Details')}
+                    </div>
                     <div style={{fontSize: '14px', color: '#111827', marginTop: '2px'}}>
                       {viewingEntry.description ||
-                        (viewingEntry.type === 'received' ? 'نقد وصولی' : 'کھاتہ انٹری')}
+                        (viewingEntry.type === 'received'
+                          ? tr('نقد وصولی', 'Cash Received')
+                          : tr('کھاتہ انٹری', 'Ledger Entry'))}
                     </div>
 
                     <div
@@ -1704,7 +1804,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               </div>
             </div>
 
-            {/* Bottom Actions: ترمیم کریں | شیئر کریں */}
+            {/* Bottom Actions */}
             <div className="bg-white border-t border-[#092D26]/10 p-3 grid grid-cols-2 gap-2.5 shrink-0">
               <button
                 type="button"
@@ -1712,7 +1812,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 className="h-[46px] rounded-full bg-white border-2 border-[#092D26]/20 text-[#092D26] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#F8F0DF] cursor-pointer"
               >
                 <Edit3 className="w-4 h-4" />
-                <span>ترمیم کریں</span>
+                <span>{tr('ترمیم کریں', 'Edit')}</span>
               </button>
               <button
                 type="button"
@@ -1721,7 +1821,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 className="h-[46px] rounded-full bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <Share2 className="w-4 h-4" />
-                <span>{sharingParcha ? 'تیار ہو رہا ہے...' : 'واٹس ایپ / شیئر'}</span>
+                <span>{sharingParcha ? tr('تیار ہو رہا ہے...', 'Preparing...') : tr('واٹس ایپ / شیئر', 'WhatsApp / Share')}</span>
               </button>
             </div>
           </div>,
@@ -1730,9 +1830,12 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
 
       <ConfirmModal
         open={!!deleteTarget}
-        title="انٹری حذف کریں"
-        message={`کیا آپ واقعی ${formatMoney(deleteTarget?.amount ?? 0)} کی انٹری حذف کرنا چاہتے ہیں؟`}
-        confirmLabel="حذف کریں"
+        title={tr('انٹری حذف کریں', 'Delete Entry')}
+        message={tr(
+          `کیا آپ واقعی ${formatMoney(deleteTarget?.amount ?? 0)} کی انٹری حذف کرنا چاہتے ہیں؟`,
+          `Are you sure you want to delete this entry of ${formatMoney(deleteTarget?.amount ?? 0)}?`
+        )}
+        confirmLabel={tr('حذف کریں', 'Delete')}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={async () => {
           if (deleteTarget) {

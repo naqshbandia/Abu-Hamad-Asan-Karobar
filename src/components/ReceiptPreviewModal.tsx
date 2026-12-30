@@ -2,6 +2,7 @@ import React, {useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {ArrowRight, Download, MessageCircle} from 'lucide-react';
 import {useAppData} from '../context/AppDataContext';
+import {useLanguage} from '../i18n/LanguageContext';
 import {formatDisplayDate, getUrduWeekday, todayISO} from '../utils/format';
 import {
   buildA4PdfFromCanvas,
@@ -44,6 +45,7 @@ interface ReceiptPreviewModalProps {
 }
 
 export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, onClose}) => {
+  const {dir, isEn, tr} = useLanguage();
   const {settings, notify} = useAppData();
   const sheetRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<'download' | 'share' | null>(null);
@@ -51,7 +53,9 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
 
   if (!data || typeof document === 'undefined') return null;
 
-  const todayStr = `${formatDisplayDate(todayISO(), settings.dateFormat)} (بروز ${getUrduWeekday(todayISO())})`;
+  const todayStr = isEn
+    ? `${formatDisplayDate(todayISO(), settings.dateFormat)} (${getUrduWeekday(todayISO())})`
+    : `${formatDisplayDate(todayISO(), settings.dateFormat)} (بروز ${getUrduWeekday(todayISO())})`;
 
   const makePdfBlob = async (): Promise<{blob: Blob; fileName: string}> => {
     if (!sheetRef.current) throw new Error('Sheet not ready');
@@ -74,9 +78,9 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
     try {
       const {blob, fileName} = await makePdfBlob();
       downloadBlobReliably(blob, fileName);
-      notify('PDF فائل ڈاؤن لوڈ ہو گئی۔');
+      notify(tr('PDF فائل ڈاؤن لوڈ ہو گئی۔', 'PDF file downloaded.'));
     } catch {
-      const msg = 'PDF بنانے میں مسئلہ پیش آیا۔ دوبارہ کوشش کریں۔';
+      const msg = tr('PDF بنانے میں مسئلہ پیش آیا۔ دوبارہ کوشش کریں۔', 'Could not create PDF. Please try again.');
       setHintMsg(msg);
       notify(msg, 'error');
     } finally {
@@ -100,20 +104,28 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
           files: [file],
           title: data.title,
         });
-        notify('PDF فائل شیئر ہو گئی۔');
+        notify(tr('PDF فائل شیئر ہو گئی۔', 'PDF file shared.'));
         return;
       }
 
       // Browser does not support direct PDF file sharing (e.g., desktop / preview iframe)
       downloadBlobReliably(blob, fileName);
-      const msg =
-        'PDF فائل ڈاؤن لوڈ ہو گئی ہے۔ اس براؤزر میں ڈائریکٹ PDF شیئر بند ہے، لہٰذا واٹس ایپ کھول کر یہ ڈاؤن لوڈ شدہ PDF اٹیچ کر کے بھیجیں۔';
+      const msg = tr(
+        'PDF فائل ڈاؤن لوڈ ہو گئی ہے۔ اس براؤزر میں ڈائریکٹ PDF شیئر بند ہے، لہٰذا واٹس ایپ کھول کر یہ ڈاؤن لوڈ شدہ PDF اٹیچ کر کے بھیجیں۔',
+        'PDF downloaded. Direct file sharing is unavailable in this browser, so please attach the downloaded PDF in WhatsApp.'
+      );
       setHintMsg(msg);
-      notify('PDF ڈاؤن لوڈ ہو گئی ہے، واٹس ایپ میں اٹیچ کریں۔', 'info');
+      notify(
+        tr('PDF ڈاؤن لوڈ ہو گئی ہے، واٹس ایپ میں اٹیچ کریں۔', 'PDF downloaded — attach it in WhatsApp.'),
+        'info'
+      );
     } catch (err) {
       const errName = err instanceof Error ? err.name : '';
       if (errName === 'AbortError') return;
-      const msg = 'PDF فائل شیئر کرنے میں مسئلہ پیش آیا۔ براہِ کرم ڈاؤن لوڈ بٹن استعمال کریں۔';
+      const msg = tr(
+        'PDF فائل شیئر کرنے میں مسئلہ پیش آیا۔ براہِ کرم ڈاؤن لوڈ بٹن استعمال کریں۔',
+        'Could not share PDF. Please use the Download button.'
+      );
       setHintMsg(msg);
       notify(msg, 'error');
     } finally {
@@ -125,7 +137,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
 
   return createPortal(
     <div
-      dir="rtl"
+      dir={dir}
       className="fixed inset-0 z-[150] bg-[#E5E7EB] flex flex-col animate-fade-in"
     >
       {/* Simple Top Bar: Back | Download PDF | Share PDF on WhatsApp */}
@@ -135,9 +147,9 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
             type="button"
             onClick={onClose}
             className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0 cursor-pointer"
-            aria-label="واپس"
+            aria-label={tr('واپس', 'Back')}
           >
-            <ArrowRight className="w-5 h-5" />
+            <ArrowRight className={`w-5 h-5 ${isEn ? 'rotate-180' : ''}`} />
           </button>
           <span className="font-bold text-xs sm:text-sm truncate">{data.title}</span>
         </div>
@@ -150,7 +162,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
             className="h-[38px] px-3 rounded-xl bg-[#D4AF37] hover:bg-[#E4C56E] text-[#092D26] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
             <Download className="w-4 h-4" />
-            <span>{busy === 'download' ? 'تیار...' : 'ڈاؤن لوڈ'}</span>
+            <span>{busy === 'download' ? tr('تیار...', 'Wait...') : tr('ڈاؤن لوڈ', 'Download')}</span>
           </button>
 
           <button
@@ -160,7 +172,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
             className="h-[38px] px-3 rounded-xl bg-[#25D366] hover:opacity-90 text-[#092D26] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
             <MessageCircle className="w-4 h-4" />
-            <span>{busy === 'share' ? 'تیار...' : 'واٹس ایپ'}</span>
+            <span>{busy === 'share' ? tr('تیار...', 'Wait...') : tr('واٹس ایپ', 'WhatsApp')}</span>
           </button>
         </div>
       </div>
@@ -180,11 +192,13 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
           {/* Hex-only inline styles so html2canvas renders crisp pure Urdu PDF cleanly */}
           <div
             ref={sheetRef}
-            dir="rtl"
+            dir={dir}
             style={{
               backgroundColor: '#FFFFFF',
               color: '#111827',
-              fontFamily: '"IBM Plex Sans Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif',
+              fontFamily: isEn
+                ? '"Inter", system-ui, -apple-system, sans-serif'
+                : '"IBM Plex Sans Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif',
             }}
           >
             {/* Subtle Top Business Header Strip */}
@@ -221,10 +235,10 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                 </div>
                 <div style={{fontSize: '12px', color: '#4B5563', marginTop: '4px', lineHeight: 1.7}}>
                   {data.partyPhone && (
-                    <div style={{direction: 'ltr', textAlign: 'right'}}>{data.partyPhone}</div>
+                    <div style={{direction: 'ltr', textAlign: isEn ? 'left' : 'right'}}>{data.partyPhone}</div>
                   )}
                   {data.partyAddress && <div>{data.partyAddress}</div>}
-                  {data.billNumber && <div>بل نمبر: {data.billNumber}</div>}
+                  {data.billNumber && <div>{tr('بل نمبر', 'Bill #')}: {data.billNumber}</div>}
                   {data.dateLabel && <div>{data.dateLabel}</div>}
                 </div>
               </div>
@@ -281,8 +295,8 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                           >
                             {row.sublabel ??
                               (row.tone === 'red'
-                                ? 'لینے ہیں (آپ کے ذمہ)'
-                                : 'دینے ہیں (ایڈوانس)')}
+                                ? tr('لینے ہیں (آپ کے ذمہ)', 'Receivable (Due)')
+                                : tr('دینے ہیں (ایڈوانس)', 'Payable (Advance)'))}
                           </div>
                         )}
                       </div>
@@ -308,7 +322,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                             key={i}
                             style={{
                               padding: colCount >= 6 ? '8px 4px' : '8px 6px',
-                              textAlign: i === 0 || i === 1 ? 'right' : 'center',
+                              textAlign: i === 0 || i === 1 ? (isEn ? 'left' : 'right') : 'center',
                               fontWeight: 700,
                               color: '#111827',
                               whiteSpace: 'nowrap',
@@ -330,19 +344,24 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                               (isLabourMode
                                 ? cell.includes('ہم نے') ||
                                   cell.includes('باقی') ||
-                                  cell.includes('دینے ہیں')
-                                : cell.includes('لینے'));
+                                  cell.includes('دینے ہیں') ||
+                                  cell.includes('We Owe') ||
+                                  cell.includes('Payable')
+                                : cell.includes('لینے') || cell.includes('Receivable'));
                             const isGreen =
                               typeof cell === 'string' &&
                               (isLabourMode
-                                ? cell.includes('ایڈوانس') || cell.includes('ذمہ')
-                                : cell.includes('دینے'));
+                                ? cell.includes('ایڈوانس') ||
+                                  cell.includes('ذمہ') ||
+                                  cell.includes('Advance') ||
+                                  cell.includes('Due to Us')
+                                : cell.includes('دینے') || cell.includes('Advance'));
                             return (
                               <td
                                 key={cIdx}
                                 style={{
                                   padding: colCount >= 6 ? '7px 4px' : '8px 5px',
-                                  textAlign: cIdx === 0 || cIdx === 1 ? 'right' : 'center',
+                                  textAlign: cIdx === 0 || cIdx === 1 ? (isEn ? 'left' : 'right') : 'center',
                                   verticalAlign: 'top',
                                   whiteSpace: 'pre-line',
                                   lineHeight: 1.45,
@@ -382,7 +401,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                     color: '#374151',
                   }}
                 >
-                  <strong style={{color: '#092D26'}}>نوٹ: </strong>
+                  <strong style={{color: '#092D26'}}>{tr('نوٹ', 'Note')}: </strong>
                   {data.notes}
                 </div>
               )}
@@ -424,8 +443,8 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                   color: '#6B7280',
                 }}
               >
-                <span>رپورٹ تیار ہوئی: {todayStr}</span>
-                <span>صفحہ 1 از 1</span>
+                <span>{tr('رپورٹ تیار ہوئی', 'Generated')}: {todayStr}</span>
+                <span>{tr('صفحہ 1 از 1', 'Page 1 of 1')}</span>
               </div>
             </div>
 

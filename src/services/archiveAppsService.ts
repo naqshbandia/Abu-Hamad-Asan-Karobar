@@ -121,14 +121,20 @@ export async function copyTextSafe(text: string): Promise<boolean> {
 }
 
 export function buildWhatsAppSupportUrl(message?: string): string {
+  const isEn = typeof document !== 'undefined' && document.documentElement.lang === 'en';
   const text =
-    message || 'السلام علیکم! مجھے ابو حماد آسان کاروبار ایپ کے بارے میں رہنمائی چاہیے۔';
+    message ||
+    (isEn
+      ? 'Assalam-o-Alaikum! I need guidance regarding the AbuHamad Asaan Karobar app.'
+      : 'السلام علیکم! مجھے ابو حماد آسان کاروبار ایپ کے بارے میں رہنمائی چاہیے۔');
   return `https://wa.me/${WHATSAPP_CONTACT_NUMBER}?text=${encodeURIComponent(text)}`;
 }
 
 export function buildCustomAppWhatsAppUrl(): string {
-  const text =
-    'السلام علیکم! مجھے اپنے کاروبار کے لیے کسٹم اینڈرائیڈ ایپ بنوانے کے بارے میں معلومات چاہیے۔';
+  const isEn = typeof document !== 'undefined' && document.documentElement.lang === 'en';
+  const text = isEn
+    ? 'Assalam-o-Alaikum! I would like information about building a custom Android app for my business.'
+    : 'السلام علیکم! مجھے اپنے کاروبار کے لیے کسٹم اینڈرائیڈ ایپ بنوانے کے بارے میں معلومات چاہیے۔';
   return `https://api.whatsapp.com/send?phone=${WHATSAPP_CONTACT_NUMBER}&text=${encodeURIComponent(
     text
   )}`;
