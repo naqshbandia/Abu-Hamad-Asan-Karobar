@@ -340,7 +340,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
               )}
 
               {/* 6-Digit Permanent Code Form */}
-              <form onSubmit={handlePendingUnlock} className="space-y-3 pt-1">
+              <form onSubmit={handlePendingUnlock} noValidate className="space-y-3 pt-1">
                 <label className="block text-[13px] font-extrabold text-[#112925]">
                   {tr('مستقل لائسنس کوڈ (6 ہندسے):', 'Permanent License Code (6 digits):')}
                 </label>
@@ -350,6 +350,9 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                     type={showPendingCode ? 'text' : 'password'}
                     required
                     inputMode="numeric"
+                    pattern="[0-9]*"
+                    dir="ltr"
+                    enterKeyHint="done"
                     autoComplete="one-time-code"
                     maxLength={12}
                     value={pendingCode}
@@ -615,7 +618,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
             )}
 
             {/* Registration Form */}
-            <form onSubmit={handleRegister} className="space-y-2.5">
+            <form onSubmit={handleRegister} noValidate className="space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
                   <label
@@ -634,6 +637,8 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                     <input
                       type="text"
                       required
+                      enterKeyHint="next"
+                      autoComplete="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder={tr('محمد خان', 'Muhammad Khan')}
@@ -661,9 +666,14 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                     <input
                       type="tel"
                       required
-                      inputMode="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      dir="ltr"
+                      enterKeyHint="done"
+                      autoComplete="tel"
+                      maxLength={15}
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => setPhone(normalizeDigits(e.target.value).slice(0, 15))}
                       placeholder="03001234567"
                       className={`w-full h-[42px] rounded-xl bg-white border-[1.5px] border-[#eab308] text-[13px] font-num font-semibold text-[#092D26] text-left placeholder:text-[#94a3b8] focus:outline-none focus:ring-2 focus:ring-[#eab308]/50 ${
                         isEn ? 'pl-8 pr-2' : 'pr-8 pl-2'
@@ -769,7 +779,7 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
               </div>
             )}
 
-            <form onSubmit={handleUnlockSubmit} className="space-y-3">
+            <form onSubmit={handleUnlockSubmit} noValidate className="space-y-3">
               <div>
                 <label className="block text-xs font-bold text-[#092D26] mb-1">
                   {tr('رجسٹرڈ موبائل نمبر', 'Registered Mobile Number')}
@@ -777,9 +787,14 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                 <input
                   type="tel"
                   required
-                  inputMode="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  dir="ltr"
+                  enterKeyHint="next"
+                  autoComplete="tel"
+                  maxLength={15}
                   value={unlockPhone}
-                  onChange={(e) => setUnlockPhone(e.target.value)}
+                  onChange={(e) => setUnlockPhone(normalizeDigits(e.target.value).slice(0, 15))}
                   placeholder="03001234567"
                   className="w-full h-[44px] rounded-xl border-[1.5px] border-[#eab308] px-3.5 text-sm font-num text-left focus:outline-none focus:ring-2 focus:ring-[#eab308]/50"
                 />
@@ -794,6 +809,9 @@ export const RegistrationCard: React.FC<RegistrationCardProps> = ({
                     type={showModalCode ? 'text' : 'password'}
                     required
                     inputMode="numeric"
+                    pattern="[0-9]*"
+                    dir="ltr"
+                    enterKeyHint="done"
                     autoComplete="one-time-code"
                     maxLength={12}
                     value={unlockCode}

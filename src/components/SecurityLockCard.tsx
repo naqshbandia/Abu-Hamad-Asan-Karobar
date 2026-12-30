@@ -167,7 +167,7 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
                 </a>
               </div>
             ) : (
-              <form onSubmit={handleUnlock} className="space-y-3 text-center">
+              <form onSubmit={handleUnlock} noValidate className="space-y-3 text-center">
                 {errorMsg && (
                   <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs font-bold text-red-800">
                     {errorMsg}
@@ -178,9 +178,14 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
                   <input
                     type="tel"
                     required
-                    inputMode="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    dir="ltr"
+                    enterKeyHint="next"
+                    autoComplete="tel"
+                    maxLength={15}
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => setPhone(normalizeDigits(e.target.value).slice(0, 15))}
                     placeholder="03001234567"
                     className="w-full h-[44px] rounded-xl border-[1.5px] border-[#eab308] px-3.5 text-sm font-num text-left focus:outline-none focus:ring-2 focus:ring-[#eab308]/50"
                   />
@@ -195,6 +200,9 @@ export const SecurityLockCard: React.FC<SecurityLockCardProps> = ({
                     type={showCode ? 'text' : 'password'}
                     required
                     inputMode="numeric"
+                    pattern="[0-9]*"
+                    dir="ltr"
+                    enterKeyHint="done"
                     autoComplete="one-time-code"
                     maxLength={12}
                     value={code}
