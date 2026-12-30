@@ -23,8 +23,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({customSrc, size = 44, class
           alignItems: 'center',
           justifyContent: 'center',
           borderRadius: '12px',
-          backgroundColor: '#092D26',
-          border: '1px solid #D4AF37',
+          backgroundColor: '#0B192C',
+          border: '1px solid #C9A962',
           flexShrink: 0,
         }}
         className={className}
@@ -33,17 +33,17 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({customSrc, size = 44, class
         <svg viewBox="0 0 64 64" width="72%" height="72%" fill="none">
           <polygon
             points="32,4 40,14 52,14 52,26 60,32 52,38 52,50 40,50 32,60 24,50 12,50 12,38 4,32 12,26 12,14 24,14"
-            stroke="#D4AF37"
+            stroke="#C9A962"
             strokeWidth="2.5"
             strokeLinejoin="round"
           />
           <path
             d="M21,24 C25,22 29,23 32,26 C35,23 39,22 43,24 L43,40 C39,38 35,39 32,42 C29,39 25,38 21,40 Z"
-            stroke="#E4C56E"
+            stroke="#E5CF97"
             strokeWidth="2.5"
             strokeLinejoin="round"
           />
-          <line x1="32" y1="26" x2="32" y2="42" stroke="#E4C56E" strokeWidth="2" />
+          <line x1="32" y1="26" x2="32" y2="42" stroke="#E5CF97" strokeWidth="2" />
         </svg>
       </div>
     );
@@ -61,7 +61,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({customSrc, size = 44, class
         borderRadius: '12px',
         objectFit: 'contain',
         flexShrink: 0,
-        border: '1px solid #D4AF37',
+        border: '1px solid #C9A962',
         backgroundColor: '#FFFFFF',
       }}
       className={className}

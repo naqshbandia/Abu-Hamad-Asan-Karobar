@@ -25,4 +25,44 @@ if (typeof window !== 'undefined') {
   });
 }
 
+if (typeof window !== 'undefined') {
+  const isEditableField = (el: EventTarget | null): el is HTMLElement => {
+    if (!(el instanceof HTMLElement)) return false;
+    const tag = el.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (tag === 'INPUT') {
+      const type = (el as HTMLInputElement).type.toLowerCase();
+      return !['checkbox', 'radio', 'file', 'button', 'submit', 'reset', 'hidden'].includes(type);
+    }
+    return false;
+  };
+
+  let scrollTimer: number | undefined;
+  const ensureVisibleAboveKeyboard = (target: HTMLElement) => {
+    window.clearTimeout(scrollTimer);
+    scrollTimer = window.setTimeout(() => {
+      if (document.activeElement !== target) return;
+      const vv = window.visualViewport;
+      const visibleTop = (vv?.offsetTop ?? 0) + 72;
+      const visibleBottom = (vv?.offsetTop ?? 0) + (vv?.height ?? window.innerHeight) - 32;
+      const rect = target.getBoundingClientRect();
+      if (rect.top < visibleTop || rect.bottom > visibleBottom) {
+        target.scrollIntoView({behavior: 'smooth', block: 'center', inline: 'nearest'});
+      }
+    }, 240);
+  };
+
+  document.addEventListener('focusin', (e) => {
+    if (isEditableField(e.target)) {
+      ensureVisibleAboveKeyboard(e.target);
+    }
+  });
+
+  window.visualViewport?.addEventListener('resize', () => {
+    if (isEditableField(document.activeElement)) {
+      ensureVisibleAboveKeyboard(document.activeElement);
+    }
+  });
+}
+
 createRoot(document.getElementById('root')!).render(<App />);

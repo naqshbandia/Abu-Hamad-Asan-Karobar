@@ -1345,20 +1345,20 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
     return (
       <div className="space-y-3.5 animate-enter">
         {/* Summary Card */}
-        <div className="rounded-3xl bg-white p-4 border border-[#092D26]/10 shadow-xs space-y-3">
+        <div className="rounded-3xl bg-white p-4 border border-[#0B192C]/10 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-[#092D26] text-[#E4C56E] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-[#0B192C] text-[#E5CF97] flex items-center justify-center">
                 <HardHat className="w-4 h-4" />
               </div>
-              <h2 className="text-base sm:text-lg font-bold text-[#092D26]">
+              <h2 className="text-base sm:text-lg font-bold text-[#0B192C]">
                 {tr('دیہاڑی کھاتہ (مزدور اور ٹھیکیدار)', 'Daily Labour (Workers & Contractors)')}
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setHideTotals((v) => !v)}
-              className="p-2 rounded-xl text-[#092D26]/65 hover:bg-[#F8F0DF] cursor-pointer"
+              className="p-2 rounded-xl text-[#0B192C]/65 hover:bg-[#F2EFE9] cursor-pointer"
               aria-label={
                 hideTotals
                   ? tr('رقم دکھائیں', 'Show amounts')
@@ -1382,20 +1382,20 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
               </div>
             </div>
 
-            <div className="rounded-2xl bg-emerald-50/85 border border-emerald-200/80 p-3 flex items-center gap-2.5">
-              <span className="w-10 h-10 rounded-full bg-[#155C47] text-white flex items-center justify-center shrink-0">
+            <div className="rounded-2xl bg-[#EDF2F9]/85 border border-[#C2D1E5]/80 p-3 flex items-center gap-2.5">
+              <span className="w-10 h-10 rounded-full bg-[#1B3B6F] text-white flex items-center justify-center shrink-0">
                 <ArrowDown className="w-5 h-5" strokeWidth={2.5} />
               </span>
               <div className="min-w-0">
-                <div className="text-base sm:text-lg font-bold text-[#155C47] tabular-nums truncate">
+                <div className="text-base sm:text-lg font-bold text-[#1B3B6F] tabular-nums truncate">
                   {hideTotals ? '••••' : tr(`${formatNumber(totals.totalAdvance, 0)} روپے`, `Rs ${formatNumber(totals.totalAdvance, 0)}`)}
                 </div>
-                <div className="text-[11px] font-semibold text-[#155C47]">{tr('لینے ہیں', 'Receivable')}</div>
+                <div className="text-[11px] font-semibold text-[#1B3B6F]">{tr('لینے ہیں', 'Receivable')}</div>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#092D26]/8 text-[11px] font-semibold text-[#092D26]/70">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#0B192C]/8 text-[11px] font-semibold text-[#0B192C]/70">
             <span>
               {tr('کل دن: ', 'Total Days: ')}{totals.totalDays}
               {totals.totalBundles > 0 ? ` · ${tr('بنڈل: ', 'Bundles: ')}${formatNumber(totals.totalBundles, 0)}` : ''}
@@ -1409,7 +1409,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
         <div className="flex items-center gap-1.5">
           <div className="relative flex-1 min-w-0">
             <Search
-              className={`w-4 h-4 text-[#092D26]/45 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
+              className={`w-4 h-4 text-[#0B192C]/45 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
                 isEn ? 'left-3' : 'right-3'
               }`}
             />
@@ -1418,7 +1418,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
               value={listQuery}
               onChange={(e) => setListQuery(e.target.value)}
               placeholder={tr('مزدور یا ٹھیکیدار تلاش کریں...', 'Search worker or contractor...')}
-              className={`w-full h-[38px] rounded-xl bg-white border border-[#092D26]/20 text-xs sm:text-sm focus:outline-none focus:border-[#155C47] ${
+              className={`w-full h-[38px] rounded-xl bg-white border border-[#0B192C]/20 text-xs sm:text-sm focus:outline-none focus:border-[#1B3B6F] ${
                 isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
               }`}
             />
@@ -1449,7 +1449,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
               setNewWage(String(settings.defaultDailyWage || 1200));
               setShowNewWorker(true);
             }}
-            className="h-[38px] px-3 rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+            className="h-[38px] px-3 rounded-xl bg-[#1B3B6F] hover:bg-[#0B192C] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
           >
             <UserPlus className="w-3.5 h-3.5" />
             <span>{tr('نیا مزدور', 'New Worker')}</span>
@@ -1458,17 +1458,17 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
 
         {/* Workers List */}
         {filteredWorkers.length === 0 ? (
-          <div className="rounded-3xl bg-white border border-[#092D26]/10 p-8 text-center shadow-xs space-y-3">
-            <div className="w-20 h-20 mx-auto rounded-3xl bg-[#F8F0DF] border-2 border-[#D4AF37]/60 flex items-center justify-center">
-              <HardHat className="w-10 h-10 text-[#155C47]" />
+          <div className="rounded-3xl bg-white border border-[#0B192C]/10 p-8 text-center shadow-xs space-y-3">
+            <div className="w-20 h-20 mx-auto rounded-3xl bg-[#F2EFE9] border-2 border-[#C9A962]/60 flex items-center justify-center">
+              <HardHat className="w-10 h-10 text-[#1B3B6F]" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-[#092D26]">
+              <h3 className="text-lg font-bold text-[#0B192C]">
                 {listQuery.trim()
                   ? tr('کوئی مزدور نہیں ملا', 'No worker found')
                   : tr('پہلا مزدور یا ٹھیکیدار شامل کریں', 'Add First Worker or Contractor')}
               </h3>
-              <p className="text-xs sm:text-sm text-[#092D26]/65 mt-1">
+              <p className="text-xs sm:text-sm text-[#0B192C]/65 mt-1">
                 {tr(
                   'نام اور دیہاڑی لکھیں — حاضری، گھنٹے اور وصول کا سارا حساب خودکار ہوگا۔',
                   'Enter name and daily wage — attendance, hours, and payments calculate automatically.'
@@ -1478,24 +1478,24 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
             <button
               type="button"
               onClick={() => setShowNewWorker(true)}
-              className="h-[44px] px-6 rounded-2xl bg-[#155C47] hover:bg-[#092D26] text-white text-sm font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer"
+              className="h-[44px] px-6 rounded-2xl bg-[#1B3B6F] hover:bg-[#0B192C] text-white text-sm font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
               <span>{tr('نیا مزدور شامل کریں', 'Add New Worker')}</span>
             </button>
           </div>
         ) : (
-          <div className="rounded-2xl bg-white border border-[#092D26]/10 shadow-xs overflow-hidden divide-y divide-[#092D26]/8">
+          <div className="rounded-2xl bg-white border border-[#0B192C]/10 shadow-xs overflow-hidden divide-y divide-[#0B192C]/8">
             {filteredWorkers.map((item) => {
               const abs = formatNumber(Math.abs(item.balance), 0);
               const phrases = getRolePhrases(item.role, isEn);
-              const posColor = phrases.posIsGood ? 'text-[#155C47]' : 'text-red-700';
-              const posSubColor = phrases.posIsGood ? 'text-[#155C47]' : 'text-red-600';
-              const negColor = phrases.posIsGood ? 'text-red-700' : 'text-[#155C47]';
+              const posColor = phrases.posIsGood ? 'text-[#1B3B6F]' : 'text-red-700';
+              const posSubColor = phrases.posIsGood ? 'text-[#1B3B6F]' : 'text-red-600';
+              const negColor = phrases.posIsGood ? 'text-red-700' : 'text-[#1B3B6F]';
               return (
                 <div
                   key={item.worker.id}
-                  className="px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-[#F8F0DF]/45 transition-colors"
+                  className="px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-[#F2EFE9]/45 transition-colors"
                 >
                   <button
                     type="button"
@@ -1505,11 +1505,11 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-full bg-[#092D26] text-[#E4C56E] font-bold text-sm flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-[#0B192C] text-[#E5CF97] font-bold text-sm flex items-center justify-center shrink-0">
                         {item.name.trim().slice(0, 1) || (isEn ? 'W' : 'م')}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-sm sm:text-base font-bold text-[#092D26] flex items-center gap-1.5 min-w-0">
+                        <div className="text-sm sm:text-base font-bold text-[#0B192C] flex items-center gap-1.5 min-w-0">
                           <span className="truncate">{item.name}</span>
                           <span
                             className={`shrink-0 px-1.5 py-0.5 rounded-md text-[9px] font-bold leading-none ${getCustomerRoleBadgeClass(item.role)}`}
@@ -1517,7 +1517,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                             {getCustomerRoleLabel(item.role)}
                           </span>
                         </div>
-                        <div className="text-[11px] text-[#092D26]/55 truncate">
+                        <div className="text-[11px] text-[#0B192C]/55 truncate">
                           {tr('دیہاڑی: ', 'Wage: ')}{formatNumber(item.worker.dailyWage, 0)} · {item.days} {tr('دن', 'days')}
                           {item.bundleQtyTotal > 0 ? ` · ${formatNumber(item.bundleQtyTotal, 0)} ${tr('بنڈل', 'bdl')}` : ''}
                         </div>
@@ -1537,8 +1537,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         </>
                       ) : (
                         <>
-                          <div className="text-sm font-bold text-[#092D26]/70">{tr('0 روپے', 'Rs 0')}</div>
-                          <div className="text-[10px] font-semibold text-[#155C47]">{tr('حساب برابر', 'Settled')}</div>
+                          <div className="text-sm font-bold text-[#0B192C]/70">{tr('0 روپے', 'Rs 0')}</div>
+                          <div className="text-[10px] font-semibold text-[#1B3B6F]">{tr('حساب برابر', 'Settled')}</div>
                         </>
                       )}
                     </div>
@@ -1549,7 +1549,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       <button
                         type="button"
                         onClick={() => setEditingCustomer(item.customer!)}
-                        className="w-8 h-8 rounded-xl bg-[#F8F0DF] text-[#092D26] hover:bg-[#E4C56E]/60 flex items-center justify-center cursor-pointer"
+                        className="w-8 h-8 rounded-xl bg-[#F2EFE9] text-[#0B192C] hover:bg-[#E5CF97]/60 flex items-center justify-center cursor-pointer"
                         aria-label={tr(`${item.name} ترمیم`, `Edit ${item.name}`)}
                         title={tr('نام / قسم ترمیم', 'Edit name / role')}
                       >
@@ -1584,7 +1584,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           <button
             type="button"
             onClick={openAllWorkersPdf}
-            className="h-[40px] rounded-xl bg-[#092D26] text-[#E4C56E] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="h-[40px] rounded-xl bg-[#0B192C] text-[#E5CF97] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>{tr('PDF رپورٹ', 'PDF Report')}</span>
@@ -1592,7 +1592,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           <button
             type="button"
             onClick={handleExportJson}
-            className="h-[40px] rounded-xl bg-[#155C47] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="h-[40px] rounded-xl bg-[#1B3B6F] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{tr('بیک اپ', 'Backup')}</span>
@@ -1600,7 +1600,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="h-[40px] rounded-xl bg-white border border-[#D4AF37] text-[#092D26] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="h-[40px] rounded-xl bg-white border border-[#C9A962] text-[#0B192C] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
             <span>{tr('ری اسٹور', 'Restore')}</span>
@@ -1622,9 +1622,9 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
               dir={dir}
               className="no-print fixed inset-0 z-[105] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs sm:p-4 animate-fade-in"
             >
-              <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#092D26]/10 overflow-hidden">
-                <div className="w-10 h-1.5 bg-[#092D26]/15 rounded-full mx-auto mt-2.5 sm:hidden" />
-                <div className="flex items-center justify-between px-5 py-3.5 bg-[#092D26] text-white">
+              <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#0B192C]/10 overflow-hidden">
+                <div className="w-10 h-1.5 bg-[#0B192C]/15 rounded-full mx-auto mt-2.5 sm:hidden" />
+                <div className="flex items-center justify-between px-5 py-3.5 bg-[#0B192C] text-white">
                   <h3 className="text-base font-bold">
                     {tr('نیا مزدور / ٹھیکیدار شامل کریں', 'Add New Worker / Contractor')}
                   </h3>
@@ -1648,7 +1648,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                   />
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#092D26] mb-1">
+                    <label className="block text-xs font-semibold text-[#0B192C] mb-1">
                       {tr('نام', 'Name')} <span className="text-red-600">*</span>
                     </label>
                     <input
@@ -1657,12 +1657,12 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       onChange={(e) => setNewName(e.target.value)}
                       placeholder={tr('مثلاً: قدرت اللہ خان', 'e.g., Qudrat Ullah Khan')}
                       autoFocus
-                      className="w-full h-[42px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-3 text-sm"
+                      className="w-full h-[42px] rounded-xl border border-[#0B192C]/20 bg-[#F2EFE9]/35 px-3 text-sm"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#092D26] mb-1.5">
+                    <label className="block text-xs font-semibold text-[#0B192C] mb-1.5">
                       {tr('یہ شخص کون ہے؟', 'Role')}
                     </label>
                     <div className="grid grid-cols-2 gap-2">
@@ -1671,8 +1671,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         onClick={() => setNewRole('worker')}
                         className={`h-[40px] rounded-xl text-xs font-bold border cursor-pointer transition-all ${
                           newRole === 'worker'
-                            ? 'bg-[#092D26] text-[#E4C56E] border-[#092D26] shadow-xs'
-                            : 'bg-[#F8F0DF]/40 text-[#092D26]/75 border-[#092D26]/15'
+                            ? 'bg-[#0B192C] text-[#E5CF97] border-[#0B192C] shadow-xs'
+                            : 'bg-[#F2EFE9]/40 text-[#0B192C]/75 border-[#0B192C]/15'
                         }`}
                       >
                         {tr('مزدور (ہم نے دینی ہے)', 'Worker (We Pay)')}
@@ -1682,8 +1682,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         onClick={() => setNewRole('contractor')}
                         className={`h-[40px] rounded-xl text-xs font-bold border cursor-pointer transition-all ${
                           newRole === 'contractor'
-                            ? 'bg-[#D4AF37] text-[#092D26] border-[#D4AF37] shadow-xs'
-                            : 'bg-[#F8F0DF]/40 text-[#092D26]/75 border-[#092D26]/15'
+                            ? 'bg-[#C9A962] text-[#0B192C] border-[#C9A962] shadow-xs'
+                            : 'bg-[#F2EFE9]/40 text-[#0B192C]/75 border-[#0B192C]/15'
                         }`}
                       >
                         {tr('ٹھیکے دار (ہم نے لینی ہے)', 'Contractor (We Receive)')}
@@ -1692,7 +1692,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#092D26] mb-1">
+                    <label className="block text-xs font-semibold text-[#0B192C] mb-1">
                       {tr('گاؤں / جگہ کا نام (اختیاری)', 'Village / Site (optional)')}
                     </label>
                     <input
@@ -1700,13 +1700,13 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       value={newAddress}
                       onChange={(e) => setNewAddress(e.target.value)}
                       placeholder={tr('مثلاً: چک نمبر 45، محلہ یا شہر', 'e.g., Chak 45, Street or City')}
-                      className="w-full h-[42px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-3 text-sm"
+                      className="w-full h-[42px] rounded-xl border border-[#0B192C]/20 bg-[#F2EFE9]/35 px-3 text-sm"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-xs font-semibold text-[#092D26] mb-1">
+                      <label className="block text-xs font-semibold text-[#0B192C] mb-1">
                         {tr('موبائل نمبر (اختیاری)', 'Phone (optional)')}
                       </label>
                       <input
@@ -1715,13 +1715,13 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         value={newPhone}
                         onChange={(e) => setNewPhone(e.target.value)}
                         placeholder="0300-1234567"
-                        className={`w-full h-[42px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-3 text-sm font-num ${
+                        className={`w-full h-[42px] rounded-xl border border-[#0B192C]/20 bg-[#F2EFE9]/35 px-3 text-sm font-num ${
                           isEn ? 'text-left' : 'text-right'
                         }`}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#092D26] mb-1">
+                      <label className="block text-xs font-semibold text-[#0B192C] mb-1">
                         {tr('روزانہ دیہاڑی (روپے)', 'Daily Wage (Rs)')}
                       </label>
                       <input
@@ -1729,14 +1729,14 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         value={newWage}
                         onChange={(e) => setNewWage(e.target.value)}
                         placeholder="1200"
-                        className="w-full h-[42px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-3 text-sm font-bold font-num"
+                        className="w-full h-[42px] rounded-xl border border-[#0B192C]/20 bg-[#F2EFE9]/35 px-3 text-sm font-bold font-num"
                       />
                     </div>
                   </div>
 
                   {/* Optional Previous / Opening Balance */}
-                  <div className="rounded-xl bg-[#F8F0DF]/55 border border-[#D4AF37]/40 p-3 space-y-2">
-                    <div className="text-[11px] font-bold text-[#092D26]">
+                  <div className="rounded-xl bg-[#F2EFE9]/55 border border-[#C9A962]/40 p-3 space-y-2">
+                    <div className="text-[11px] font-bold text-[#0B192C]">
                       {tr('پرانا / سابقہ حساب (اختیاری)', 'Previous / Opening Balance (optional)')}
                     </div>
                     <div className="grid grid-cols-3 gap-1.5">
@@ -1754,9 +1754,9 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                               ? opt.k === 'earned'
                                 ? 'bg-red-600 text-white border-red-600'
                                 : opt.k === 'advance'
-                                ? 'bg-[#155C47] text-white border-[#155C47]'
-                                : 'bg-[#092D26] text-white border-[#092D26]'
-                              : 'bg-white text-[#092D26] border-[#092D26]/15'
+                                ? 'bg-[#1B3B6F] text-white border-[#1B3B6F]'
+                                : 'bg-[#0B192C] text-white border-[#0B192C]'
+                              : 'bg-white text-[#0B192C] border-[#0B192C]/15'
                           }`}
                         >
                           {opt.label}
@@ -1773,7 +1773,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                             ? tr('پرانی باقی مزدوری (ہم نے دینی ہے)', 'Old wages due (we owe)')
                             : tr('پہلے لیا گیا ایڈوانس (مزدور کے ذمہ)', 'Advance given earlier')
                         }
-                        className="w-full h-[40px] rounded-lg border border-[#092D26]/20 bg-white px-3 text-sm font-bold font-num"
+                        className="w-full h-[40px] rounded-lg border border-[#0B192C]/20 bg-white px-3 text-sm font-bold font-num"
                       />
                     )}
                   </div>
@@ -1781,14 +1781,14 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                   <div className="flex items-center gap-2.5 pt-1">
                     <button
                       type="submit"
-                      className="flex-1 h-[44px] rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm cursor-pointer"
+                      className="flex-1 h-[44px] rounded-xl bg-[#1B3B6F] hover:bg-[#0B192C] text-white font-bold text-sm cursor-pointer"
                     >
                       {tr('محفوظ کریں', 'Save')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowNewWorker(false)}
-                      className="h-[44px] px-4 rounded-xl bg-[#F8F0DF] text-[#092D26] text-sm font-semibold cursor-pointer"
+                      className="h-[44px] px-4 rounded-xl bg-[#F2EFE9] text-[#0B192C] text-sm font-semibold cursor-pointer"
                     >
                       {tr('منسوخ', 'Cancel')}
                     </button>
@@ -1830,7 +1830,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
   return (
     <div className="space-y-2.5 pb-[calc(126px+env(safe-area-inset-bottom))] lg:pb-24 animate-enter">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 bg-white rounded-2xl px-3 py-2 border border-[#092D26]/10 shadow-xs">
+      <div className="flex items-center justify-between gap-2 bg-white rounded-2xl px-3 py-2 border border-[#0B192C]/10 shadow-xs">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -1840,13 +1840,13 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
               setDetailQuery('');
               setFilterDate('');
             }}
-            className="w-9 h-9 rounded-xl bg-[#F8F0DF] text-[#092D26] flex items-center justify-center shrink-0 hover:bg-[#E4C56E]/50 cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-[#F2EFE9] text-[#0B192C] flex items-center justify-center shrink-0 hover:bg-[#E5CF97]/50 cursor-pointer"
             aria-label={tr('واپس', 'Back')}
           >
             <ArrowRight className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
           </button>
           <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-bold text-[#092D26] flex items-center gap-1.5 min-w-0">
+            <h2 className="text-sm sm:text-base font-bold text-[#0B192C] flex items-center gap-1.5 min-w-0">
               <span className="truncate">{activeWorker.name}</span>
               <span
                 className={`shrink-0 px-1.5 py-0.5 rounded-md text-[9px] font-bold leading-none ${getCustomerRoleBadgeClass(activeWorker.role)}`}
@@ -1854,7 +1854,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                 {activePhrases.roleLabel}
               </span>
             </h2>
-            <div className="text-[10px] text-[#092D26]/60 truncate">
+            <div className="text-[10px] text-[#0B192C]/60 truncate">
               {tr('دیہاڑی: ', 'Wage: ')}{formatMoney(activeWorker.worker.dailyWage, false)} ·{' '}
               {activeWorker.phone || `${activeWorker.days} ${tr('دن', 'days')}`}
             </div>
@@ -1864,7 +1864,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           <button
             type="button"
             onClick={() => openWorkerPdf(activeWorker)}
-            className="h-[34px] px-2.5 rounded-xl bg-[#D4AF37] text-[#092D26] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#E4C56E] cursor-pointer"
+            className="h-[34px] px-2.5 rounded-xl bg-[#C9A962] text-[#0B192C] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#E5CF97] cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>PDF</span>
@@ -1873,7 +1873,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
             <button
               type="button"
               onClick={() => setEditingCustomer(activeWorker.customer!)}
-              className="h-[34px] w-[34px] rounded-xl bg-[#F8F0DF] text-[#092D26] hover:bg-[#E4C56E]/60 flex items-center justify-center cursor-pointer"
+              className="h-[34px] w-[34px] rounded-xl bg-[#F2EFE9] text-[#0B192C] hover:bg-[#E5CF97]/60 flex items-center justify-center cursor-pointer"
               aria-label={tr('نام / قسم ترمیم', 'Edit name / role')}
               title={tr('نام / قسم ترمیم', 'Edit name / role')}
             >
@@ -1904,8 +1904,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           isRedCard
             ? 'bg-red-50 border-red-200'
             : isGreenCard
-            ? 'bg-emerald-50 border-emerald-200'
-            : 'bg-white border-[#092D26]/10'
+            ? 'bg-[#EDF2F9] border-[#C2D1E5]'
+            : 'bg-white border-[#0B192C]/10'
         }`}
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -1914,8 +1914,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
               isRedCard
                 ? 'bg-red-600 text-white'
                 : isGreenCard
-                ? 'bg-[#155C47] text-white'
-                : 'bg-[#F8F0DF] text-[#155C47] border border-[#D4AF37]/60'
+                ? 'bg-[#1B3B6F] text-white'
+                : 'bg-[#F2EFE9] text-[#1B3B6F] border border-[#C9A962]/60'
             }`}
           >
             {isRedCard ? (
@@ -1929,7 +1929,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           <div>
             <div
               className={`text-xs font-bold ${
-                isRedCard ? 'text-red-700' : isGreenCard ? 'text-[#155C47]' : 'text-[#092D26]/70'
+                isRedCard ? 'text-red-700' : isGreenCard ? 'text-[#1B3B6F]' : 'text-[#0B192C]/70'
               }`}
             >
               {isPos
@@ -1940,7 +1940,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
             </div>
             <div
               className={`text-2xl font-bold tabular-nums leading-tight ${
-                isRedCard ? 'text-red-700' : isGreenCard ? 'text-[#155C47]' : 'text-[#092D26]'
+                isRedCard ? 'text-red-700' : isGreenCard ? 'text-[#1B3B6F]' : 'text-[#0B192C]'
               }`}
             >
               {isEn ? (
@@ -1957,14 +1957,14 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           </div>
         </div>
         <div className={`text-[10px] sm:text-xs tabular-nums space-y-0.5 shrink-0 ${isEn ? 'text-right' : 'text-left'}`}>
-          <div className="text-[#092D26]/75 font-semibold">
+          <div className="text-[#0B192C]/75 font-semibold">
             {tr('دن: ', 'Days: ')}{activeWorker.days}
             {activeWorker.bundleQtyTotal > 0 ? ` · ${tr('بنڈل: ', 'Bdl: ')}${formatNumber(activeWorker.bundleQtyTotal, 0)}` : ''}
           </div>
           <div className="text-red-700 font-semibold">
             {tr('مزدوری: ', 'Wages: ')}{formatNumber(activeWorker.earned, 0)}
           </div>
-          <div className="text-[#155C47] font-semibold">
+          <div className="text-[#1B3B6F] font-semibold">
             {tr('ادائیگی / وصول: ', 'Paid/Rec: ')}{formatNumber(activeWorker.received, 0)}
           </div>
         </div>
@@ -1972,9 +1972,9 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
 
       {/* 4-Action Strip: Date | Opening | SMS | WhatsApp */}
       <div
-        className={`rounded-2xl bg-white border border-[#092D26]/10 shadow-xs grid grid-cols-4 divide-x ${
+        className={`rounded-2xl bg-white border border-[#0B192C]/10 shadow-xs grid grid-cols-4 divide-x ${
           isEn ? '' : 'divide-x-reverse'
-        } divide-[#092D26]/10`}
+        } divide-[#0B192C]/10`}
       >
         <button
           type="button"
@@ -1983,54 +1983,54 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
             isEn ? 'rounded-l-2xl' : 'rounded-r-2xl'
           } ${
             showDateFilter || filterDate
-              ? 'bg-[#F8F0DF] text-[#092D26]'
-              : 'text-[#092D26]/80 hover:bg-[#F8F0DF]/40'
+              ? 'bg-[#F2EFE9] text-[#0B192C]'
+              : 'text-[#0B192C]/80 hover:bg-[#F2EFE9]/40'
           }`}
         >
-          <Calendar className="w-4 h-4 text-[#8F6E17]" />
+          <Calendar className="w-4 h-4 text-[#8B6D2E]" />
           <span>{tr('تاریخ', 'Date')}</span>
         </button>
         <button
           type="button"
           onClick={() => openEntrySheet('opening')}
-          className="py-2.5 flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#8F6E17] hover:bg-[#F8F0DF]/50 cursor-pointer"
+          className="py-2.5 flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#8B6D2E] hover:bg-[#F2EFE9]/50 cursor-pointer"
         >
-          <History className="w-4 h-4 text-[#8F6E17]" />
+          <History className="w-4 h-4 text-[#8B6D2E]" />
           <span>{tr('سابقہ حساب', 'Old Balance')}</span>
         </button>
         <button
           type="button"
           onClick={() => handleSmsWorker(activeWorker)}
-          className="py-2.5 flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#092D26]/80 hover:bg-[#F8F0DF]/40 cursor-pointer"
+          className="py-2.5 flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#0B192C]/80 hover:bg-[#F2EFE9]/40 cursor-pointer"
         >
-          <MessageSquare className="w-4 h-4 text-[#092D26]" />
+          <MessageSquare className="w-4 h-4 text-[#0B192C]" />
           <span>{tr('ایس ایم ایس', 'SMS')}</span>
         </button>
         <button
           type="button"
           onClick={() => openWhatsAppShare(activeWorker.phone, getWorkerShareText(activeWorker))}
-          className={`py-2.5 flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#155C47] hover:bg-emerald-50/60 cursor-pointer ${
+          className={`py-2.5 flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#1B3B6F] hover:bg-[#EDF2F9]/60 cursor-pointer ${
             isEn ? 'rounded-r-2xl' : 'rounded-l-2xl'
           }`}
         >
-          <MessageCircle className="w-4 h-4 text-[#155C47]" />
+          <MessageCircle className="w-4 h-4 text-[#1B3B6F]" />
           <span>{tr('واٹس ایپ', 'WhatsApp')}</span>
         </button>
       </div>
 
       {showDateFilter && (
-        <div className="flex items-center gap-2 bg-white rounded-xl p-2 border border-[#D4AF37]/50">
+        <div className="flex items-center gap-2 bg-white rounded-xl p-2 border border-[#C9A962]/50">
           <input
             type="date"
             value={filterDate}
             onChange={(e) => setFilterDate(e.target.value)}
-            className="flex-1 h-[36px] rounded-lg border border-[#092D26]/20 px-2.5 text-xs font-num"
+            className="flex-1 h-[36px] rounded-lg border border-[#0B192C]/20 px-2.5 text-xs font-num"
           />
           {filterDate && (
             <button
               type="button"
               onClick={() => setFilterDate('')}
-              className="h-[36px] px-3 rounded-lg bg-[#F8F0DF] text-xs font-bold text-[#092D26] cursor-pointer"
+              className="h-[36px] px-3 rounded-lg bg-[#F2EFE9] text-xs font-bold text-[#0B192C] cursor-pointer"
             >
               {tr('صاف', 'Clear')}
             </button>
@@ -2041,7 +2041,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
       {/* Search Box */}
       <div className="relative">
         <Search
-          className={`w-3.5 h-3.5 text-[#092D26]/45 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
+          className={`w-3.5 h-3.5 text-[#0B192C]/45 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
             isEn ? 'left-3' : 'right-3'
           }`}
         />
@@ -2050,33 +2050,33 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           value={detailQuery}
           onChange={(e) => setDetailQuery(e.target.value)}
           placeholder={tr('جگہ یا نوٹ تلاش کریں...', 'Search site or note...')}
-          className={`w-full h-[36px] rounded-xl bg-white border border-[#092D26]/15 text-xs focus:outline-none focus:border-[#155C47] ${
+          className={`w-full h-[36px] rounded-xl bg-white border border-[#0B192C]/15 text-xs focus:outline-none focus:border-[#1B3B6F] ${
             isEn ? 'pl-8 pr-3' : 'pr-8 pl-3'
           }`}
         />
       </div>
 
       {/* Clean Entry History Table */}
-      <div className="rounded-2xl bg-white border border-[#092D26]/10 overflow-hidden shadow-xs">
-        <div className="grid grid-cols-[1.65fr_0.75fr_0.75fr] px-3 py-2 bg-[#F8F0DF]/75 border-b border-[#092D26]/10 text-[11px] font-bold text-[#092D26]/80">
+      <div className="rounded-2xl bg-white border border-[#0B192C]/10 overflow-hidden shadow-xs">
+        <div className="grid grid-cols-[1.65fr_0.75fr_0.75fr] px-3 py-2 bg-[#F2EFE9]/75 border-b border-[#0B192C]/10 text-[11px] font-bold text-[#0B192C]/80">
           <div>{tr('تاریخ و وقت', 'Date & Time')}</div>
           <div className="text-center text-red-700">{tr('مزدوری', 'Wages')}</div>
-          <div className="text-center text-[#155C47]">{tr('ادائیگی', 'Paid')}</div>
+          <div className="text-center text-[#1B3B6F]">{tr('ادائیگی', 'Paid')}</div>
         </div>
 
         {activeRows.length === 0 ? (
-          <div className="p-8 text-center text-xs sm:text-sm text-[#092D26]/55 space-y-1">
+          <div className="p-8 text-center text-xs sm:text-sm text-[#0B192C]/55 space-y-1">
             <p className="font-semibold">{tr('ابھی کوئی حاضری یا ادائیگی درج نہیں۔', 'No attendance or payment entries yet.')}</p>
             <p className="text-[11px]">
               {tr('نیچے ', 'Tap ')}
-              <strong className="text-[#092D26]">{tr('حاضری / دیہاڑی', 'Attendance / Wage')}</strong>
+              <strong className="text-[#0B192C]">{tr('حاضری / دیہاڑی', 'Attendance / Wage')}</strong>
               {tr(' یا ', ' or ')}
-              <strong className="text-[#155C47]">{tr('ادائیگی / وصول', 'Pay / Receive')}</strong>
+              <strong className="text-[#1B3B6F]">{tr('ادائیگی / وصول', 'Pay / Receive')}</strong>
               {tr(' بٹن دبائیں۔', ' below.')}
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#092D26]/8">
+          <div className="divide-y divide-[#0B192C]/8">
             {activeRows.map((row) => {
               const wk = getUrduWeekday(row.date);
               return (
@@ -2095,20 +2095,20 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       row
                     )
                   }
-                  className={`w-full grid grid-cols-[1.65fr_0.75fr_0.75fr] items-stretch hover:bg-[#F8F0DF]/40 transition-colors cursor-pointer ${
+                  className={`w-full grid grid-cols-[1.65fr_0.75fr_0.75fr] items-stretch hover:bg-[#F2EFE9]/40 transition-colors cursor-pointer ${
                     isEn ? 'text-left' : 'text-right'
                   }`}
                 >
                   <div className="px-2.5 py-2.5 min-w-0 space-y-0.5">
-                    <div className="text-[11px] font-semibold text-[#092D26] leading-snug">
+                    <div className="text-[11px] font-semibold text-[#0B192C] leading-snug">
                       <span className="font-num">
                         {formatDisplayDate(row.date, settings.dateFormat)}
                       </span>
-                      {wk ? <span className={`text-[#8F6E17] ${isEn ? 'ml-1' : 'mr-1'}`}>({wk})</span> : null}
+                      {wk ? <span className={`text-[#8B6D2E] ${isEn ? 'ml-1' : 'mr-1'}`}>({wk})</span> : null}
                     </div>
 
                     {row.isOpening ? (
-                      <div className="text-[10px] font-bold text-[#8F6E17] inline-flex items-center gap-1">
+                      <div className="text-[10px] font-bold text-[#8B6D2E] inline-flex items-center gap-1">
                         <History className="w-3 h-3" />
                         <span>
                           {row.notes ||
@@ -2118,8 +2118,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         </span>
                       </div>
                     ) : row.isBundle ? (
-                      <div className="text-[10px] font-bold text-[#092D26] inline-flex items-center gap-1 flex-wrap">
-                        <Package className="w-3 h-3 text-[#8F6E17]" />
+                      <div className="text-[10px] font-bold text-[#0B192C] inline-flex items-center gap-1 flex-wrap">
+                        <Package className="w-3 h-3 text-[#8B6D2E]" />
                         <span>
                           {tr(
                             `بنڈل چانٹی: ${formatNumber(row.bundleQty, 2)} × ${formatNumber(row.bundleRate, 2)} روپے`,
@@ -2131,8 +2131,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       row.entry.status === 'absent' ? (
                         <div className="text-[10px] font-bold text-red-600">{tr('غیر حاضر', 'Absent')}</div>
                       ) : (
-                        <div className="text-[10px] text-[#092D26]/65 inline-flex items-center gap-1 flex-wrap">
-                          <Clock className="w-3 h-3 text-[#155C47]" />
+                        <div className="text-[10px] text-[#0B192C]/65 inline-flex items-center gap-1 flex-wrap">
+                          <Clock className="w-3 h-3 text-[#1B3B6F]" />
                           <span>
                             {formatClockTime24To12(row.startTime)} {isEn ? '→' : '←'}{' '}
                             {formatClockTime24To12(row.endTime)} ·{' '}
@@ -2141,13 +2141,13 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         </div>
                       )
                     ) : (
-                      <div className="text-[10px] text-[#155C47] font-semibold">
+                      <div className="text-[10px] text-[#1B3B6F] font-semibold">
                         {row.notes || activePhrases.payRowLabel}
                       </div>
                     )}
 
                     {(row.location || (!row.isPaymentOnly && !row.isOpening && row.notes && (!row.isBundle || row.notes !== 'بنڈل چانٹی'))) && (
-                      <div className="text-[10px] text-[#092D26]/60 truncate">
+                      <div className="text-[10px] text-[#0B192C]/60 truncate">
                         {[row.location, !row.isPaymentOnly && (!row.isBundle || row.notes !== 'بنڈل چانٹی') ? row.notes : '']
                           .filter(Boolean)
                           .join(' · ')}
@@ -2157,10 +2157,10 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     <span
                       className={`inline-block mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${
                         row.runningBalance === 0
-                          ? 'bg-[#F8F0DF] text-[#092D26]/70'
+                          ? 'bg-[#F2EFE9] text-[#0B192C]/70'
                           : (activeWorker.role === 'contractor' ? row.runningBalance < 0 : row.runningBalance > 0)
                           ? 'bg-red-50 text-red-700'
-                          : 'bg-emerald-50 text-[#155C47]'
+                          : 'bg-[#EDF2F9] text-[#1B3B6F]'
                       }`}
                     >
                       {row.runningBalance > 0
@@ -2173,7 +2173,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
 
                   <div
                     className={`px-1.5 py-2.5 flex items-center justify-center text-sm font-bold tabular-nums ${
-                      row.earned > 0 ? 'bg-red-50/60 text-red-700' : 'text-[#092D26]/20'
+                      row.earned > 0 ? 'bg-red-50/60 text-red-700' : 'text-[#0B192C]/20'
                     }`}
                   >
                     {row.earned > 0 ? formatNumber(row.earned, 0) : '—'}
@@ -2181,7 +2181,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
 
                   <div
                     className={`px-1.5 py-2.5 flex items-center justify-center text-sm font-bold tabular-nums ${
-                      row.received > 0 ? 'bg-emerald-50/65 text-[#155C47]' : 'text-[#092D26]/20'
+                      row.received > 0 ? 'bg-[#EDF2F9]/65 text-[#1B3B6F]' : 'text-[#0B192C]/20'
                     }`}
                   >
                     {row.received > 0 ? formatNumber(row.received, 0) : '—'}
@@ -2198,7 +2198,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
         createPortal(
           <div
             dir={dir}
-            className={`no-print fixed bottom-[calc(52px+env(safe-area-inset-bottom))] lg:bottom-0 right-0 left-0 z-30 bg-[#F8F0DF]/95 backdrop-blur-md border-t border-[#092D26]/10 px-3 py-2 ${
+            className={`no-print fixed bottom-[calc(52px+env(safe-area-inset-bottom))] lg:bottom-0 right-0 left-0 z-30 bg-[#F2EFE9]/95 backdrop-blur-md border-t border-[#0B192C]/10 px-3 py-2 ${
               isEn ? 'lg:left-64 xl:left-72' : 'lg:right-64 xl:right-72'
             }`}
           >
@@ -2206,7 +2206,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
               <button
                 type="button"
                 onClick={() => openEntrySheet('attendance')}
-                className="h-[46px] rounded-2xl bg-[#092D26] hover:bg-[#0d3d33] text-[#E4C56E] font-bold text-xs sm:text-sm shadow-md inline-flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] transition-all px-1.5"
+                className="h-[46px] rounded-2xl bg-[#0B192C] hover:bg-[#1B3B6F] text-[#E5CF97] font-bold text-xs sm:text-sm shadow-md inline-flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] transition-all px-1.5"
               >
                 <Plus className="w-4 h-4 shrink-0" strokeWidth={2.5} />
                 <span className="truncate">{tr('حاضری / دیہاڑی', 'Attendance')}</span>
@@ -2214,7 +2214,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
               <button
                 type="button"
                 onClick={() => openEntrySheet('bundle')}
-                className="h-[46px] rounded-2xl bg-[#D4AF37] hover:bg-[#E4C56E] text-[#092D26] font-bold text-xs sm:text-sm shadow-md inline-flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] transition-all px-1.5"
+                className="h-[46px] rounded-2xl bg-[#C9A962] hover:bg-[#E5CF97] text-[#0B192C] font-bold text-xs sm:text-sm shadow-md inline-flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] transition-all px-1.5"
               >
                 <Package className="w-4 h-4 shrink-0" strokeWidth={2.3} />
                 <span className="truncate">{tr('بنڈل مزدوری', 'Bundle Wage')}</span>
@@ -2222,7 +2222,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
               <button
                 type="button"
                 onClick={() => openEntrySheet('payment')}
-                className="h-[46px] rounded-2xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-xs sm:text-sm shadow-md inline-flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] transition-all px-1.5"
+                className="h-[46px] rounded-2xl bg-[#1B3B6F] hover:bg-[#0B192C] text-white font-bold text-xs sm:text-sm shadow-md inline-flex items-center justify-center gap-1 cursor-pointer active:scale-[0.98] transition-all px-1.5"
               >
                 <ArrowDown className="w-4 h-4 shrink-0" strokeWidth={2.5} />
                 <span className="truncate">{tr('ادائیگی / وصول', 'Pay / Receive')}</span>
@@ -2238,20 +2238,20 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
         createPortal(
           <div
             dir={dir}
-            className="no-print fixed inset-0 z-[105] bg-[#F8F0DF] flex flex-col max-w-lg mx-auto shadow-2xl animate-fade-in"
+            className="no-print fixed inset-0 z-[105] bg-[#F2EFE9] flex flex-col max-w-lg mx-auto shadow-2xl animate-fade-in"
           >
-            <div className="flex items-center justify-between px-4 h-[54px] bg-white border-b border-[#092D26]/10 shrink-0">
+            <div className="flex items-center justify-between px-4 h-[54px] bg-white border-b border-[#0B192C]/10 shrink-0">
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={closeSheet}
-                  className="w-9 h-9 rounded-xl bg-[#F8F0DF] text-[#092D26] flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 rounded-xl bg-[#F2EFE9] text-[#0B192C] flex items-center justify-center cursor-pointer"
                   aria-label={tr('واپس', 'Back')}
                 >
                   <ArrowRight className={`w-5 h-5 ${isEn ? 'rotate-180' : ''}`} />
                 </button>
                 <div>
-                  <h3 className="text-base font-bold text-[#092D26]">
+                  <h3 className="text-base font-bold text-[#0B192C]">
                     {sheetMode === 'opening'
                       ? editingEntryId
                         ? tr('سابقہ حساب میں ترمیم', 'Edit Previous Balance')
@@ -2268,7 +2268,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       ? tr('حاضری میں ترمیم', 'Edit Attendance')
                       : tr('آج کی حاضری اور دیہاڑی', "Today's Attendance & Wage")}
                   </h3>
-                  <div className="text-[10px] text-[#092D26]/60">
+                  <div className="text-[10px] text-[#0B192C]/60">
                     {activeWorker.name} ({activePhrases.roleLabel})
                   </div>
                 </div>
@@ -2297,17 +2297,17 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
             >
               {/* Date + Weekday Pill */}
               <label
-                className={`relative w-full rounded-2xl bg-white border border-[#092D26]/15 px-4 flex items-center justify-between text-sm font-bold text-[#092D26] cursor-pointer shadow-xs overflow-hidden ${
+                className={`relative w-full rounded-2xl bg-white border border-[#0B192C]/15 px-4 flex items-center justify-between text-sm font-bold text-[#0B192C] cursor-pointer shadow-xs overflow-hidden ${
                   sheetMode === 'opening' || sheetMode === 'bundle' ? 'h-[40px]' : 'h-[44px]'
                 }`}
               >
                 <span className="inline-flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-[#155C47]" />
+                  <Calendar className="w-4 h-4 text-[#1B3B6F]" />
                   <span>{tr('تاریخ', 'Date')}</span>
                 </span>
                 <span className="inline-flex items-center gap-2">
                   <span className="font-num">{formatDisplayDate(date, settings.dateFormat)}</span>
-                  <span className="text-xs text-[#8F6E17]">({tr('بروز ', '')}{getUrduWeekday(date)})</span>
+                  <span className="text-xs text-[#8B6D2E]">({tr('بروز ', '')}{getUrduWeekday(date)})</span>
                 </span>
                 <input
                   type="date"
@@ -2335,8 +2335,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                           p.k === 'absent' && status === 'absent'
                             ? 'bg-red-600 text-white border-red-600'
                             : p.k === 'half' && status === 'partial'
-                            ? 'bg-[#D4AF37] text-[#092D26] border-[#D4AF37]'
-                            : 'bg-white text-[#092D26] border-[#092D26]/15 hover:bg-[#F8F0DF]'
+                            ? 'bg-[#C9A962] text-[#0B192C] border-[#C9A962]'
+                            : 'bg-white text-[#0B192C] border-[#0B192C]/15 hover:bg-[#F2EFE9]'
                         }`}
                       >
                         {p.label}
@@ -2345,50 +2345,50 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                   </div>
 
                   {status !== 'absent' && (
-                    <div className="grid grid-cols-2 gap-2.5 bg-white p-3 rounded-2xl border border-[#092D26]/10">
+                    <div className="grid grid-cols-2 gap-2.5 bg-white p-3 rounded-2xl border border-[#0B192C]/10">
                       <div>
-                        <label className="block text-xs font-semibold text-[#092D26]/70 mb-1">
+                        <label className="block text-xs font-semibold text-[#0B192C]/70 mb-1">
                           {tr('شروع وقت', 'Start Time')}
                         </label>
                         <input
                           type="time"
                           value={startTime}
                           onChange={(e) => setStartTime(e.target.value)}
-                          className="w-full h-[42px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-3 text-sm font-num"
+                          className="w-full h-[42px] rounded-xl border border-[#0B192C]/20 bg-[#F2EFE9]/35 px-3 text-sm font-num"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#092D26]/70 mb-1">
+                        <label className="block text-xs font-semibold text-[#0B192C]/70 mb-1">
                           {tr('ختم وقت', 'End Time')}
                         </label>
                         <input
                           type="time"
                           value={endTime}
                           onChange={(e) => setEndTime(e.target.value)}
-                          className="w-full h-[42px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-3 text-sm font-num"
+                          className="w-full h-[42px] rounded-xl border border-[#0B192C]/20 bg-[#F2EFE9]/35 px-3 text-sm font-num"
                         />
                       </div>
                     </div>
                   )}
 
                   {/* Daily Wage & Auto Hourly Rate */}
-                  <div className="grid grid-cols-2 gap-2.5 bg-white p-3 rounded-2xl border border-[#092D26]/10">
+                  <div className="grid grid-cols-2 gap-2.5 bg-white p-3 rounded-2xl border border-[#0B192C]/10">
                     <div>
-                      <label className="block text-xs font-semibold text-[#092D26]/70 mb-1">
+                      <label className="block text-xs font-semibold text-[#0B192C]/70 mb-1">
                         {tr('دیہاڑی (روپے)', 'Daily Wage (Rs)')}
                       </label>
                       <input
                         type="number"
                         value={dailyWageInput}
                         onChange={(e) => setDailyWageInput(e.target.value)}
-                        className="w-full h-[42px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-3 text-sm font-bold font-num"
+                        className="w-full h-[42px] rounded-xl border border-[#0B192C]/20 bg-[#F2EFE9]/35 px-3 text-sm font-bold font-num"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#092D26]/70 mb-1">
+                      <label className="block text-xs font-semibold text-[#0B192C]/70 mb-1">
                         {tr('فی گھنٹہ (خودکار)', 'Hourly Rate (Auto)')}
                       </label>
-                      <div className="w-full h-[42px] rounded-xl bg-[#F8F0DF]/70 border border-[#D4AF37]/40 px-3 flex items-center text-sm font-bold text-[#092D26] font-num">
+                      <div className="w-full h-[42px] rounded-xl bg-[#F2EFE9]/70 border border-[#C9A962]/40 px-3 flex items-center text-sm font-bold text-[#0B192C] font-num">
                         {formatMoney(hourlyRate, false)}
                       </div>
                     </div>
@@ -2396,8 +2396,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
 
                   {/* Cash Given / Location / Notes */}
                   <div className="grid grid-cols-2 gap-2.5">
-                    <div className="bg-white p-3 rounded-2xl border border-[#092D26]/10">
-                      <label className="block text-xs font-semibold text-[#155C47] mb-1">
+                    <div className="bg-white p-3 rounded-2xl border border-[#0B192C]/10">
+                      <label className="block text-xs font-semibold text-[#1B3B6F] mb-1">
                         {tr('آج ادائیگی / وصول', "Today's Payment")}
                       </label>
                       <input
@@ -2405,11 +2405,11 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         value={receivedInput}
                         onChange={(e) => setReceivedInput(e.target.value)}
                         placeholder="0"
-                        className="w-full h-[42px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-3 text-sm font-bold font-num"
+                        className="w-full h-[42px] rounded-xl border border-[#0B192C]/20 bg-[#F2EFE9]/35 px-3 text-sm font-bold font-num"
                       />
                     </div>
-                    <div className="bg-white p-3 rounded-2xl border border-[#092D26]/10">
-                      <label className="block text-xs font-semibold text-[#092D26]/70 mb-1">
+                    <div className="bg-white p-3 rounded-2xl border border-[#0B192C]/10">
+                      <label className="block text-xs font-semibold text-[#0B192C]/70 mb-1">
                         {tr('کام کی جگہ (اختیاری)', 'Work Site (optional)')}
                       </label>
                       <input
@@ -2417,7 +2417,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         value={location}
                         onChange={(e) => setLocation(e.target.value)}
                         placeholder={tr('جگہ...', 'Site...')}
-                        className="w-full h-[42px] rounded-xl border border-[#092D26]/20 bg-[#F8F0DF]/35 px-3 text-sm"
+                        className="w-full h-[42px] rounded-xl border border-[#0B192C]/20 bg-[#F2EFE9]/35 px-3 text-sm"
                       />
                     </div>
                   </div>
@@ -2427,14 +2427,14 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder={tr('نوٹ (اختیاری)', 'Note (optional)')}
-                    className="w-full h-[44px] rounded-2xl bg-white border border-[#092D26]/15 px-4 text-sm"
+                    className="w-full h-[44px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm"
                   />
 
                   {/* Live Summary Strip with Previous Balance Carry-Forward */}
-                  <div className="rounded-2xl bg-[#092D26] text-white p-3.5 border border-[#D4AF37]/50 space-y-2.5">
+                  <div className="rounded-2xl bg-[#0B192C] text-white p-3.5 border border-[#C9A962]/50 space-y-2.5">
                     <div className="grid grid-cols-3 gap-2 text-center">
                       <div>
-                        <div className="text-[10px] text-[#E4C56E]">{tr('پچھلا بقایا', 'Previous Bal')}</div>
+                        <div className="text-[10px] text-[#E5CF97]">{tr('پچھلا بقایا', 'Previous Bal')}</div>
                         <div className="text-xs font-bold mt-0.5 tabular-nums">
                           {previousBalanceForSheet === 0
                             ? '0'
@@ -2444,7 +2444,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         </div>
                       </div>
                       <div className="border-x border-white/15">
-                        <div className="text-[10px] text-[#E4C56E]">{tr('آج کی مزدوری', "Today's Wage")}</div>
+                        <div className="text-[10px] text-[#E5CF97]">{tr('آج کی مزدوری', "Today's Wage")}</div>
                         <div className="text-xs sm:text-sm font-bold mt-0.5 tabular-nums">
                           {status === 'absent'
                             ? tr('غیر حاضر', 'Absent')
@@ -2452,7 +2452,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         </div>
                       </div>
                       <div>
-                        <div className="text-[10px] text-[#E4C56E]">
+                        <div className="text-[10px] text-[#E5CF97]">
                           {liveCalc.received > 0 ? tr('ادائیگی / وصول', 'Payment') : tr('وقت', 'Duration')}
                         </div>
                         <div className="text-xs sm:text-sm font-bold mt-0.5 tabular-nums">
@@ -2465,7 +2465,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       </div>
                     </div>
                     <div className="pt-2 border-t border-white/15 flex items-center justify-between text-xs font-bold">
-                      <span className="text-[#E4C56E]">
+                      <span className="text-[#E5CF97]">
                         {projectedTotalBalance > 0
                           ? tr(`کل (${activePhrases.posShort}):`, `Total (${activePhrases.posShort}):`)
                           : projectedTotalBalance < 0
@@ -2490,16 +2490,16 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         isEn ? 'text-left' : 'text-right'
                       } ${
                         bundleActiveField === 'rate'
-                          ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/25'
-                          : 'border-[#092D26]/15'
+                          ? 'border-[#C9A962] ring-2 ring-[#C9A962]/25'
+                          : 'border-[#0B192C]/15'
                       }`}
                     >
-                      <div className="text-[11px] font-bold text-[#8F6E17]">
+                      <div className="text-[11px] font-bold text-[#8B6D2E]">
                         {tr('فی بنڈل ریٹ (روپے)', 'Rate / Bundle (Rs)')}
                       </div>
                       <div
                         dir="ltr"
-                        className={`text-2xl font-bold text-[#092D26] font-num truncate mt-0.5 ${
+                        className={`text-2xl font-bold text-[#0B192C] font-num truncate mt-0.5 ${
                           isEn ? 'text-right' : 'text-left'
                         }`}
                       >
@@ -2514,16 +2514,16 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         isEn ? 'text-left' : 'text-right'
                       } ${
                         bundleActiveField === 'qty'
-                          ? 'border-[#155C47] ring-2 ring-[#155C47]/20'
-                          : 'border-[#092D26]/15'
+                          ? 'border-[#1B3B6F] ring-2 ring-[#1B3B6F]/20'
+                          : 'border-[#0B192C]/15'
                       }`}
                     >
-                      <div className="text-[11px] font-bold text-[#155C47]">
+                      <div className="text-[11px] font-bold text-[#1B3B6F]">
                         {tr('بنڈل کی تعداد', 'Bundle Quantity')}
                       </div>
                       <div
                         dir="ltr"
-                        className={`text-2xl font-bold text-[#092D26] font-num truncate mt-0.5 ${
+                        className={`text-2xl font-bold text-[#0B192C] font-num truncate mt-0.5 ${
                           isEn ? 'text-right' : 'text-left'
                         }`}
                       >
@@ -2532,11 +2532,11 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     </button>
                   </div>
 
-                  <div className="rounded-xl bg-[#F8F0DF]/80 border border-[#D4AF37]/45 px-3.5 py-2 flex items-center justify-between text-xs font-bold text-[#092D26] tabular-nums">
+                  <div className="rounded-xl bg-[#F2EFE9]/80 border border-[#C9A962]/45 px-3.5 py-2 flex items-center justify-between text-xs font-bold text-[#0B192C] tabular-nums">
                     <span>
                       {formatNumber(bundleQtyVal, 2)} {tr('بنڈل', 'bundles')} × {formatMoney(bundleRateVal)}
                     </span>
-                    <span className="text-sm text-[#155C47]">
+                    <span className="text-sm text-[#1B3B6F]">
                       = {formatMoney(bundleTotalVal)}
                     </span>
                   </div>
@@ -2546,11 +2546,11 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder={tr('تفصیل (مثلاً: بنڈل چانٹی)', 'Note (e.g., Bundle Sorting)')}
-                    className="w-full h-[40px] rounded-2xl bg-white border border-[#092D26]/15 px-4 text-sm focus:outline-none focus:border-[#155C47]"
+                    className="w-full h-[40px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm focus:outline-none focus:border-[#1B3B6F]"
                   />
 
-                  <div className="rounded-2xl bg-[#092D26] text-white px-3.5 py-2.5 border border-[#D4AF37]/50 flex items-center justify-between text-xs font-bold">
-                    <span className="text-[#E4C56E]">
+                  <div className="rounded-2xl bg-[#0B192C] text-white px-3.5 py-2.5 border border-[#C9A962]/50 flex items-center justify-between text-xs font-bold">
+                    <span className="text-[#E5CF97]">
                       {projectedTotalBalance > 0
                         ? tr(`نیا کل (${activePhrases.posShort}):`, `New Total (${activePhrases.posShort}):`)
                         : projectedTotalBalance < 0
@@ -2573,7 +2573,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       className={`h-[38px] rounded-xl text-[11px] font-bold border cursor-pointer transition-colors ${
                         openingType === 'earned'
                           ? 'bg-red-600 text-white border-red-600 shadow-xs'
-                          : 'bg-white text-[#092D26] border-[#092D26]/15'
+                          : 'bg-white text-[#0B192C] border-[#0B192C]/15'
                       }`}
                     >
                       {tr(`پرانی مزدوری (${activePhrases.posShort})`, `Old Wages (${activePhrases.posShort})`)}
@@ -2583,8 +2583,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       onClick={() => setOpeningType('advance')}
                       className={`h-[38px] rounded-xl text-[11px] font-bold border cursor-pointer transition-colors ${
                         openingType === 'advance'
-                          ? 'bg-[#155C47] text-white border-[#155C47] shadow-xs'
-                          : 'bg-white text-[#092D26] border-[#092D26]/15'
+                          ? 'bg-[#1B3B6F] text-white border-[#1B3B6F] shadow-xs'
+                          : 'bg-white text-[#0B192C] border-[#0B192C]/15'
                       }`}
                     >
                       {tr(`سابقہ ایڈوانس (${activePhrases.negShort})`, `Old Advance (${activePhrases.negShort})`)}
@@ -2594,20 +2594,20 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                   {/* Built-in Calculator Amount Display */}
                   <div
                     className={`rounded-2xl bg-white border-2 px-4 py-2.5 shadow-xs ${
-                      openingType === 'earned' ? 'border-red-300' : 'border-emerald-300'
+                      openingType === 'earned' ? 'border-red-300' : 'border-[#9CB4D4]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`text-sm font-bold ${
-                          openingType === 'earned' ? 'text-red-700' : 'text-[#155C47]'
+                          openingType === 'earned' ? 'text-red-700' : 'text-[#1B3B6F]'
                         }`}
                       >
                         {tr('روپے', 'Rs')}
                       </span>
                       <div
                         dir="ltr"
-                        className={`text-2xl font-bold text-[#092D26] font-num tracking-wide truncate ${
+                        className={`text-2xl font-bold text-[#0B192C] font-num tracking-wide truncate ${
                           isEn ? 'text-right' : 'text-left'
                         }`}
                       >
@@ -2615,7 +2615,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       </div>
                     </div>
                     {/[+\-×÷]/.test(receivedInput.slice(1)) && (
-                      <div className={`text-xs font-bold text-[#155C47] mt-0.5 tabular-nums ${isEn ? 'text-right' : 'text-left'}`}>
+                      <div className={`text-xs font-bold text-[#1B3B6F] mt-0.5 tabular-nums ${isEn ? 'text-right' : 'text-left'}`}>
                         = {formatMoney(evaluateCalcExpression(receivedInput))}
                       </div>
                     )}
@@ -2630,11 +2630,11 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                         ? tr('تفصیل (مثلاً: پچھلے ہفتے کی باقی مزدوری)', 'Note (e.g., Last week wages due)')
                         : tr('تفصیل (مثلاً: پہلے دی گئی پیشگی رقم)', 'Note (e.g., Earlier advance paid)')
                     }
-                    className="w-full h-[40px] rounded-2xl bg-white border border-[#092D26]/15 px-4 text-sm focus:outline-none focus:border-[#155C47]"
+                    className="w-full h-[40px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm focus:outline-none focus:border-[#1B3B6F]"
                   />
 
-                  <div className="rounded-2xl bg-[#092D26] text-white px-3.5 py-2.5 border border-[#D4AF37]/50 flex items-center justify-between text-xs font-bold">
-                    <span className="text-[#E4C56E]">
+                  <div className="rounded-2xl bg-[#0B192C] text-white px-3.5 py-2.5 border border-[#C9A962]/50 flex items-center justify-between text-xs font-bold">
+                    <span className="text-[#E5CF97]">
                       {projectedTotalBalance > 0
                         ? tr(`نیا کل (${activePhrases.posShort}):`, `New Total (${activePhrases.posShort}):`)
                         : projectedTotalBalance < 0
@@ -2650,8 +2650,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                 </>
               ) : (
                 <>
-                  <div className="rounded-2xl bg-white border-2 border-[#155C47]/40 p-4 space-y-1">
-                    <label className="text-xs font-bold text-[#155C47]">
+                  <div className="rounded-2xl bg-white border-2 border-[#1B3B6F]/40 p-4 space-y-1">
+                    <label className="text-xs font-bold text-[#1B3B6F]">
                       {activePhrases.payLabel}
                     </label>
                     <input
@@ -2660,7 +2660,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       onChange={(e) => setReceivedInput(e.target.value)}
                       placeholder={tr('مثلاً: 1000', 'e.g., 1000')}
                       autoFocus
-                      className="w-full h-[50px] rounded-xl bg-[#F8F0DF]/40 px-3 text-2xl font-bold text-[#092D26] font-num focus:outline-none"
+                      className="w-full h-[50px] rounded-xl bg-[#F2EFE9]/40 px-3 text-2xl font-bold text-[#0B192C] font-num focus:outline-none"
                     />
                   </div>
                   <input
@@ -2668,10 +2668,10 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder={tr('تفصیل (مثلاً: ادائیگی، وصول، پیشگی، مکمل حساب)', 'Note (e.g., payment, advance, settlement)')}
-                    className="w-full h-[46px] rounded-2xl bg-white border border-[#092D26]/15 px-4 text-sm"
+                    className="w-full h-[46px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm"
                   />
                   {/* Live Carry-Forward Preview for Payment */}
-                  <div className="rounded-2xl bg-[#092D26] text-white p-3.5 border border-[#D4AF37]/50 space-y-1.5 text-xs">
+                  <div className="rounded-2xl bg-[#0B192C] text-white p-3.5 border border-[#C9A962]/50 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="text-white/75">{tr('پچھلا بقایا:', 'Previous Balance:')}</span>
                       <span className="font-bold tabular-nums">
@@ -2688,12 +2688,12 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                           ? tr('اب وصول شدہ رقم:', 'Received Now:')
                           : tr('اب دی گئی رقم:', 'Paid Now:')}
                       </span>
-                      <span className="font-bold tabular-nums text-[#E4C56E]">
+                      <span className="font-bold tabular-nums text-[#E5CF97]">
                         {formatMoney(liveCalc.received, false)}
                       </span>
                     </div>
                     <div className="pt-1.5 border-t border-white/15 flex items-center justify-between font-bold">
-                      <span className="text-[#E4C56E]">
+                      <span className="text-[#E5CF97]">
                         {projectedTotalBalance > 0
                           ? tr(`اب (${activePhrases.posShort}):`, `Now (${activePhrases.posShort}):`)
                           : projectedTotalBalance < 0
@@ -2712,7 +2712,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
             </div>
 
             <div
-              className={`bg-white border-t border-[#092D26]/10 px-3 ${
+              className={`bg-white border-t border-[#0B192C]/10 px-3 ${
                 sheetMode === 'opening' || sheetMode === 'bundle'
                   ? 'pt-2.5 pb-4 space-y-2'
                   : 'p-3'
@@ -2725,10 +2725,10 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                   sheetMode === 'opening'
                     ? openingType === 'earned'
                       ? 'h-[46px] rounded-full bg-red-600 hover:bg-red-700 text-white'
-                      : 'h-[46px] rounded-full bg-[#155C47] hover:bg-[#092D26] text-white'
+                      : 'h-[46px] rounded-full bg-[#1B3B6F] hover:bg-[#0B192C] text-white'
                     : sheetMode === 'bundle'
-                    ? 'h-[46px] rounded-full bg-[#092D26] hover:bg-[#155C47] text-[#E4C56E]'
-                    : 'h-[48px] rounded-2xl bg-[#155C47] hover:bg-[#092D26] text-white'
+                    ? 'h-[46px] rounded-full bg-[#0B192C] hover:bg-[#1B3B6F] text-[#E5CF97]'
+                    : 'h-[48px] rounded-2xl bg-[#1B3B6F] hover:bg-[#0B192C] text-white'
                 } font-bold text-base shadow-md cursor-pointer active:scale-[0.99] transition-all`}
               >
                 {editingEntryId
@@ -2750,28 +2750,28 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                   <button
                     type="button"
                     onClick={() => pressCalcKey('C')}
-                    className="h-[46px] rounded-xl bg-[#F8F0DF] text-[#092D26] font-bold text-lg hover:bg-[#E4C56E]/40 active:scale-95 cursor-pointer"
+                    className="h-[46px] rounded-xl bg-[#F2EFE9] text-[#0B192C] font-bold text-lg hover:bg-[#E5CF97]/40 active:scale-95 cursor-pointer"
                   >
                     C
                   </button>
                   <button
                     type="button"
                     onClick={() => pressCalcKey('÷')}
-                    className="h-[46px] rounded-xl bg-[#F8F0DF] text-[#092D26] font-bold text-xl hover:bg-[#E4C56E]/40 active:scale-95 cursor-pointer"
+                    className="h-[46px] rounded-xl bg-[#F2EFE9] text-[#0B192C] font-bold text-xl hover:bg-[#E5CF97]/40 active:scale-95 cursor-pointer"
                   >
                     ÷
                   </button>
                   <button
                     type="button"
                     onClick={() => pressCalcKey('×')}
-                    className="h-[46px] rounded-xl bg-[#F8F0DF] text-[#092D26] font-bold text-xl hover:bg-[#E4C56E]/40 active:scale-95 cursor-pointer"
+                    className="h-[46px] rounded-xl bg-[#F2EFE9] text-[#0B192C] font-bold text-xl hover:bg-[#E5CF97]/40 active:scale-95 cursor-pointer"
                   >
                     ×
                   </button>
                   <button
                     type="button"
                     onClick={() => pressCalcKey('BACK')}
-                    className="h-[46px] rounded-xl bg-[#F8F0DF] text-[#092D26] flex items-center justify-center hover:bg-[#E4C56E]/40 active:scale-95 cursor-pointer"
+                    className="h-[46px] rounded-xl bg-[#F2EFE9] text-[#0B192C] flex items-center justify-center hover:bg-[#E5CF97]/40 active:scale-95 cursor-pointer"
                     aria-label={tr('مٹائیں', 'Backspace')}
                   >
                     <Delete className="w-5 h-5" />
@@ -2782,7 +2782,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       key={d}
                       type="button"
                       onClick={() => pressCalcKey(d)}
-                      className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                      className="h-[46px] rounded-xl bg-white border border-[#0B192C]/12 text-[#0B192C] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
                     >
                       {d}
                     </button>
@@ -2790,7 +2790,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                   <button
                     type="button"
                     onClick={() => pressCalcKey('-')}
-                    className="h-[46px] rounded-xl bg-[#092D26]/12 text-[#092D26] font-bold text-2xl active:scale-95 cursor-pointer"
+                    className="h-[46px] rounded-xl bg-[#0B192C]/12 text-[#0B192C] font-bold text-2xl active:scale-95 cursor-pointer"
                   >
                     −
                   </button>
@@ -2800,7 +2800,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       key={d}
                       type="button"
                       onClick={() => pressCalcKey(d)}
-                      className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                      className="h-[46px] rounded-xl bg-white border border-[#0B192C]/12 text-[#0B192C] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
                     >
                       {d}
                     </button>
@@ -2808,7 +2808,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                   <button
                     type="button"
                     onClick={() => pressCalcKey('+')}
-                    className="row-span-2 rounded-xl bg-[#092D26]/15 text-[#092D26] font-bold text-2xl active:scale-95 cursor-pointer"
+                    className="row-span-2 rounded-xl bg-[#0B192C]/15 text-[#0B192C] font-bold text-2xl active:scale-95 cursor-pointer"
                   >
                     +
                   </button>
@@ -2818,7 +2818,7 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       key={d}
                       type="button"
                       onClick={() => pressCalcKey(d)}
-                      className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                      className="h-[46px] rounded-xl bg-white border border-[#0B192C]/12 text-[#0B192C] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
                     >
                       {d}
                     </button>
@@ -2827,28 +2827,28 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                   <button
                     type="button"
                     onClick={() => pressCalcKey('0')}
-                    className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                    className="h-[46px] rounded-xl bg-white border border-[#0B192C]/12 text-[#0B192C] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
                   >
                     0
                   </button>
                   <button
                     type="button"
                     onClick={() => pressCalcKey('00')}
-                    className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-lg font-num active:scale-95 cursor-pointer shadow-2xs"
+                    className="h-[46px] rounded-xl bg-white border border-[#0B192C]/12 text-[#0B192C] font-bold text-lg font-num active:scale-95 cursor-pointer shadow-2xs"
                   >
                     00
                   </button>
                   <button
                     type="button"
                     onClick={() => pressCalcKey('.')}
-                    className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-2xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                    className="h-[46px] rounded-xl bg-white border border-[#0B192C]/12 text-[#0B192C] font-bold text-2xl font-num active:scale-95 cursor-pointer shadow-2xs"
                   >
                     .
                   </button>
                   <button
                     type="button"
                     onClick={() => pressCalcKey('=')}
-                    className="h-[46px] rounded-xl bg-[#D4AF37] text-[#092D26] font-bold text-2xl active:scale-95 cursor-pointer"
+                    className="h-[46px] rounded-xl bg-[#C9A962] text-[#0B192C] font-bold text-2xl active:scale-95 cursor-pointer"
                   >
                     =
                   </button>

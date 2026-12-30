@@ -1,11 +1,11 @@
 import type {BusinessSettings, ChakSizeRow, ChakType, CustomerRole, LabourEntry} from '../types/business';
 
 export const BRAND_COLORS = {
-  deep: '#092D26',
-  primary: '#155C47',
-  gold: '#D4AF37',
-  goldLight: '#E4C56E',
-  cream: '#F8F0DF',
+  deep: '#0B192C',
+  primary: '#1B3B6F',
+  gold: '#C9A962',
+  goldLight: '#E5CF97',
+  cream: '#F2EFE9',
   white: '#FFFFFF',
 } as const;
 
@@ -83,9 +83,9 @@ export function getCustomerRoleLabel(role?: CustomerRole, lang?: 'ur' | 'en'): s
 }
 
 export function getCustomerRoleBadgeClass(role?: CustomerRole): string {
-  if (role === 'contractor') return 'bg-[#D4AF37]/25 text-[#092D26] border border-[#D4AF37]/60';
+  if (role === 'contractor') return 'bg-[#C9A962]/25 text-[#0B192C] border border-[#C9A962]/60';
   if (role === 'worker') return 'bg-sky-50 text-sky-800 border border-sky-200';
-  return 'bg-[#F8F0DF] text-[#092D26]/75 border border-[#092D26]/10';
+  return 'bg-[#F2EFE9] text-[#0B192C]/75 border border-[#0B192C]/10';
 }
 
 /**
@@ -123,7 +123,7 @@ export function describeBalance(
       absAmount: 0,
       formattedAbs: '0',
       tone: 'settled',
-      colorClass: 'text-[#155C47]',
+      colorClass: 'text-[#1B3B6F]',
     };
   }
 
@@ -135,7 +135,7 @@ export function describeBalance(
         absAmount,
         formattedAbs,
         tone: 'due',
-        colorClass: 'text-[#155C47]',
+        colorClass: 'text-[#1B3B6F]',
       };
     }
     return {
@@ -186,7 +186,7 @@ export function describeBalance(
     absAmount,
     formattedAbs,
     tone: 'advance',
-    colorClass: 'text-[#8F6E17]',
+    colorClass: 'text-[#8B6D2E]',
   };
 }
 

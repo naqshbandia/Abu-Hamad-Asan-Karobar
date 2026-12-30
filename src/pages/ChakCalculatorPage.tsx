@@ -488,11 +488,11 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             dir={dir}
             className="no-print fixed inset-0 z-[105] flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs sm:p-4 animate-fade-in"
           >
-            <div className="w-full sm:max-w-lg max-h-[85vh] rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#092D26]/10 overflow-hidden flex flex-col">
-              <div className="w-10 h-1.5 bg-[#092D26]/15 rounded-full mx-auto mt-2.5 sm:hidden" />
-              <div className="flex items-center justify-between px-5 py-3.5 bg-[#092D26] text-white shrink-0">
+            <div className="w-full sm:max-w-lg max-h-[85vh] rounded-t-3xl sm:rounded-2xl bg-white shadow-2xl border border-[#0B192C]/10 overflow-hidden flex flex-col">
+              <div className="w-10 h-1.5 bg-[#0B192C]/15 rounded-full mx-auto mt-2.5 sm:hidden" />
+              <div className="flex items-center justify-between px-5 py-3.5 bg-[#0B192C] text-white shrink-0">
                 <div className="flex items-center gap-2">
-                  <History className="w-5 h-5 text-[#E4C56E]" />
+                  <History className="w-5 h-5 text-[#E5CF97]" />
                   <div>
                     <h3 className="text-base font-bold">
                       {tr('چک ہسٹری (حذف شدہ ریکارڈ)', 'Chak History (Archived Records)')}
@@ -517,12 +517,12 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
 
               <div className="p-4 overflow-y-auto flex-1 space-y-2.5">
                 {deletedHistoryItems.length === 0 ? (
-                  <div className="py-10 text-center text-xs sm:text-sm text-[#092D26]/55">
+                  <div className="py-10 text-center text-xs sm:text-sm text-[#0B192C]/55">
                     {tr('کوئی حذف شدہ چک ریکارڈ موجود نہیں ہے۔', 'No archived chak records found.')}
                   </div>
                 ) : (
                   <>
-                    <div className="rounded-xl bg-[#F8F0DF]/75 border border-[#D4AF37]/40 px-3.5 py-2 flex items-center justify-between text-xs font-bold text-[#092D26] tabular-nums">
+                    <div className="rounded-xl bg-[#F2EFE9]/75 border border-[#C9A962]/40 px-3.5 py-2 flex items-center justify-between text-xs font-bold text-[#0B192C] tabular-nums">
                       <span>
                         {tr('کل بلز: ', 'Total Bills: ')}
                         {deletedHistoryItems.filter((i) => i.kind === 'bill').length}
@@ -536,19 +536,19 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                         )}
                       </span>
                     </div>
-                    <div className="divide-y divide-[#092D26]/8 rounded-xl border border-[#092D26]/10 overflow-hidden">
+                    <div className="divide-y divide-[#0B192C]/8 rounded-xl border border-[#0B192C]/10 overflow-hidden">
                       {deletedHistoryItems.map((item) => (
                         <div
                           key={`${item.kind}-${item.id}`}
                           className={`px-3.5 py-2.5 flex items-center justify-between gap-2 ${
-                            item.kind === 'payment' ? 'bg-emerald-50/40' : 'bg-white'
+                            item.kind === 'payment' ? 'bg-[#EDF2F9]/40' : 'bg-white'
                           }`}
                         >
                           <div className="min-w-0">
-                            <div className="text-xs sm:text-sm font-bold text-[#092D26] truncate">
+                            <div className="text-xs sm:text-sm font-bold text-[#0B192C] truncate">
                               {item.name}
                             </div>
-                            <div className="text-[11px] text-[#092D26]/65 truncate">
+                            <div className="text-[11px] text-[#0B192C]/65 truncate">
                               {item.title} · <span className="font-num">{formatDisplayDate(item.date, settings.dateFormat)}</span>
                             </div>
                           </div>
@@ -556,12 +556,12 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                             <div className={`tabular-nums ${isEn ? 'text-right' : 'text-left'}`}>
                               <div
                                 className={`text-xs sm:text-sm font-bold ${
-                                  item.kind === 'payment' ? 'text-[#155C47]' : 'text-[#092D26]'
+                                  item.kind === 'payment' ? 'text-[#1B3B6F]' : 'text-[#0B192C]'
                                 }`}
                               >
                                 {formatMoney(item.amount, false)}
                               </div>
-                              <div className="text-[9px] text-[#092D26]/55">
+                              <div className="text-[9px] text-[#0B192C]/55">
                                 {item.kind === 'payment' ? tr('وصولی', 'Payment') : tr('بل', 'Bill')}
                               </div>
                             </div>
@@ -608,12 +608,12 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             <button
               type="button"
               onClick={() => setShowHistoryModal(true)}
-              className="h-[38px] px-3 rounded-xl bg-white border border-[#D4AF37]/70 text-[#092D26] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#F8F0DF] cursor-pointer"
+              className="h-[38px] px-3 rounded-xl bg-white border border-[#C9A962]/70 text-[#0B192C] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#F2EFE9] cursor-pointer"
             >
-              <History className="w-3.5 h-3.5 text-[#8F6E17]" />
+              <History className="w-3.5 h-3.5 text-[#8B6D2E]" />
               <span>{tr('ہسٹری', 'History')}</span>
               {deletedHistoryItems.length > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-[#092D26] text-[#E4C56E] text-[10px] font-num leading-none">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#0B192C] text-[#E5CF97] text-[10px] font-num leading-none">
                   {deletedHistoryItems.length}
                 </span>
               )}
@@ -640,14 +640,14 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
   return (
     <div className="space-y-3.5 pb-6 animate-enter">
       {/* Sticky Top Back & PDF Bar */}
-      <div className="sticky top-[56px] lg:top-0 z-20 -mx-3.5 px-3.5 py-2 bg-[#F8F0DF]/95 backdrop-blur-sm border-b border-[#092D26]/8 flex items-center justify-between gap-2">
+      <div className="sticky top-[56px] lg:top-0 z-20 -mx-3.5 px-3.5 py-2 bg-[#F2EFE9]/95 backdrop-blur-sm border-b border-[#0B192C]/8 flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => {
             setCustomerId('');
             window.scrollTo({top: 0, behavior: 'auto'});
           }}
-          className="h-[38px] px-3.5 rounded-xl bg-white border border-[#092D26]/15 text-xs sm:text-sm font-bold text-[#092D26] inline-flex items-center gap-1.5 hover:bg-[#F8F0DF] cursor-pointer shadow-xs"
+          className="h-[38px] px-3.5 rounded-xl bg-white border border-[#0B192C]/15 text-xs sm:text-sm font-bold text-[#0B192C] inline-flex items-center gap-1.5 hover:bg-[#F2EFE9] cursor-pointer shadow-xs"
         >
           <ArrowRight className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
           <span>{tr('چک کسٹمرز', 'Chak Customers')}</span>
@@ -657,7 +657,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           <button
             type="button"
             onClick={openCombinedChakReport}
-            className="h-[38px] px-3 rounded-xl bg-[#D4AF37] text-[#092D26] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#E4C56E] cursor-pointer shadow-xs"
+            className="h-[38px] px-3 rounded-xl bg-[#C9A962] text-[#0B192C] text-xs font-bold inline-flex items-center gap-1.5 hover:bg-[#E5CF97] cursor-pointer shadow-xs"
           >
             <FileText className="w-4 h-4" />
             <span>PDF</span>
@@ -665,7 +665,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           <button
             type="button"
             onClick={() => setEditingCustomer(selectedCustomer)}
-            className="h-[38px] w-[38px] rounded-xl bg-white border border-[#092D26]/15 text-[#092D26] hover:bg-[#F8F0DF] flex items-center justify-center cursor-pointer shadow-xs"
+            className="h-[38px] w-[38px] rounded-xl bg-white border border-[#0B192C]/15 text-[#0B192C] hover:bg-[#F2EFE9] flex items-center justify-center cursor-pointer shadow-xs"
             aria-label={tr('نام ترمیم کریں', 'Edit name')}
             title={tr('نام ترمیم کریں', 'Edit name')}
           >
@@ -684,13 +684,13 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
       </div>
 
       {/* Customer Header + Live Balance Card */}
-      <div className="rounded-2xl bg-[#092D26] text-white p-4 border border-[#D4AF37]/40 space-y-3">
+      <div className="rounded-2xl bg-[#0B192C] text-white p-4 border border-[#C9A962]/40 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-[#E4C56E] truncate">{selectedCustomer.name}</h2>
+            <h2 className="text-lg font-bold text-[#E5CF97] truncate">{selectedCustomer.name}</h2>
             <div className="text-xs text-white/75 flex items-center gap-1.5 flex-wrap">
               {selectedCustomer.address && (
-                <span className="inline-flex items-center gap-0.5 text-[#E4C56E]/90">
+                <span className="inline-flex items-center gap-0.5 text-[#E5CF97]/90">
                   <MapPin className="w-3 h-3" />
                   {selectedCustomer.address}
                 </span>
@@ -701,7 +701,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             </div>
           </div>
           <div className={`shrink-0 ${isEn ? 'text-right' : 'text-left'}`}>
-            <div className="text-[11px] text-[#E4C56E]">{balInfo.label}</div>
+            <div className="text-[11px] text-[#E5CF97]">{balInfo.label}</div>
             <div className="text-xl font-bold tabular-nums">{tr(`${balInfo.formattedAbs} روپے`, `Rs ${balInfo.formattedAbs}`)}</div>
           </div>
         </div>
@@ -713,10 +713,10 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           </div>
           <div>
             <div className="text-white/70">{tr('ادائیگی / وصول', 'Paid / Received')}</div>
-            <div className="font-bold text-sm text-emerald-300">{formatNumber(bal.chakReceived, 0)}</div>
+            <div className="font-bold text-sm text-[#E5CF97]">{formatNumber(bal.chakReceived, 0)}</div>
           </div>
           <div>
-            <div className="text-[#E4C56E]">{balInfo.shortLabel}</div>
+            <div className="text-[#E5CF97]">{balInfo.shortLabel}</div>
             <div className="font-bold text-sm">{balInfo.formattedAbs}</div>
           </div>
         </div>
@@ -724,28 +724,28 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
 
       {/* SMS / WhatsApp Strip */}
       <div
-        className={`rounded-2xl bg-white border border-[#092D26]/10 shadow-xs grid grid-cols-2 divide-x ${
+        className={`rounded-2xl bg-white border border-[#0B192C]/10 shadow-xs grid grid-cols-2 divide-x ${
           isEn ? '' : 'divide-x-reverse'
-        } divide-[#092D26]/10`}
+        } divide-[#0B192C]/10`}
       >
         <button
           type="button"
           onClick={handleChakSms}
-          className={`py-2.5 inline-flex items-center justify-center gap-2 text-xs font-bold text-[#092D26] hover:bg-[#F8F0DF]/40 cursor-pointer ${
+          className={`py-2.5 inline-flex items-center justify-center gap-2 text-xs font-bold text-[#0B192C] hover:bg-[#F2EFE9]/40 cursor-pointer ${
             isEn ? 'rounded-l-2xl' : 'rounded-r-2xl'
           }`}
         >
-          <MessageSquare className="w-4 h-4 text-[#092D26]" />
+          <MessageSquare className="w-4 h-4 text-[#0B192C]" />
           <span>{tr('ایس ایم ایس', 'SMS')}</span>
         </button>
         <button
           type="button"
           onClick={() => openWhatsAppShare(selectedCustomer.phone, getChakShareText())}
-          className={`py-2.5 inline-flex items-center justify-center gap-2 text-xs font-bold text-[#155C47] hover:bg-emerald-50/60 cursor-pointer ${
+          className={`py-2.5 inline-flex items-center justify-center gap-2 text-xs font-bold text-[#1B3B6F] hover:bg-[#EDF2F9]/60 cursor-pointer ${
             isEn ? 'rounded-r-2xl' : 'rounded-l-2xl'
           }`}
         >
-          <MessageCircle className="w-4 h-4 text-[#155C47]" />
+          <MessageCircle className="w-4 h-4 text-[#1B3B6F]" />
           <span>{tr('واٹس ایپ', 'WhatsApp')}</span>
         </button>
       </div>
@@ -753,17 +753,17 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
       {/* Ultra-Simple 3-Input Single-Line Entry (Size + Qty + Payment Received) */}
       <form
         onSubmit={handleQuickSave}
-        className="rounded-2xl bg-white p-4 border border-[#092D26]/10 shadow-xs space-y-3"
+        className="rounded-2xl bg-white p-4 border border-[#0B192C]/10 shadow-xs space-y-3"
       >
         {/* Native Overlay Date Picker + Weekday */}
-        <label className="relative h-[46px] w-full rounded-xl bg-[#F8F0DF]/55 border border-[#092D26]/15 px-3.5 flex items-center justify-between text-sm font-bold text-[#092D26] cursor-pointer overflow-hidden">
+        <label className="relative h-[46px] w-full rounded-xl bg-[#F2EFE9]/55 border border-[#0B192C]/15 px-3.5 flex items-center justify-between text-sm font-bold text-[#0B192C] cursor-pointer overflow-hidden">
           <span className="inline-flex items-center gap-1.5">
-            <Calendar className="w-4 h-4 text-[#155C47]" />
+            <Calendar className="w-4 h-4 text-[#1B3B6F]" />
             <span>{tr('تاریخ', 'Date')}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="font-num">{formatDisplayDate(date, settings.dateFormat)}</span>
-            <span className="text-[#8F6E17]">({tr('بروز ', '')}{getUrduWeekday(date)})</span>
+            <span className="text-[#8B6D2E]">({tr('بروز ', '')}{getUrduWeekday(date)})</span>
           </span>
           <input
             type="date"
@@ -773,14 +773,14 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           />
         </label>
         {/* 3 Chak Types */}
-        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#F8F0DF]">
+        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#F2EFE9]">
           {CHAK_TYPES.map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setChakType(t)}
               className={`h-[42px] rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                chakType === t ? 'bg-[#092D26] text-[#E4C56E]' : 'text-[#092D26]/75'
+                chakType === t ? 'bg-[#0B192C] text-[#E5CF97]' : 'text-[#0B192C]/75'
               }`}
             >
               {t === 'ناڑی چک'
@@ -795,13 +795,13 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
         {!showFullTable ? (
           <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="block text-xs font-bold text-[#092D26] mb-1.5">
+              <label className="block text-xs font-bold text-[#0B192C] mb-1.5">
                 {tr('سائز (فٹ)', 'Size (ft)')}
               </label>
               <select
                 value={quickSize}
                 onChange={(e) => setQuickSize(Number(e.target.value))}
-                className="w-full h-[54px] rounded-xl border-2 border-[#092D26]/20 bg-[#F8F0DF]/40 px-2.5 text-base font-bold text-[#092D26]"
+                className="w-full h-[54px] rounded-xl border-2 border-[#0B192C]/20 bg-[#F2EFE9]/40 px-2.5 text-base font-bold text-[#0B192C]"
               >
                 {CHAK_SIZE_TABLE.map((row) => (
                   <option key={row.size} value={row.size}>
@@ -812,7 +812,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#092D26] mb-1.5">{tr('تعداد', 'Quantity')}</label>
+              <label className="block text-xs font-bold text-[#0B192C] mb-1.5">{tr('تعداد', 'Quantity')}</label>
               <input
                 type="number"
                 inputMode="numeric"
@@ -820,12 +820,12 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                 value={quickQty}
                 onChange={(e) => setQuickQty(e.target.value)}
                 placeholder="0"
-                className="w-full h-[54px] rounded-xl border-2 border-[#092D26]/20 bg-[#F8F0DF]/40 px-3 text-center text-xl font-bold font-num focus:outline-none focus:border-[#155C47]"
+                className="w-full h-[54px] rounded-xl border-2 border-[#0B192C]/20 bg-[#F2EFE9]/40 px-3 text-center text-xl font-bold font-num focus:outline-none focus:border-[#1B3B6F]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#155C47] mb-1.5">{tr('ادائیگی / وصول', 'Paid / Received')}</label>
+              <label className="block text-xs font-bold text-[#1B3B6F] mb-1.5">{tr('ادائیگی / وصول', 'Paid / Received')}</label>
               <input
                 type="number"
                 inputMode="decimal"
@@ -834,28 +834,28 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                 value={quickReceived}
                 onChange={(e) => setQuickReceived(e.target.value)}
                 placeholder="0"
-                className="w-full h-[54px] rounded-xl border-2 border-[#155C47]/45 bg-emerald-50/45 px-3 text-center text-xl font-bold font-num text-[#155C47] focus:outline-none focus:border-[#155C47]"
+                className="w-full h-[54px] rounded-xl border-2 border-[#1B3B6F]/45 bg-[#EDF2F9]/45 px-3 text-center text-xl font-bold font-num text-[#1B3B6F] focus:outline-none focus:border-[#1B3B6F]"
               />
             </div>
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="overflow-x-auto rounded-xl border border-[#092D26]/15">
+            <div className="overflow-x-auto rounded-xl border border-[#0B192C]/15">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="bg-[#F8F0DF] text-[#092D26]">
+                  <tr className="bg-[#F2EFE9] text-[#0B192C]">
                     <th className={`px-2 py-2 ${isEn ? 'text-left' : 'text-right'}`}>{tr('سائز', 'Size')}</th>
                     <th className="px-2 py-2 text-center">{tr('کٹنگ', 'Cutting')}</th>
                     <th className="px-2 py-2 text-center">{tr('تعداد', 'Qty')}</th>
                     <th className={`px-2 py-2 ${isEn ? 'text-right' : 'text-left'}`}>{tr('مزدوری', 'Labour')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#092D26]/10">
+                <tbody className="divide-y divide-[#0B192C]/10">
                   {CHAK_SIZE_TABLE.map(({size, cutting}) => {
                     const qty = quantities[size] || 0;
                     const rowAmt = ((qty * size * cutting) / 100) * (Number(ratePerHundred) || 0);
                     return (
-                      <tr key={size} className={qty > 0 ? 'bg-[#155C47]/8' : ''}>
+                      <tr key={size} className={qty > 0 ? 'bg-[#1B3B6F]/8' : ''}>
                         <td className="px-2 py-1.5 font-bold">{size} {tr('فٹ', 'ft')}</td>
                         <td className="px-2 py-1.5 text-center font-num">{cutting}</td>
                         <td className="px-2 py-1 text-center">
@@ -871,10 +871,10 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                               }))
                             }
                             placeholder="0"
-                            className="w-20 sm:w-24 h-[44px] rounded-xl border-2 border-[#092D26]/20 bg-white text-center text-base font-bold font-num focus:outline-none focus:border-[#155C47]"
+                            className="w-20 sm:w-24 h-[44px] rounded-xl border-2 border-[#0B192C]/20 bg-white text-center text-base font-bold font-num focus:outline-none focus:border-[#1B3B6F]"
                           />
                         </td>
-                        <td className={`px-2 py-2 font-bold tabular-nums text-[#155C47] ${isEn ? 'text-right' : 'text-left'}`}>
+                        <td className={`px-2 py-2 font-bold tabular-nums text-[#1B3B6F] ${isEn ? 'text-right' : 'text-left'}`}>
                           {qty > 0 ? formatNumber(rowAmt) : '-'}
                         </td>
                       </tr>
@@ -885,7 +885,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#155C47] mb-1.5">
+              <label className="block text-xs font-bold text-[#1B3B6F] mb-1.5">
                 {tr('ادائیگی / وصول (روپے)', 'Paid / Received (Rs)')}
               </label>
               <input
@@ -896,24 +896,24 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                 value={quickReceived}
                 onChange={(e) => setQuickReceived(e.target.value)}
                 placeholder="0"
-                className="w-full h-[52px] rounded-xl border-2 border-[#155C47]/45 bg-emerald-50/45 px-3.5 text-lg font-bold font-num text-[#155C47] focus:outline-none focus:border-[#155C47]"
+                className="w-full h-[52px] rounded-xl border-2 border-[#1B3B6F]/45 bg-[#EDF2F9]/45 px-3.5 text-lg font-bold font-num text-[#1B3B6F] focus:outline-none focus:border-[#1B3B6F]"
               />
             </div>
           </div>
         )}
 
         {/* Live Automatic Calculation Strip */}
-        <div className="rounded-xl bg-[#F8F0DF]/75 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
-          <div className="text-[#092D26]/80">
+        <div className="rounded-xl bg-[#F2EFE9]/75 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+          <div className="text-[#0B192C]/80">
             {!showFullTable ? (
               <>
                 {tr('کٹنگ: ', 'Cutting: ')}<strong>{quickCutting}</strong> · {tr('فٹ: ', 'Feet: ')}<strong>{formatNumber(quickCalc.totalFeet)}</strong> · {tr('مزدوری: ', 'Labour: ')}
-                <strong className="text-[#092D26]">{formatNumber(quickCalc.amount)}</strong>
+                <strong className="text-[#0B192C]">{formatNumber(quickCalc.amount)}</strong>
               </>
             ) : (
               <>
                 {tr('کل فٹ: ', 'Total Feet: ')}<strong>{formatNumber(tableTotals.totalFeet)}</strong> · {tr('مزدوری: ', 'Labour: ')}
-                <strong className="text-[#092D26]">{formatNumber(tableTotals.totalAmount)}</strong>
+                <strong className="text-[#0B192C]">{formatNumber(tableTotals.totalAmount)}</strong>
               </>
             )}
           </div>
@@ -928,11 +928,11 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             value={quickTitle}
             onChange={(e) => setQuickTitle(e.target.value)}
             placeholder={tr('ایک لفظ نوٹ (اختیاری)', 'Short note (optional)')}
-            className="flex-1 min-w-[140px] h-[48px] rounded-xl border border-[#092D26]/20 px-3.5 text-sm sm:text-base focus:outline-none focus:border-[#155C47]"
+            className="flex-1 min-w-[140px] h-[48px] rounded-xl border border-[#0B192C]/20 px-3.5 text-sm sm:text-base focus:outline-none focus:border-[#1B3B6F]"
           />
           <button
             type="submit"
-            className="h-[48px] px-7 rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm sm:text-base cursor-pointer whitespace-nowrap"
+            className="h-[48px] px-7 rounded-xl bg-[#1B3B6F] hover:bg-[#0B192C] text-white font-bold text-sm sm:text-base cursor-pointer whitespace-nowrap"
           >
             {editingBillId ? tr('اپڈیٹ کریں', 'Update') : tr('محفوظ کریں', 'Save')}
           </button>
@@ -942,7 +942,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
         <button
           type="button"
           onClick={() => setShowFullTable((v) => !v)}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#155C47] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B3B6F] hover:underline cursor-pointer"
         >
           {showFullTable ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           <span>
@@ -954,8 +954,8 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
       </form>
 
       {/* Combined History (Bills + Payments) */}
-      <div className="rounded-2xl bg-white border border-[#092D26]/10 overflow-hidden shadow-xs">
-        <div className="px-4 py-3 border-b border-[#092D26]/10 font-bold text-sm text-[#092D26]">
+      <div className="rounded-2xl bg-white border border-[#0B192C]/10 overflow-hidden shadow-xs">
+        <div className="px-4 py-3 border-b border-[#0B192C]/10 font-bold text-sm text-[#0B192C]">
           {tr(
             `مکمل چک ہسٹری (${customerBills.length} بل · ${customerPayments.length} وصولیاں)`,
             `Full Chak History (${customerBills.length} bills · ${customerPayments.length} payments)`
@@ -963,32 +963,32 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
         </div>
 
         {customerBills.length === 0 && customerPayments.length === 0 ? (
-          <div className="p-6 text-center text-xs text-[#092D26]/60">
+          <div className="p-6 text-center text-xs text-[#0B192C]/60">
             {tr(
               'ابھی کوئی انٹری نہیں۔ اوپر سائز، تعداد یا وصولی درج کرکے محفوظ کریں۔',
               'No entries yet. Enter size, quantity, or payment above and save.'
             )}
           </div>
         ) : (
-          <div className="divide-y divide-[#092D26]/8">
+          <div className="divide-y divide-[#0B192C]/8">
             {customerBills.map((bill) => (
-              <div key={bill.id} className="px-4 py-3 flex items-center justify-between gap-2 hover:bg-[#F8F0DF]/30">
+              <div key={bill.id} className="px-4 py-3 flex items-center justify-between gap-2 hover:bg-[#F2EFE9]/30">
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-[#092D26] truncate">
+                  <div className="text-sm font-bold text-[#0B192C] truncate">
                     {bill.chakType} · {bill.title || bill.billNumber}
                   </div>
-                  <div className="text-[11px] text-[#092D26]/65 tabular-nums">
+                  <div className="text-[11px] text-[#0B192C]/65 tabular-nums">
                     {formatDisplayDate(bill.date, settings.dateFormat)} · {formatNumber(bill.totalFeet)} {tr('فٹ', 'ft')} · {formatNumber(bill.totalHundreds)} {tr('سینکڑے', '100s')}
                   </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <span className={`text-sm font-bold text-[#092D26] tabular-nums ${isEn ? 'mr-1' : 'ml-1'}`}>
+                  <span className={`text-sm font-bold text-[#0B192C] tabular-nums ${isEn ? 'mr-1' : 'ml-1'}`}>
                     {formatNumber(bill.totalAmount)}
                   </span>
                   <button
                     type="button"
                     onClick={() => openBillReceipt(bill)}
-                    className="p-1.5 rounded-lg bg-[#D4AF37]/25 text-[#092D26] cursor-pointer"
+                    className="p-1.5 rounded-lg bg-[#C9A962]/25 text-[#0B192C] cursor-pointer"
                     aria-label={tr('رسید', 'Receipt')}
                   >
                     <FileText className="w-4 h-4" />
@@ -996,7 +996,7 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
                   <button
                     type="button"
                     onClick={() => loadBillForEdit(bill)}
-                    className="p-1.5 rounded-lg text-[#092D26]/70 hover:bg-[#F8F0DF] cursor-pointer"
+                    className="p-1.5 rounded-lg text-[#0B192C]/70 hover:bg-[#F2EFE9] cursor-pointer"
                     aria-label={tr('ترمیم', 'Edit')}
                   >
                     <Edit3 className="w-4 h-4" />
@@ -1014,18 +1014,18 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
             ))}
 
             {customerPayments.map((p) => (
-              <div key={p.id} className="px-4 py-3 flex items-center justify-between gap-2 bg-emerald-50/35">
+              <div key={p.id} className="px-4 py-3 flex items-center justify-between gap-2 bg-[#EDF2F9]/35">
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-[#155C47] truncate">
+                  <div className="text-sm font-bold text-[#1B3B6F] truncate">
                     {tr('ادائیگی / وصول', 'Paid / Received')}
                     {p.description && p.description !== 'ادائیگی / وصول' ? ` · ${p.description}` : ''}
                   </div>
-                  <div className="text-[11px] text-[#092D26]/60 font-num">
+                  <div className="text-[11px] text-[#0B192C]/60 font-num">
                     {formatDisplayDate(p.date, settings.dateFormat)}
                   </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <span className={`text-sm font-bold text-[#155C47] tabular-nums ${isEn ? 'mr-1' : 'ml-1'}`}>
+                  <span className={`text-sm font-bold text-[#1B3B6F] tabular-nums ${isEn ? 'mr-1' : 'ml-1'}`}>
                     {formatNumber(p.amount)}
                   </span>
                   <button

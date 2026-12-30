@@ -156,7 +156,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
       {/* Top Bar Card */}
       <header
         dir={dir}
-        className={`ah-topbar no-print relative flex items-center justify-between gap-2 bg-white shadow-[0_6px_20px_rgba(0,0,0,0.12)] border border-[#092D26]/10 ${
+        className={`ah-topbar no-print relative flex items-center justify-between gap-2 bg-white shadow-[0_6px_20px_rgba(0,0,0,0.12)] border border-[#0B192C]/10 ${
           compactCard
             ? 'rounded-[22px] px-3 py-2.5'
             : 'px-3 sm:px-4 py-2.5 rounded-b-2xl lg:rounded-none lg:border-b lg:border-x-0 lg:border-t-0 lg:shadow-xs'
@@ -168,7 +168,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
             type="button"
             onClick={handleAhBadgeTap}
             aria-label={tr('ابوحماد گرافکس', 'Abu-Hamad Graphics')}
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-[14px] bg-[#0f1f24] text-[#ffd700] flex items-center justify-center font-extrabold text-[15px] tracking-tight shrink-0 shadow-sm cursor-pointer active:scale-95 transition select-none"
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-[14px] bg-[#0f1f24] text-[#DFC27D] flex items-center justify-center font-extrabold text-[15px] tracking-tight shrink-0 shadow-sm cursor-pointer active:scale-95 transition select-none"
           >
             AH
           </button>
@@ -177,10 +177,10 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
             onClick={onBrandClick}
             className={`min-w-0 leading-tight cursor-pointer ${isEn ? 'text-left' : 'text-right'}`}
           >
-            <div className="ah-topbar-title text-[15px] sm:text-[17px] font-extrabold text-[#0b1f1c] truncate">
+            <div className="ah-topbar-title text-[15px] sm:text-[17px] font-extrabold text-[#0B192C] truncate">
               {tr('ابوحماد گرافکس', 'AbuHamad Graphics')}
             </div>
-            <div className="ah-topbar-subtitle text-[10.5px] sm:text-[11px] font-semibold text-[#526965] truncate">
+            <div className="ah-topbar-subtitle text-[10.5px] sm:text-[11px] font-semibold text-[#516582] truncate">
               {tr('آسان کاروبار', 'Asaan Karobar')}
             </div>
           </button>
@@ -192,7 +192,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
             <button
               type="button"
               onClick={onNewEntry}
-              className="hidden sm:inline-flex h-10 px-3 rounded-[13px] bg-[#047857] hover:bg-[#065f46] text-white text-[11.5px] font-extrabold items-center gap-1 cursor-pointer active:scale-95 transition shrink-0"
+              className="hidden sm:inline-flex h-10 px-3 rounded-[13px] bg-[#1B3B6F] hover:bg-[#0B192C] text-[#E5CF97] text-[11.5px] font-extrabold items-center gap-1 cursor-pointer active:scale-95 transition shrink-0"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               <span className="whitespace-nowrap">{tr('نیا حساب', 'New Entry')}</span>
@@ -204,7 +204,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
               type="button"
               onClick={onOpenSearch}
               aria-label={tr('تلاش کریں', 'Search')}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-[13px] bg-[#f4f7f8] border border-[#092D26]/10 text-[#092D26] hover:bg-[#e8eff2] flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-[13px] bg-[#F1F5FA] border border-[#0B192C]/12 text-[#0B192C] hover:bg-[#E4EBF5] flex items-center justify-center cursor-pointer active:scale-95 transition shrink-0"
             >
               <Search className="w-[17px] h-[17px]" />
             </button>
@@ -215,8 +215,8 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
             aria-label={online ? tr('آن لائن', 'Online') : tr('آف لائن', 'Offline')}
             className={`w-9 h-9 sm:w-10 sm:h-10 rounded-[13px] border flex items-center justify-center shrink-0 ${
               online
-                ? 'bg-[#f4fbf8] border-[#cde8db] text-[#0f8a5f]'
-                : 'bg-amber-50 border-amber-200 text-amber-600'
+                ? 'bg-[#F1F5FA] border-[#C2D1E5] text-[#1E4D8C]'
+                : 'bg-[#FBF7EE] border-[#C9A962]/50 text-[#8B6D2E]'
             }`}
           >
             {online ? <Wifi className="w-[17px] h-[17px]" /> : <WifiOff className="w-[17px] h-[17px]" />}
@@ -229,7 +229,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
               setDrawerOpen(true);
             }}
             aria-label={tr('مینیو کھولیں', 'Open Menu')}
-            className={`h-9 sm:h-10 rounded-[13px] bg-[#0f1f24] hover:bg-[#173139] text-white flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0 ${
+            className={`h-9 sm:h-10 rounded-[13px] bg-[#0B192C] hover:bg-[#1B3B6F] text-[#E5CF97] border border-[#C9A962]/35 flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition shrink-0 ${
               showMenuLabelOnDesktop ? 'px-2.5 sm:px-3.5' : 'w-9 sm:w-10'
             }`}
           >
@@ -243,7 +243,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
         </div>
       </header>
 
-      {/* Slide-Over Drawer (Dark Emerald + Gold #ffd700) */}
+      {/* Slide-Over Drawer (Dark Emerald + Gold #DFC27D) */}
       {drawerOpen &&
         typeof document !== 'undefined' &&
         createPortal(
@@ -256,20 +256,20 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
               role="dialog"
               aria-modal="true"
               aria-label={tr('ایپ مینیو', 'App Menu')}
-              className={`w-[85%] max-w-xs h-full bg-gradient-to-b from-[#04362f] via-[#064339] to-[#02201c] text-white shadow-2xl flex flex-col ${
-                isEn ? 'border-r border-[#ffd700]/40' : 'border-l border-[#ffd700]/40'
+              className={`w-[85%] max-w-xs h-full bg-gradient-to-b from-[#0D213F] via-[#132E57] to-[#060F1D] text-white shadow-2xl flex flex-col ${
+                isEn ? 'border-r border-[#DFC27D]/40' : 'border-l border-[#DFC27D]/40'
               }`}
               onClick={(e) => e.stopPropagation()}
             >
               {/* Top Banner */}
-              <div className="px-4 py-4 border-b border-[#ffd700]/25 bg-[#022722]/70 flex items-center justify-between gap-2 shrink-0">
+              <div className="px-4 py-4 border-b border-[#DFC27D]/25 bg-[#022722]/70 flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#ffd700] to-[#d4a017] text-[#04362f] font-extrabold text-sm flex items-center justify-center shadow-md shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#DFC27D] to-[#d4a017] text-[#0D213F] font-extrabold text-sm flex items-center justify-center shadow-md shrink-0">
                     AH
                   </div>
                   <div className="min-w-0 leading-tight">
                     <div
-                      className="font-extrabold text-[15px] text-[#ffd700] truncate"
+                      className="font-extrabold text-[15px] text-[#DFC27D] truncate"
                       dir="ltr"
                       style={{textAlign: isEn ? 'left' : 'right'}}
                     >
@@ -297,7 +297,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                     <button
                       type="button"
                       onClick={() => setSubview('menu')}
-                      className="w-full h-[40px] rounded-xl bg-white/10 hover:bg-white/20 border border-[#ffd700]/35 text-[#ffd700] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full h-[40px] rounded-xl bg-white/10 hover:bg-white/20 border border-[#DFC27D]/35 text-[#DFC27D] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <BackIcon className="w-4 h-4" />
                       <span>{tr('واپس مینیو پر جائیں', 'Back to Menu')}</span>
@@ -305,7 +305,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
 
                     {subview === 'about' && (
                       <div className="rounded-2xl bg-white/8 border border-white/15 p-4 space-y-3">
-                        <div className="flex items-center gap-2 text-[#ffd700] font-extrabold text-[15px]">
+                        <div className="flex items-center gap-2 text-[#DFC27D] font-extrabold text-[15px]">
                           <Info className="w-5 h-5 shrink-0" />
                           <span>{tr('ایپ کا تعارف (About App)', 'About App')}</span>
                         </div>
@@ -315,7 +315,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                             'Abu-Hamad Asaan Karobar is a fast, modern, offline-first ledger and calculation app designed for daily business, labour wages, bundle work, and chak measurements.'
                           )}
                         </p>
-                        <div className="rounded-xl bg-[#ffd700]/15 border border-[#ffd700]/45 p-3 text-[12px] font-bold text-[#ffd700]">
+                        <div className="rounded-xl bg-[#DFC27D]/15 border border-[#DFC27D]/45 p-3 text-[12px] font-bold text-[#DFC27D]">
                           {tr(
                             'تیار کردہ: قدرت اللہ خان (ابوحماد گرافکس ڈیزائنر)',
                             'Developed by: Qudrat Ullah Khan (Abu-Hamad Graphics Designer)'
@@ -330,14 +330,14 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
 
                     {subview === 'features' && (
                       <div className="rounded-2xl bg-white/8 border border-white/15 p-4 space-y-3">
-                        <div className="flex items-center gap-2 text-[#ffd700] font-extrabold text-[15px]">
+                        <div className="flex items-center gap-2 text-[#DFC27D] font-extrabold text-[15px]">
                           <Sparkles className="w-5 h-5 shrink-0" />
                           <span>{tr('ایپ کی خصوصیات (App Features)', 'App Features')}</span>
                         </div>
                         <ul className="space-y-2.5 text-[12.5px] text-white/90 leading-relaxed">
                           {features.map((item) => (
                             <li key={item} className="flex items-start gap-2">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#ffd700] mt-2 shrink-0" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#DFC27D] mt-2 shrink-0" />
                               <span>{item}</span>
                             </li>
                           ))}
@@ -347,7 +347,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
 
                     {subview === 'privacy' && (
                       <div className="rounded-2xl bg-white/8 border border-white/15 p-4 space-y-3">
-                        <div className="flex items-center gap-2 text-[#ffd700] font-extrabold text-[15px]">
+                        <div className="flex items-center gap-2 text-[#DFC27D] font-extrabold text-[15px]">
                           <ShieldCheck className="w-5 h-5 shrink-0" />
                           <span>{tr('پرائیویسی پالیسی اور شرائط', 'Privacy Policy & Terms')}</span>
                         </div>
@@ -378,9 +378,9 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                   <>
                     {/* 1. Registered User Card (only when unlocked) */}
                     {unlocked && (userName || userPhone || onLockApp || onResetLicense) && (
-                      <div className="rounded-2xl bg-gradient-to-l from-[#fde047] via-[#eab308] to-[#ca8a04] text-[#0b231f] p-3.5 shadow-md space-y-2.5">
+                      <div className="rounded-2xl bg-gradient-to-l from-[#EDD8A3] via-[#C9A962] to-[#A68438] text-[#0B192C] p-3.5 shadow-md space-y-2.5">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-9 h-9 rounded-xl bg-[#04362f] text-[#ffd700] flex items-center justify-center shrink-0">
+                          <div className="w-9 h-9 rounded-xl bg-[#0D213F] text-[#DFC27D] flex items-center justify-center shrink-0">
                             <User className="w-4 h-4" />
                           </div>
                           <div className="min-w-0 leading-tight">
@@ -406,7 +406,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                                 handleCloseDrawer();
                                 onLockApp();
                               }}
-                              className="h-[36px] rounded-xl bg-[#04362f] hover:bg-[#064e3b] text-[#ffd700] text-[12px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                              className="h-[36px] rounded-xl bg-[#0D213F] hover:bg-[#102A4C] text-[#DFC27D] text-[12px] font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                             >
                               <Lock className="w-3.5 h-3.5" />
                               <span>{tr('ایپ لاک', 'Lock App')}</span>
@@ -428,7 +428,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
 
                     {/* 2. Language Switcher (Urdu / English) */}
                     <div className="rounded-2xl bg-white/8 border border-white/15 p-2.5 space-y-2">
-                      <div className="text-[11px] font-bold text-[#ffd700] px-1 flex items-center gap-1.5">
+                      <div className="text-[11px] font-bold text-[#DFC27D] px-1 flex items-center gap-1.5">
                         <Languages className="w-3.5 h-3.5" />
                         <span>{tr('زبان (Language)', 'Language (زبان)')}</span>
                       </div>
@@ -438,7 +438,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                           onClick={() => setLang('ur')}
                           className={`h-[36px] rounded-xl text-[12px] font-extrabold cursor-pointer transition ${
                             lang === 'ur'
-                              ? 'bg-[#ffd700] text-[#04362f] shadow-xs'
+                              ? 'bg-[#DFC27D] text-[#0D213F] shadow-xs'
                               : 'bg-white/10 text-white/85 hover:bg-white/20'
                           }`}
                         >
@@ -449,7 +449,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                           onClick={() => setLang('en')}
                           className={`h-[36px] rounded-xl text-[12px] font-extrabold cursor-pointer transition ${
                             lang === 'en'
-                              ? 'bg-[#ffd700] text-[#04362f] shadow-xs'
+                              ? 'bg-[#DFC27D] text-[#0D213F] shadow-xs'
                               : 'bg-white/10 text-white/85 hover:bg-white/20'
                           }`}
                         >
@@ -461,7 +461,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                     {/* 3. Screen Theme Mode Switcher */}
                     {onThemeModeChange && (
                       <div className="rounded-2xl bg-white/8 border border-white/15 p-2.5 space-y-2">
-                        <div className="text-[11px] font-bold text-[#ffd700] px-1">
+                        <div className="text-[11px] font-bold text-[#DFC27D] px-1">
                           {tr('اسکرین تھیم موڈ', 'Screen Theme Mode')}
                         </div>
                         <div className="grid grid-cols-3 gap-1.5">
@@ -475,7 +475,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                                 onClick={() => onThemeModeChange(opt.key)}
                                 className={`h-[36px] rounded-xl text-[11.5px] font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer transition ${
                                   active
-                                    ? 'bg-[#ffd700] text-[#04362f] shadow-xs'
+                                    ? 'bg-[#DFC27D] text-[#0D213F] shadow-xs'
                                     : 'bg-white/10 text-white/85 hover:bg-white/20'
                                 }`}
                               >
@@ -500,7 +500,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                             }}
                             className="h-[46px] rounded-xl bg-white/10 hover:bg-white/18 border border-white/15 px-2.5 text-[12px] font-extrabold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
                           >
-                            <Settings className="w-4 h-4 text-[#ffd700] shrink-0" />
+                            <Settings className="w-4 h-4 text-[#DFC27D] shrink-0" />
                             <span>{tr('دکان سیٹنگ', 'Shop Settings')}</span>
                           </button>
                         )}
@@ -513,7 +513,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                             }}
                             className="h-[46px] rounded-xl bg-white/10 hover:bg-white/18 border border-white/15 px-2.5 text-[12px] font-extrabold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
                           >
-                            <BarChart3 className="w-4 h-4 text-[#34d399] shrink-0" />
+                            <BarChart3 className="w-4 h-4 text-[#E5CF97] shrink-0" />
                             <span>{tr('کاروباری رپورٹ', 'Reports')}</span>
                           </button>
                         )}
@@ -530,7 +530,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                         className="w-full rounded-2xl bg-white/8 hover:bg-white/14 border border-white/15 px-3.5 py-3 flex items-center justify-between gap-2 cursor-pointer transition"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <Info className="w-5 h-5 text-[#ffd700] shrink-0" />
+                          <Info className="w-5 h-5 text-[#DFC27D] shrink-0" />
                           <span className="text-[13px] font-extrabold text-white truncate">
                             {tr('ایپ کا تعارف (About App)', 'About App')}
                           </span>
@@ -544,7 +544,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                         className="w-full rounded-2xl bg-white/8 hover:bg-white/14 border border-white/15 px-3.5 py-3 flex items-center justify-between gap-2 cursor-pointer transition"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <Sparkles className="w-5 h-5 text-[#34d399] shrink-0" />
+                          <Sparkles className="w-5 h-5 text-[#E5CF97] shrink-0" />
                           <span className="text-[13px] font-extrabold text-white truncate">
                             {tr('ایپ کی خصوصیات (App Features)', 'App Features')}
                           </span>
@@ -558,10 +558,10 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                           handleCloseDrawer();
                           setMoreAppsOpen(true);
                         }}
-                        className="w-full rounded-2xl bg-emerald-950/75 hover:bg-emerald-900/75 border-[1.5px] border-[#10b981] px-3.5 py-3 flex items-center justify-between gap-2 cursor-pointer transition shadow-sm"
+                        className="w-full rounded-2xl bg-[#0B192C]/75 hover:bg-[#122947]/75 border-[1.5px] border-[#C9A962] px-3.5 py-3 flex items-center justify-between gap-2 cursor-pointer transition shadow-sm"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-xl bg-[#10b981]/20 text-[#34d399] flex items-center justify-center shrink-0">
+                          <div className="w-8 h-8 rounded-xl bg-[#C9A962]/20 text-[#E5CF97] flex items-center justify-center shrink-0">
                             <Grid className="w-4 h-4" />
                           </div>
                           <div className="min-w-0 leading-tight">
@@ -599,14 +599,14 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                           handleCloseDrawer();
                           setShareOpen(true);
                         }}
-                        className="w-full rounded-2xl bg-[#3d2e05]/65 hover:bg-[#523d07]/70 border-[1.5px] border-[#ffd700] px-3.5 py-3 flex items-center justify-between gap-2 cursor-pointer transition shadow-sm"
+                        className="w-full rounded-2xl bg-[#3d2e05]/65 hover:bg-[#523d07]/70 border-[1.5px] border-[#DFC27D] px-3.5 py-3 flex items-center justify-between gap-2 cursor-pointer transition shadow-sm"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-xl bg-[#ffd700]/20 text-[#ffd700] flex items-center justify-center shrink-0">
+                          <div className="w-8 h-8 rounded-xl bg-[#DFC27D]/20 text-[#DFC27D] flex items-center justify-center shrink-0">
                             <Share2 className="w-4 h-4" />
                           </div>
                           <div className="min-w-0 leading-tight">
-                            <div className="text-[13px] font-extrabold text-[#ffd700] truncate">
+                            <div className="text-[13px] font-extrabold text-[#DFC27D] truncate">
                               {tr('ایپ لنک شیئر کریں (Share App Link)', 'Share App Link')}
                             </div>
                             <div className="text-[10.5px] font-semibold text-white/80 truncate mt-0.5">
@@ -617,7 +617,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                             </div>
                           </div>
                         </div>
-                        <ForwardIcon className="w-4 h-4 text-[#ffd700] shrink-0" />
+                        <ForwardIcon className="w-4 h-4 text-[#DFC27D] shrink-0" />
                       </button>
                     </div>
                   </>
@@ -625,7 +625,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
               </div>
 
               {/* Drawer Footer */}
-              <div className="p-3.5 border-t border-[#ffd700]/25 bg-[#021d19]/90 space-y-2.5 shrink-0">
+              <div className="p-3.5 border-t border-[#DFC27D]/25 bg-[#021d19]/90 space-y-2.5 shrink-0">
                 <p className="text-[11px] font-semibold text-white/80 text-center leading-snug">
                   {tr(
                     'کیا آپ کو رہنمائی، مشورہ یا کسٹم بزنس ایپ چاہیے؟',
@@ -640,7 +640,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                   <MessageCircle className="w-4 h-4 shrink-0" />
                   <span>{tr('واٹس ایپ پر پیغام بھیجیں • رابطہ کریں', 'Message on WhatsApp • Contact')}</span>
                 </button>
-                <div className="text-[10.5px] font-bold text-[#ffd700]/85 text-center tracking-wide">
+                <div className="text-[10.5px] font-bold text-[#DFC27D]/85 text-center tracking-wide">
                   Abu-Hamad Grfx • Asan Karobar
                 </div>
               </div>
@@ -685,16 +685,16 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
               role="dialog"
               aria-modal="true"
               aria-label={tr('ماسٹر ایڈمن پینل', 'Master Admin Panel')}
-              className="w-full max-w-sm rounded-3xl bg-white p-5 border-2 border-[#ffd700]/75 shadow-2xl space-y-4"
+              className="w-full max-w-sm rounded-3xl bg-white p-5 border-2 border-[#DFC27D]/75 shadow-2xl space-y-4"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#04362f] text-[#ffd700] flex items-center justify-center font-extrabold text-sm shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#0D213F] text-[#DFC27D] flex items-center justify-center font-extrabold text-sm shrink-0">
                     AH
                   </div>
                   <div>
-                    <h3 className="text-[15px] font-extrabold text-[#092D26]">
+                    <h3 className="text-[15px] font-extrabold text-[#0B192C]">
                       {tr('ماسٹر ایڈمن پینل', 'Master Admin Panel')}
                     </h3>
                     <p className="text-[11px] font-semibold text-[#526965]">
@@ -718,7 +718,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
                 )}
               </p>
               <div
-                className="rounded-xl bg-[#f4fbf8] border border-emerald-200 px-3 py-2 text-[11.5px] font-bold text-[#065f46] text-center"
+                className="rounded-xl bg-[#F1F5FA] border border-[#C2D1E5] px-3 py-2 text-[11.5px] font-bold text-[#163A6B] text-center"
                 dir="ltr"
               >
                 Admin Account: mirakhel2023@gmail.com
@@ -726,7 +726,7 @@ export const AppTopBarAndMenu: React.FC<AppTopBarAndMenuProps> = ({
               <button
                 type="button"
                 onClick={() => setAdminInfoOpen(false)}
-                className="w-full h-[42px] rounded-xl bg-[#04362f] text-[#ffd700] text-sm font-extrabold cursor-pointer"
+                className="w-full h-[42px] rounded-xl bg-[#0D213F] text-[#DFC27D] text-sm font-extrabold cursor-pointer"
               >
                 {tr('ٹھیک ہے', 'OK')}
               </button>

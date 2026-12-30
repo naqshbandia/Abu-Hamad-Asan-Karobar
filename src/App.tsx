@@ -100,14 +100,14 @@ const AppShell: React.FC = () => {
   const [showSplash, setShowSplash] = useState(true);
   const [licenseState, setLicenseState] = useState<LocalLicenseState>(() => getLocalLicenseState());
   const [themeMode, setThemeMode] = useState<AppThemeMode>(() => {
-    if (typeof window === 'undefined') return 'light';
+    if (typeof window === 'undefined') return 'dark';
     try {
       const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
       if (saved === 'auto' || saved === 'dark' || saved === 'light') return saved;
     } catch {
       // Ignore storage errors
     }
-    return 'light';
+    return 'dark';
   });
 
   useEffect(() => {
@@ -262,18 +262,18 @@ const AppShell: React.FC = () => {
 
   if (showSplash) {
     return (
-      <div className="min-h-dvh bg-[#092D26] text-white flex flex-col items-center justify-center p-6 text-center select-none">
+      <div className="min-h-dvh bg-[#0B192C] text-white flex flex-col items-center justify-center p-6 text-center select-none">
         <div className="animate-splash flex flex-col items-center">
-          <div className="p-2 rounded-3xl border border-[#D4AF37]/50 bg-[#0d3b32]/60 shadow-2xl">
-            <BrandLogo customSrc={settings.logoDataUrl} size={112} className="rounded-2xl border-[#D4AF37]" />
+          <div className="p-2 rounded-3xl border border-[#C9A962]/55 bg-[#12294A]/75 shadow-2xl">
+            <BrandLogo customSrc={settings.logoDataUrl} size={112} className="rounded-2xl border-[#C9A962]" />
           </div>
-          <h1 className="font-nastaliq text-3xl sm:text-4xl font-bold text-[#E4C56E] mt-6">
+          <h1 className="font-nastaliq text-3xl sm:text-4xl font-bold text-[#E5CF97] mt-6">
             {tr('ابوحماد آسان کاروبار', 'AbuHamad Asaan Karobar')}
           </h1>
           <p className="text-sm text-white/75 tracking-wide mt-2">
             {tr('AbuHamad Asaan Karobar', 'Smart Offline Business Ledger')}
           </p>
-          <div className="mt-7 h-0.5 w-24 rounded-full bg-gradient-to-l from-transparent via-[#D4AF37] to-transparent" />
+          <div className="mt-7 h-0.5 w-24 rounded-full bg-gradient-to-l from-transparent via-[#C9A962] to-transparent" />
         </div>
       </div>
     );
@@ -308,8 +308,8 @@ const AppShell: React.FC = () => {
       return (
         <div className="min-h-[50dvh] flex items-center justify-center">
           <div className="text-center space-y-2">
-            <div className="w-8 h-8 mx-auto rounded-full border-2 border-[#D4AF37] border-t-transparent animate-spin" />
-            <p className="text-sm text-[#092D26]/70">
+            <div className="w-8 h-8 mx-auto rounded-full border-2 border-[#C9A962] border-t-transparent animate-spin" />
+            <p className="text-sm text-[#0B192C]/70">
               {tr('ڈیٹا لوڈ ہو رہا ہے...', 'Loading data...')}
             </p>
           </div>
@@ -338,17 +338,17 @@ const AppShell: React.FC = () => {
   };
 
   return (
-    <div dir={dir} className="ah-app-shell min-h-dvh bg-[#F8F0DF] text-[#092D26] flex overflow-x-clip">
+    <div dir={dir} className="ah-app-shell min-h-dvh bg-[#F2EFE9] text-[#0B192C] flex overflow-x-clip">
       {/* Desktop Sidebar */}
       <aside
-        className={`no-print hidden lg:flex lg:flex-col lg:w-64 xl:w-72 shrink-0 bg-[#092D26] text-white sticky top-0 h-dvh ${
-          isEn ? 'border-r border-[#D4AF37]/25' : 'border-l border-[#D4AF37]/25'
+        className={`no-print hidden lg:flex lg:flex-col lg:w-64 xl:w-72 shrink-0 bg-[#0B192C] text-white sticky top-0 h-dvh ${
+          isEn ? 'border-r border-[#C9A962]/25' : 'border-l border-[#C9A962]/25'
         }`}
       >
         <div className="p-5 border-b border-white/10 flex items-center gap-3">
           <BrandLogo customSrc={settings.logoDataUrl} size={46} />
           <div className="min-w-0">
-            <div className="font-nastaliq text-lg font-bold text-[#E4C56E] truncate">
+            <div className="font-nastaliq text-lg font-bold text-[#E5CF97] truncate">
               {isEn ? 'AbuHamad Asaan Karobar' : settings.shopName}
             </div>
           </div>
@@ -360,7 +360,7 @@ const AppShell: React.FC = () => {
             onClick={() => setSearchOpen(true)}
             className="w-full h-[40px] px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white/90 text-sm flex items-center gap-2.5 cursor-pointer transition-colors"
           >
-            <Search className="w-4 h-4 text-[#E4C56E]" />
+            <Search className="w-4 h-4 text-[#E5CF97]" />
             <span>{tr('کسٹمر تلاش کریں...', 'Search customer...')}</span>
           </button>
         </div>
@@ -376,7 +376,7 @@ const AppShell: React.FC = () => {
                 onClick={() => navigate(item.key)}
                 className={`w-full min-h-[46px] flex items-center gap-3 px-3.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-[#155C47] text-[#E4C56E] border border-[#D4AF37]/40'
+                    ? 'bg-[#1B3B6F] text-[#E5CF97] border border-[#C9A962]/40'
                     : 'text-white/80 hover:bg-white/8 hover:text-white'
                 }`}
               >
@@ -391,7 +391,7 @@ const AppShell: React.FC = () => {
           <button
             type="button"
             onClick={handleLockApp}
-            className="w-full h-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-[#E4C56E] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full h-[38px] rounded-xl bg-white/10 hover:bg-white/20 text-[#E5CF97] text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" />
             <span>{tr('ایپ لاک کریں', 'Lock App')}</span>
@@ -431,7 +431,7 @@ const AppShell: React.FC = () => {
       {/* Permanent Subtle Single-Line Bottom Switcher (Watermark-style) */}
       <nav
         aria-label={tr('فوری صفحات', 'Quick Pages')}
-        className="no-print lg:hidden fixed bottom-0 right-0 left-0 z-40 bg-[#092D26]/92 backdrop-blur-md border-t border-[#D4AF37]/25 pb-[env(safe-area-inset-bottom)]"
+        className="no-print lg:hidden fixed bottom-0 right-0 left-0 z-40 bg-[#0B192C]/92 backdrop-blur-md border-t border-[#C9A962]/25 pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-4 h-[52px]">
           {BOTTOM_TABS.map((tab) => {
@@ -443,11 +443,11 @@ const AppShell: React.FC = () => {
                 type="button"
                 onClick={() => navigate(tab.key)}
                 className={`relative flex flex-col items-center justify-center gap-0.5 px-0.5 cursor-pointer transition-colors ${
-                  active ? 'text-[#E4C56E]' : 'text-white/65 hover:text-white/95'
+                  active ? 'text-[#E5CF97]' : 'text-white/65 hover:text-white/95'
                 }`}
               >
                 {active && (
-                  <span className="absolute top-0 left-2 right-2 h-[2px] rounded-full bg-[#D4AF37]" />
+                  <span className="absolute top-0 left-2 right-2 h-[2px] rounded-full bg-[#C9A962]" />
                 )}
                 <Icon className="w-[18px] h-[18px] shrink-0" />
                 <span className="text-[9.5px] font-semibold leading-none whitespace-nowrap">
@@ -469,13 +469,13 @@ const AppShell: React.FC = () => {
           }}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#092D26]/15 overflow-hidden"
+            className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#0B192C]/15 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-3 bg-[#092D26] flex items-center gap-2">
+            <div className="p-3 bg-[#0B192C] flex items-center gap-2">
               <div className="relative flex-1 min-w-0">
                 <Search
-                  className={`w-4 h-4 text-[#092D26]/55 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
+                  className={`w-4 h-4 text-[#0B192C]/55 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
                     isEn ? 'left-3' : 'right-3'
                   }`}
                 />
@@ -485,7 +485,7 @@ const AppShell: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={tr('نام، گاؤں یا نمبر تلاش کریں...', 'Search name, village, or phone...')}
-                  className={`w-full h-[42px] rounded-xl bg-white text-[#092D26] text-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37] ${
+                  className={`w-full h-[42px] rounded-xl bg-white text-[#0B192C] text-sm focus:outline-none focus:ring-2 focus:ring-[#C9A962] ${
                     isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
                   }`}
                 />
@@ -503,10 +503,10 @@ const AppShell: React.FC = () => {
               </button>
             </div>
 
-            <div className="max-h-[60dvh] overflow-y-auto divide-y divide-[#092D26]/10">
+            <div className="max-h-[60dvh] overflow-y-auto divide-y divide-[#0B192C]/10">
               {searchResults.length === 0 ? (
                 <div className="p-6 text-center space-y-2">
-                  <p className="text-sm text-[#092D26]/65">
+                  <p className="text-sm text-[#0B192C]/65">
                     {tr('کوئی کسٹمر نہیں ملا۔', 'No customer found.')}
                   </p>
                   <button
@@ -515,7 +515,7 @@ const AppShell: React.FC = () => {
                       setSearchOpen(false);
                       setShowNewCustomer(true);
                     }}
-                    className="h-[38px] px-4 rounded-xl bg-[#155C47] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    className="h-[38px] px-4 rounded-xl bg-[#1B3B6F] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <UserPlus className="w-4 h-4" />
                     <span>{tr('نیا کسٹمر شامل کریں', 'Add New Customer')}</span>
@@ -530,16 +530,16 @@ const AppShell: React.FC = () => {
                       key={c.id}
                       type="button"
                       onClick={() => navigate('customers', c.id)}
-                      className={`w-full px-4 py-3 flex items-center justify-between gap-2 hover:bg-[#F8F0DF]/65 cursor-pointer ${
+                      className={`w-full px-4 py-3 flex items-center justify-between gap-2 hover:bg-[#F2EFE9]/65 cursor-pointer ${
                         isEn ? 'text-left' : 'text-right'
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="font-bold text-sm text-[#092D26] truncate">{c.name}</div>
-                        <div className="text-[11px] text-[#092D26]/60 truncate flex items-center gap-1.5 mt-0.5">
+                        <div className="font-bold text-sm text-[#0B192C] truncate">{c.name}</div>
+                        <div className="text-[11px] text-[#0B192C]/60 truncate flex items-center gap-1.5 mt-0.5">
                           {c.address && (
                             <span className="inline-flex items-center gap-0.5">
-                              <MapPin className="w-3 h-3 text-[#8F6E17]" />
+                              <MapPin className="w-3 h-3 text-[#8B6D2E]" />
                               {c.address}
                             </span>
                           )}
@@ -556,14 +556,14 @@ const AppShell: React.FC = () => {
               )}
             </div>
 
-            <div className="p-2.5 bg-[#F8F0DF]/60 border-t border-[#092D26]/10">
+            <div className="p-2.5 bg-[#F2EFE9]/60 border-t border-[#0B192C]/10">
               <button
                 type="button"
                 onClick={() => {
                   setSearchOpen(false);
                   setShowNewCustomer(true);
                 }}
-                className="w-full h-[40px] rounded-xl bg-[#155C47] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full h-[40px] rounded-xl bg-[#1B3B6F] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>{tr('نیا کسٹمر شامل کریں', 'Add New Customer')}</span>
@@ -593,8 +593,8 @@ const AppShell: React.FC = () => {
               t.tone === 'error'
                 ? 'bg-red-800 text-white border-red-400/50'
                 : t.tone === 'info'
-                ? 'bg-[#092D26] text-[#E4C56E] border-[#D4AF37]/50'
-                : 'bg-[#155C47] text-white border-[#D4AF37]/50'
+                ? 'bg-[#0B192C] text-[#E5CF97] border-[#C9A962]/50'
+                : 'bg-[#1B3B6F] text-white border-[#C9A962]/50'
             }`}
           >
             {t.text}

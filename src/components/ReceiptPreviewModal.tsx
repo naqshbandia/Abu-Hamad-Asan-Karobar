@@ -141,7 +141,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
       className="fixed inset-0 z-[150] bg-[#E5E7EB] flex flex-col animate-fade-in"
     >
       {/* Simple Top Bar: Back | Download PDF | Share PDF on WhatsApp */}
-      <div className="no-print bg-[#092D26] text-white px-3 py-2.5 flex items-center justify-between gap-2 shadow-md shrink-0">
+      <div className="no-print bg-[#0B192C] text-white px-3 py-2.5 flex items-center justify-between gap-2 shadow-md shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -159,7 +159,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
             type="button"
             disabled={busy !== null}
             onClick={handleDownloadPdf}
-            className="h-[38px] px-3 rounded-xl bg-[#D4AF37] hover:bg-[#E4C56E] text-[#092D26] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="h-[38px] px-3 rounded-xl bg-[#C9A962] hover:bg-[#E5CF97] text-[#0B192C] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
             <Download className="w-4 h-4" />
             <span>{busy === 'download' ? tr('تیار...', 'Wait...') : tr('ڈاؤن لوڈ', 'Download')}</span>
@@ -169,7 +169,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
             type="button"
             disabled={busy !== null}
             onClick={handleWhatsAppSharePdf}
-            className="h-[38px] px-3 rounded-xl bg-[#25D366] hover:opacity-90 text-[#092D26] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            className="h-[38px] px-3 rounded-xl bg-[#25D366] hover:opacity-90 text-[#0B192C] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
             <MessageCircle className="w-4 h-4" />
             <span>{busy === 'share' ? tr('تیار...', 'Wait...') : tr('واٹس ایپ', 'WhatsApp')}</span>
@@ -178,7 +178,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
       </div>
 
       {hintMsg && (
-        <div className="no-print bg-[#F8F0DF] border-b border-[#D4AF37] px-4 py-2 text-xs font-semibold text-[#092D26] text-center">
+        <div className="no-print bg-[#F2EFE9] border-b border-[#C9A962] px-4 py-2 text-xs font-semibold text-[#0B192C] text-center">
           {hintMsg}
         </div>
       )}
@@ -197,8 +197,8 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
               backgroundColor: '#FFFFFF',
               color: '#111827',
               fontFamily: isEn
-                ? '"Inter", system-ui, -apple-system, sans-serif'
-                : '"IBM Plex Sans Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif',
+                ? '"Noto Sans Arabic", system-ui, -apple-system, sans-serif'
+                : '"Noto Sans Arabic", system-ui, sans-serif',
             }}
           >
             {/* Subtle Top Business Header Strip */}
@@ -215,7 +215,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
             >
               <div style={{display: 'flex', alignItems: 'center', gap: '10px'}}>
                 <BrandLogo customSrc={settings.logoDataUrl} size={32} />
-                <div style={{fontSize: '15px', fontWeight: 700, color: '#092D26'}}>
+                <div style={{fontSize: '15px', fontWeight: 700, color: '#0B192C'}}>
                   {settings.shopName}
                 </div>
               </div>
@@ -230,7 +230,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
             <div style={{padding: '18px 16px 16px'}}>
               {/* Statement Heading & Customer Details */}
               <div style={{marginBottom: '14px'}}>
-                <div style={{fontSize: '17px', fontWeight: 700, color: '#092D26'}}>
+                <div style={{fontSize: '17px', fontWeight: 700, color: '#0B192C'}}>
                   {data.partyName ? `${data.partyName} — ${data.title}` : data.title}
                 </div>
                 <div style={{fontSize: '12px', color: '#4B5563', marginTop: '4px', lineHeight: 1.7}}>
@@ -261,7 +261,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                       row.tone === 'red'
                         ? '#DC2626'
                         : row.tone === 'green'
-                        ? '#155C47'
+                        ? '#1B3B6F'
                         : '#111827';
                     return (
                       <div
@@ -371,7 +371,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                                     ? isRed
                                       ? '#DC2626'
                                       : isGreen
-                                      ? '#155C47'
+                                      ? '#1B3B6F'
                                       : '#111827'
                                     : '#1F2937',
                                   fontWeight: isLastCol ? 700 : 400,
@@ -401,7 +401,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                     color: '#374151',
                   }}
                 >
-                  <strong style={{color: '#092D26'}}>{tr('نوٹ', 'Note')}: </strong>
+                  <strong style={{color: '#0B192C'}}>{tr('نوٹ', 'Note')}: </strong>
                   {data.notes}
                 </div>
               )}
@@ -413,18 +413,18 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                     marginTop: '16px',
                     padding: '12px 14px',
                     borderRadius: '10px',
-                    backgroundColor: '#F8F0DF',
-                    border: '1px solid #D4AF37',
+                    backgroundColor: '#F2EFE9',
+                    border: '1px solid #C9A962',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '12px',
                   }}
                 >
-                  <span style={{fontSize: '13px', fontWeight: 700, color: '#092D26'}}>
+                  <span style={{fontSize: '13px', fontWeight: 700, color: '#0B192C'}}>
                     {data.footerTotalLabel}
                   </span>
-                  <span style={{fontSize: '16px', fontWeight: 800, color: '#092D26'}}>
+                  <span style={{fontSize: '16px', fontWeight: 800, color: '#0B192C'}}>
                     {data.footerTotalValue}
                   </span>
                 </div>
@@ -461,7 +461,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
               }}
             >
               <div style={{fontSize: '11px', color: '#4B5563'}}>
-                <div style={{fontWeight: 700, color: '#092D26'}}>{settings.shopName}</div>
+                <div style={{fontWeight: 700, color: '#0B192C'}}>{settings.shopName}</div>
                 {settings.receiptFooterNote && (
                   <div style={{marginTop: '2px'}}>{settings.receiptFooterNote}</div>
                 )}

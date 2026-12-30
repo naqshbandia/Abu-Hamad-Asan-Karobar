@@ -41,12 +41,12 @@ const AppSvgBadge: React.FC<{category: ArchiveAppCategory; title: string}> = ({
       <svg viewBox="0 0 64 64" className="w-12 h-12 rounded-2xl shrink-0 shadow-sm" aria-hidden="true">
         <defs>
           <linearGradient id="ahAreaGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#0f766e" />
-            <stop offset="100%" stopColor="#064e3b" />
+            <stop offset="0%" stopColor="#1D4E89" />
+            <stop offset="100%" stopColor="#102A4C" />
           </linearGradient>
         </defs>
         <rect width="64" height="64" rx="16" fill="url(#ahAreaGrad)" />
-        <rect x="14" y="14" width="36" height="36" rx="5" fill="none" stroke="#ffd700" strokeWidth="3" strokeDasharray="6 4" />
+        <rect x="14" y="14" width="36" height="36" rx="5" fill="none" stroke="#DFC27D" strokeWidth="3" strokeDasharray="6 4" />
         <path d="M22 42 L42 22 M36 22 L42 22 L42 28 M28 42 L22 42 L22 36" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
@@ -57,15 +57,15 @@ const AppSvgBadge: React.FC<{category: ArchiveAppCategory; title: string}> = ({
       <svg viewBox="0 0 64 64" className="w-12 h-12 rounded-2xl shrink-0 shadow-sm" aria-hidden="true">
         <defs>
           <linearGradient id="ahChakGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#b45309" />
-            <stop offset="100%" stopColor="#78350f" />
+            <stop offset="0%" stopColor="#8B6D2E" />
+            <stop offset="100%" stopColor="#594112" />
           </linearGradient>
         </defs>
         <rect width="64" height="64" rx="16" fill="url(#ahChakGrad)" />
-        <rect x="14" y="14" width="16" height="16" rx="3" fill="#fef3c7" />
-        <rect x="34" y="14" width="16" height="16" rx="3" fill="#ffd700" />
-        <rect x="14" y="34" width="16" height="16" rx="3" fill="#ffd700" />
-        <rect x="34" y="34" width="16" height="16" rx="3" fill="#fef3c7" />
+        <rect x="14" y="14" width="16" height="16" rx="3" fill="#F3E9D2" />
+        <rect x="34" y="14" width="16" height="16" rx="3" fill="#DFC27D" />
+        <rect x="14" y="34" width="16" height="16" rx="3" fill="#DFC27D" />
+        <rect x="34" y="34" width="16" height="16" rx="3" fill="#F3E9D2" />
       </svg>
     );
   }
@@ -80,10 +80,10 @@ const AppSvgBadge: React.FC<{category: ArchiveAppCategory; title: string}> = ({
           </linearGradient>
         </defs>
         <rect width="64" height="64" rx="16" fill="url(#ahKhanqahGrad)" />
-        <path d="M32 14 C23 22 18 28 18 35 H46 C46 28 41 22 32 14 Z" fill="#ffd700" />
+        <path d="M32 14 C23 22 18 28 18 35 H46 C46 28 41 22 32 14 Z" fill="#DFC27D" />
         <rect x="17" y="36" width="30" height="12" rx="2" fill="#f8fafc" />
         <path d="M28 48 V41 A4 4 0 0 1 36 41 V48" fill="#14532d" />
-        <circle cx="32" cy="11" r="2.2" fill="#ffd700" />
+        <circle cx="32" cy="11" r="2.2" fill="#DFC27D" />
       </svg>
     );
   }
@@ -91,10 +91,10 @@ const AppSvgBadge: React.FC<{category: ArchiveAppCategory; title: string}> = ({
   if (category === 'hisab') {
     return (
       <svg viewBox="0 0 64 64" className="w-12 h-12 rounded-2xl shrink-0 shadow-sm" aria-hidden="true">
-        <rect width="64" height="64" rx="16" fill="#092D26" />
-        <rect x="16" y="12" width="32" height="40" rx="5" fill="#155C47" stroke="#ffd700" strokeWidth="2.5" />
+        <rect width="64" height="64" rx="16" fill="#0B192C" />
+        <rect x="16" y="12" width="32" height="40" rx="5" fill="#1B3B6F" stroke="#DFC27D" strokeWidth="2.5" />
         <line x1="23" y1="24" x2="41" y2="24" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" />
-        <line x1="23" y1="33" x2="36" y2="33" stroke="#ffd700" strokeWidth="3" strokeLinecap="round" />
+        <line x1="23" y1="33" x2="36" y2="33" stroke="#DFC27D" strokeWidth="3" strokeLinecap="round" />
         <line x1="23" y1="42" x2="39" y2="42" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" />
       </svg>
     );
@@ -104,8 +104,8 @@ const AppSvgBadge: React.FC<{category: ArchiveAppCategory; title: string}> = ({
     return (
       <svg viewBox="0 0 64 64" className="w-12 h-12 rounded-2xl shrink-0 shadow-sm" aria-hidden="true">
         <rect width="64" height="64" rx="16" fill="#1e293b" />
-        <circle cx="26" cy="28" r="11" fill="#10b981" opacity="0.9" />
-        <circle cx="39" cy="28" r="11" fill="#ffd700" opacity="0.9" />
+        <circle cx="26" cy="28" r="11" fill="#C9A962" opacity="0.9" />
+        <circle cx="39" cy="28" r="11" fill="#DFC27D" opacity="0.9" />
         <circle cx="32.5" cy="40" r="10" fill="#38bdf8" opacity="0.88" />
       </svg>
     );
@@ -117,7 +117,7 @@ const AppSvgBadge: React.FC<{category: ArchiveAppCategory; title: string}> = ({
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() || '')
     .join('') || 'AH';
-  const palettes = ['#0f766e', '#1d4ed8', '#7e22ce', '#b45309', '#be123c', '#047857'];
+  const palettes = ['#1D4E89', '#1d4ed8', '#7e22ce', '#8B6D2E', '#be123c', '#1E4D8C'];
   const hash = title.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   const bg = palettes[hash % palettes.length];
 
@@ -149,7 +149,7 @@ const AppIconView: React.FC<{app: ArchiveAppItem}> = ({app}) => {
         src={app.iconUrl}
         alt={app.title}
         onError={() => setImgFailed(true)}
-        className="w-12 h-12 rounded-2xl object-cover border border-[#092D26]/10 bg-white shrink-0 shadow-sm"
+        className="w-12 h-12 rounded-2xl object-cover border border-[#0B192C]/10 bg-white shrink-0 shadow-sm"
         loading="lazy"
       />
     );
@@ -225,13 +225,13 @@ export const MoreAppsModal: React.FC<MoreAppsModalProps> = ({open, onClose}) => 
         role="dialog"
         aria-modal="true"
         aria-label={tr('مزید ایپس • ابوحماد گرافکس', 'More Apps • Abu-Hamad Graphics')}
-        className="w-full sm:max-w-lg max-h-[92dvh] rounded-t-3xl sm:rounded-3xl bg-[#f4f7f6] shadow-2xl border border-[#155C47]/25 overflow-hidden flex flex-col"
+        className="w-full sm:max-w-lg max-h-[92dvh] rounded-t-3xl sm:rounded-3xl bg-[#f4f7f6] shadow-2xl border border-[#1B3B6F]/25 overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Green Header */}
-        <div className="bg-gradient-to-l from-[#064e3b] via-[#0f766e] to-[#04362f] text-white px-4 py-3.5 flex items-center justify-between gap-2 shrink-0 border-b border-[#ffd700]/30">
+        <div className="bg-gradient-to-l from-[#102A4C] via-[#1D4E89] to-[#0D213F] text-white px-4 py-3.5 flex items-center justify-between gap-2 shrink-0 border-b border-[#DFC27D]/30">
           <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-extrabold text-[#ffd700] truncate">
+            <h2 className="text-base sm:text-lg font-extrabold text-[#DFC27D] truncate">
               {tr('مزید ایپس • ابوحماد گرافکس', 'More Apps • Abu-Hamad Graphics')}
             </h2>
             <p className="text-[11px] text-white/80 truncate">
@@ -263,9 +263,9 @@ export const MoreAppsModal: React.FC<MoreAppsModalProps> = ({open, onClose}) => 
         </div>
 
         {/* Status Badge */}
-        <div className="px-4 py-2.5 bg-white border-b border-[#092D26]/10 flex items-center justify-between gap-2 shrink-0">
+        <div className="px-4 py-2.5 bg-white border-b border-[#0B192C]/10 flex items-center justify-between gap-2 shrink-0">
           {source === 'live' ? (
-            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#1B3B6F] bg-[#EDF2F9] border border-[#C2D1E5] px-3 py-1 rounded-full">
               <span>
                 {isEn
                   ? `✅ All available apps (${apps.length}) updated`
@@ -286,7 +286,7 @@ export const MoreAppsModal: React.FC<MoreAppsModalProps> = ({open, onClose}) => 
           <button
             type="button"
             onClick={() => openExternalUrl(ARCHIVE_DETAILS_URL)}
-            className="text-[11px] font-bold text-[#0f766e] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+            className="text-[11px] font-bold text-[#1D4E89] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
           >
             <span>Archive.org</span>
             <ExternalLink className="w-3 h-3" />
@@ -301,18 +301,18 @@ export const MoreAppsModal: React.FC<MoreAppsModalProps> = ({open, onClose}) => 
             return (
               <div
                 key={app.id}
-                className="rounded-2xl bg-white border border-[#092D26]/10 shadow-xs p-3.5 space-y-3"
+                className="rounded-2xl bg-white border border-[#0B192C]/10 shadow-xs p-3.5 space-y-3"
               >
                 <div className="flex items-start gap-3">
                   <AppIconView app={app} />
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="font-extrabold text-[15px] text-[#092D26] truncate" dir="ltr" style={{textAlign: 'right'}}>
+                    <div className="font-extrabold text-[15px] text-[#0B192C] truncate" dir="ltr" style={{textAlign: 'right'}}>
                       {app.title}
                     </div>
                     <p className="text-[12px] font-semibold text-[#334155] leading-snug">
                       {app.urduSubtitle}
                     </p>
-                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#047857] bg-emerald-50 border border-emerald-200/80 rounded-lg px-2 py-0.5 mt-1">
+                    <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#1E4D8C] bg-[#EDF2F9] border border-[#C2D1E5]/80 rounded-lg px-2 py-0.5 mt-1">
                       <span className="font-num">{app.sizeLabel} · APK</span>
                     </div>
                   </div>
@@ -322,7 +322,7 @@ export const MoreAppsModal: React.FC<MoreAppsModalProps> = ({open, onClose}) => 
                 <button
                   type="button"
                   onClick={() => openExternalUrl(app.downloadUrl)}
-                  className="w-full h-[44px] rounded-xl bg-gradient-to-l from-[#047857] to-[#10b981] hover:brightness-105 text-white font-extrabold text-[13.5px] shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition"
+                  className="w-full h-[44px] rounded-xl bg-gradient-to-l from-[#1E4D8C] to-[#C9A962] hover:brightness-105 text-white font-extrabold text-[13.5px] shadow-sm inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] transition"
                 >
                   <Download className="w-4 h-4 shrink-0" />
                   <span>{tr('APK ڈاؤن لوڈ کریں', 'Download APK')}</span>
@@ -333,16 +333,16 @@ export const MoreAppsModal: React.FC<MoreAppsModalProps> = ({open, onClose}) => 
                   <button
                     type="button"
                     onClick={() => void handleShareSingleApp(app)}
-                    className="h-[38px] rounded-xl border border-[#092D26]/15 bg-[#f8fafc] hover:bg-[#eef2f6] text-[#092D26] text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="h-[38px] rounded-xl border border-[#0B192C]/15 bg-[#f8fafc] hover:bg-[#eef2f6] text-[#0B192C] text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     {isShared ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <Check className="w-3.5 h-3.5 text-[#1E4D8C]" />
                         <span>{tr('کاپی / شیئر ہو گیا', 'Copied / Shared')}</span>
                       </>
                     ) : (
                       <>
-                        <Share2 className="w-3.5 h-3.5 text-[#0f766e]" />
+                        <Share2 className="w-3.5 h-3.5 text-[#1D4E89]" />
                         <span>{tr('ایپ لنک شیئر', 'Share App')}</span>
                       </>
                     )}
@@ -351,9 +351,9 @@ export const MoreAppsModal: React.FC<MoreAppsModalProps> = ({open, onClose}) => 
                   <button
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? null : app.id)}
-                    className="h-[38px] rounded-xl border border-[#092D26]/15 bg-[#f8fafc] hover:bg-[#eef2f6] text-[#092D26] text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="h-[38px] rounded-xl border border-[#0B192C]/15 bg-[#f8fafc] hover:bg-[#eef2f6] text-[#0B192C] text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <Info className="w-3.5 h-3.5 text-[#b45309]" />
+                    <Info className="w-3.5 h-3.5 text-[#8B6D2E]" />
                     <span>{tr('تعارف', 'Details')}</span>
                     {isExpanded ? (
                       <ChevronUp className="w-3.5 h-3.5" />
@@ -364,7 +364,7 @@ export const MoreAppsModal: React.FC<MoreAppsModalProps> = ({open, onClose}) => 
                 </div>
 
                 {isExpanded && (
-                  <div className="rounded-xl bg-[#f8f5ec] border border-[#eab308]/40 px-3 py-2.5 text-[12px] text-[#1e293b] leading-relaxed">
+                  <div className="rounded-xl bg-[#F5F2EC] border border-[#C9A962]/40 px-3 py-2.5 text-[12px] text-[#1e293b] leading-relaxed">
                     {app.description}
                   </div>
                 )}
@@ -373,8 +373,8 @@ export const MoreAppsModal: React.FC<MoreAppsModalProps> = ({open, onClose}) => 
           })}
 
           {/* Bottom Custom App Promo Card */}
-          <div className="rounded-2xl bg-gradient-to-br from-[#04362f] via-[#064e3b] to-[#02201c] border border-[#ffd700]/45 p-4 text-white space-y-3 shadow-md">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#ffd700]/20 border border-[#ffd700]/50 px-3 py-1 text-[11px] font-extrabold text-[#ffd700]">
+          <div className="rounded-2xl bg-gradient-to-br from-[#0D213F] via-[#102A4C] to-[#060F1D] border border-[#DFC27D]/45 p-4 text-white space-y-3 shadow-md">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#DFC27D]/20 border border-[#DFC27D]/50 px-3 py-1 text-[11px] font-extrabold text-[#DFC27D]">
               <Sparkles className="w-3.5 h-3.5" />
               <span>{tr('کسٹم بزنس ایپ سروس', 'Custom Business App Service')}</span>
             </div>

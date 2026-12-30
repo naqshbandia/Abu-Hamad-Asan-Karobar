@@ -185,17 +185,17 @@ export const CloudBackupCard: React.FC = () => {
   };
 
   return (
-    <section className="rounded-2xl bg-white p-5 border border-[#155C47]/30 shadow-xs space-y-4">
+    <section className="rounded-2xl bg-white p-5 border border-[#1B3B6F]/30 shadow-xs space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-[#155C47] border border-[#155C47]/25 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-[#EDF2F9] text-[#1B3B6F] border border-[#1B3B6F]/25 flex items-center justify-center shrink-0">
             <Cloud className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="font-bold text-[#092D26] text-base">
+            <h3 className="font-bold text-[#0B192C] text-base">
               {tr('گوگل کلاؤڈ بیک اپ اور ری اسٹور', 'Google Cloud Backup & Restore')}
             </h3>
-            <p className="text-xs text-[#092D26]/65 mt-0.5 leading-relaxed">
+            <p className="text-xs text-[#0B192C]/65 mt-0.5 leading-relaxed">
               {tr(
                 'موبائل گم ہونے یا ایپ ڈیلیٹ ہونے پر بھی اپنے اسی گوگل اکاؤنٹ سے سائن ان کر کے سارا ڈیٹا واپس لائیں۔',
                 'Sign in with the same Google account anytime to recover all your data on a new device.'
@@ -203,11 +203,11 @@ export const CloudBackupCard: React.FC = () => {
             </p>
           </div>
         </div>
-        <ShieldCheck className="w-5 h-5 text-[#155C47] shrink-0" />
+        <ShieldCheck className="w-5 h-5 text-[#1B3B6F] shrink-0" />
       </div>
 
       {!authReady ? (
-        <div className="text-xs text-[#092D26]/60 py-2">
+        <div className="text-xs text-[#0B192C]/60 py-2">
           {tr('گوگل اکاؤنٹ چیک ہو رہا ہے...', 'Checking Google account...')}
         </div>
       ) : !user ? (
@@ -215,7 +215,7 @@ export const CloudBackupCard: React.FC = () => {
           type="button"
           disabled={busy !== null}
           onClick={handleSignIn}
-          className="w-full min-h-[46px] px-4 rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
+          className="w-full min-h-[46px] px-4 rounded-xl bg-[#1B3B6F] hover:bg-[#0B192C] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
         >
           <Cloud className="w-4 h-4" />
           <span>
@@ -226,14 +226,14 @@ export const CloudBackupCard: React.FC = () => {
         </button>
       ) : (
         <div className="space-y-3">
-          <div className="rounded-xl bg-[#F8F0DF]/70 border border-[#D4AF37]/45 p-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-xl bg-[#F2EFE9]/70 border border-[#C9A962]/45 p-3 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-sm font-bold text-[#092D26] truncate">
+              <div className="text-sm font-bold text-[#0B192C] truncate">
                 {user.displayName || tr('گوگل اکاؤنٹ', 'Google Account')}
               </div>
-              <div className="text-xs text-[#092D26]/70 font-num truncate">{user.email}</div>
+              <div className="text-xs text-[#0B192C]/70 font-num truncate">{user.email}</div>
               {summary?.lastBackupAt && (
-                <div className="text-[11px] text-[#155C47] font-semibold mt-1">
+                <div className="text-[11px] text-[#1B3B6F] font-semibold mt-1">
                   {tr('آخری کلاؤڈ بیک اپ', 'Last cloud backup')}:{' '}
                   {formatDisplayDate(summary.lastBackupAt, settings.dateFormat)}{' '}
                   {formatDisplayTime(summary.lastBackupAt)} · {summary.totalCustomers}{' '}
@@ -245,7 +245,7 @@ export const CloudBackupCard: React.FC = () => {
             <button
               type="button"
               onClick={handleSignOut}
-              className="h-[34px] px-3 rounded-xl bg-white border border-[#092D26]/20 text-[#092D26] text-xs font-bold inline-flex items-center gap-1 hover:bg-red-50 hover:text-red-700 cursor-pointer shrink-0"
+              className="h-[34px] px-3 rounded-xl bg-white border border-[#0B192C]/20 text-[#0B192C] text-xs font-bold inline-flex items-center gap-1 hover:bg-red-50 hover:text-red-700 cursor-pointer shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>{tr('سائن آؤٹ', 'Sign Out')}</span>
@@ -257,7 +257,7 @@ export const CloudBackupCard: React.FC = () => {
               type="button"
               disabled={busy !== null}
               onClick={handleBackupNow}
-              className="min-h-[46px] px-4 rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="min-h-[46px] px-4 rounded-xl bg-[#1B3B6F] hover:bg-[#0B192C] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               <CloudUpload className="w-4 h-4" />
               <span>
@@ -271,7 +271,7 @@ export const CloudBackupCard: React.FC = () => {
               type="button"
               disabled={busy !== null}
               onClick={() => setConfirmRestore(true)}
-              className="min-h-[46px] px-4 rounded-xl bg-[#D4AF37] hover:bg-[#E4C56E] text-[#092D26] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="min-h-[46px] px-4 rounded-xl bg-[#C9A962] hover:bg-[#E5CF97] text-[#0B192C] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               <CloudDownload className="w-4 h-4" />
               <span>
@@ -282,7 +282,7 @@ export const CloudBackupCard: React.FC = () => {
             </button>
           </div>
 
-          <p className="text-[11px] text-[#092D26]/55">
+          <p className="text-[11px] text-[#0B192C]/55">
             {tr(
               'نوٹ: تمام کھاتہ انٹریز، کسٹمرز، چک بل، دیہاڑی ریکارڈ اور دکان سیٹنگز محفوظ ہوتی ہیں۔ بڑی بل تصاویر موبائل میں ہی محفوظ رہتی ہیں۔',
               'Note: All ledger entries, customers, chak bills, labour logs, and shop settings are backed up. Large bill images stay on your device.'

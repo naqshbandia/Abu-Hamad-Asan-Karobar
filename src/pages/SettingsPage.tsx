@@ -128,10 +128,10 @@ export const SettingsPage: React.FC = () => {
     <div className="space-y-6 animate-enter">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#092D26]">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#0B192C]">
             {tr('کاروباری سیٹنگز اور بیک اپ', 'Business Settings & Backup')}
           </h2>
-          <p className="text-xs sm:text-sm text-[#092D26]/65 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#0B192C]/65 mt-0.5">
             {tr(
               'دکان کا نام، لوگو، ریٹس، PDF، JSON بیک اپ اور مکمل CSV ایکسپورٹ',
               'Shop profile, logo, rates, PDF, JSON backup & CSV export'
@@ -146,12 +146,12 @@ export const SettingsPage: React.FC = () => {
 
       <form onSubmit={handleSave} className="space-y-5">
         {/* Business Profile */}
-        <section className="rounded-2xl bg-white p-5 border border-[#092D26]/10 shadow-xs space-y-4">
-          <h3 className="font-bold text-[#092D26] text-base">
+        <section className="rounded-2xl bg-white p-5 border border-[#0B192C]/10 shadow-xs space-y-4">
+          <h3 className="font-bold text-[#0B192C] text-base">
             {tr('کاروباری پروفائل', 'Business Profile')}
           </h3>
 
-          <div className="flex flex-wrap items-center gap-4 pb-3 border-b border-[#092D26]/10">
+          <div className="flex flex-wrap items-center gap-4 pb-3 border-b border-[#0B192C]/10">
             <BrandLogo customSrc={form.logoDataUrl} size={68} />
             <div className="flex flex-wrap items-center gap-2">
               <input
@@ -164,7 +164,7 @@ export const SettingsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => logoInputRef.current?.click()}
-                className="min-h-[42px] px-4 rounded-xl bg-[#F8F0DF] text-[#092D26] border border-[#092D26]/15 text-xs font-bold inline-flex items-center gap-2 cursor-pointer hover:bg-[#E4C56E]/40"
+                className="min-h-[42px] px-4 rounded-xl bg-[#F2EFE9] text-[#0B192C] border border-[#0B192C]/15 text-xs font-bold inline-flex items-center gap-2 cursor-pointer hover:bg-[#E5CF97]/40"
               >
                 <ImagePlus className="w-4 h-4" />
                 <span>{tr('لوگو اپلوڈ کریں', 'Upload Logo')}</span>
@@ -191,7 +191,7 @@ export const SettingsPage: React.FC = () => {
                 type="text"
                 value={form.shopName}
                 onChange={(e) => setForm((p) => ({...p, shopName: e.target.value}))}
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[#0B192C]/20 px-3.5 text-sm"
               />
             </div>
             <div>
@@ -202,7 +202,7 @@ export const SettingsPage: React.FC = () => {
                 type="text"
                 value={form.ownerName}
                 onChange={(e) => setForm((p) => ({...p, ownerName: e.target.value}))}
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[#0B192C]/20 px-3.5 text-sm"
               />
             </div>
             <div>
@@ -214,7 +214,7 @@ export const SettingsPage: React.FC = () => {
                 value={form.phone}
                 onChange={(e) => setForm((p) => ({...p, phone: e.target.value}))}
                 placeholder="0300-1234567"
-                className={`w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 text-sm font-num ${
+                className={`w-full min-h-[44px] rounded-xl border border-[#0B192C]/20 px-3.5 text-sm font-num ${
                   isEn ? 'text-left' : 'text-right'
                 }`}
               />
@@ -227,7 +227,7 @@ export const SettingsPage: React.FC = () => {
                 type="text"
                 value={form.address}
                 onChange={(e) => setForm((p) => ({...p, address: e.target.value}))}
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[#0B192C]/20 px-3.5 text-sm"
               />
             </div>
             <div className="sm:col-span-2">
@@ -238,19 +238,19 @@ export const SettingsPage: React.FC = () => {
                 type="text"
                 value={form.tagline}
                 onChange={(e) => setForm((p) => ({...p, tagline: e.target.value}))}
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[#0B192C]/20 px-3.5 text-sm"
               />
             </div>
           </div>
         </section>
 
         {/* Labour & Piece Rates */}
-        <section className="rounded-2xl bg-white p-5 border border-[#092D26]/10 shadow-xs space-y-4">
+        <section className="rounded-2xl bg-white p-5 border border-[#0B192C]/10 shadow-xs space-y-4">
           <div>
-            <h3 className="font-bold text-[#092D26] text-base">
+            <h3 className="font-bold text-[#0B192C] text-base">
               {tr('مزدوری ریٹس', 'Labour Rates')}
             </h3>
-            <p className="text-xs text-[#8F6E17] mt-0.5">
+            <p className="text-xs text-[#8B6D2E] mt-0.5">
               {tr(
                 'ریٹ تبدیل کرنے سے پرانی انٹریز کا حساب متاثر نہیں ہوگا۔ ہر پرانی انٹری اپنا ریٹ محفوظ رکھتی ہے۔',
                 'Changing rates will not affect past entries; every saved entry keeps its original rate.'
@@ -270,7 +270,7 @@ export const SettingsPage: React.FC = () => {
                 onChange={(e) =>
                   setForm((p) => ({...p, chakRatePerHundred: Number(e.target.value)}))
                 }
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 font-bold font-num text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[#0B192C]/20 px-3.5 font-bold font-num text-sm"
               />
             </div>
             <div>
@@ -282,7 +282,7 @@ export const SettingsPage: React.FC = () => {
                 step="0.01"
                 value={form.defaultDailyWage}
                 onChange={(e) => setForm((p) => ({...p, defaultDailyWage: Number(e.target.value)}))}
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 font-num text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[#0B192C]/20 px-3.5 font-num text-sm"
               />
             </div>
             <div>
@@ -294,7 +294,7 @@ export const SettingsPage: React.FC = () => {
                 step="0.5"
                 value={form.defaultWorkHours}
                 onChange={(e) => setForm((p) => ({...p, defaultWorkHours: Number(e.target.value)}))}
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 font-num text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[#0B192C]/20 px-3.5 font-num text-sm"
               />
             </div>
             <div>
@@ -308,15 +308,15 @@ export const SettingsPage: React.FC = () => {
                 onChange={(e) =>
                   setForm((p) => ({...p, defaultOvertimeRate: Number(e.target.value)}))
                 }
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 font-num text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[#0B192C]/20 px-3.5 font-num text-sm"
               />
             </div>
           </div>
         </section>
 
         {/* Other PDF / Bill Settings */}
-        <section className="rounded-2xl bg-white p-5 border border-[#092D26]/10 shadow-xs space-y-4">
-          <h3 className="font-bold text-[#092D26] text-base">
+        <section className="rounded-2xl bg-white p-5 border border-[#0B192C]/10 shadow-xs space-y-4">
+          <h3 className="font-bold text-[#0B192C] text-base">
             {tr('دیگر اور PDF سیٹنگز', 'Other & PDF Settings')}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -332,7 +332,7 @@ export const SettingsPage: React.FC = () => {
                     dateFormat: e.target.value as 'dd-mm-yyyy' | 'yyyy-mm-dd',
                   }))
                 }
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 bg-white px-3.5 text-sm font-num"
+                className="w-full min-h-[44px] rounded-xl border border-[#0B192C]/20 bg-white px-3.5 text-sm font-num"
               >
                 <option value="dd-mm-yyyy">DD-MM-YYYY</option>
                 <option value="yyyy-mm-dd">YYYY-MM-DD</option>
@@ -346,7 +346,7 @@ export const SettingsPage: React.FC = () => {
                 type="text"
                 value={form.billPrefix}
                 onChange={(e) => setForm((p) => ({...p, billPrefix: e.target.value}))}
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 text-sm font-num"
+                className="w-full min-h-[44px] rounded-xl border border-[#0B192C]/20 px-3.5 text-sm font-num"
               />
             </div>
             <div>
@@ -357,7 +357,7 @@ export const SettingsPage: React.FC = () => {
                 type="number"
                 value={form.nextBillSeq}
                 onChange={(e) => setForm((p) => ({...p, nextBillSeq: Number(e.target.value)}))}
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 text-sm font-num"
+                className="w-full min-h-[44px] rounded-xl border border-[#0B192C]/20 px-3.5 text-sm font-num"
               />
             </div>
             <div className="sm:col-span-3">
@@ -368,14 +368,14 @@ export const SettingsPage: React.FC = () => {
                 type="text"
                 value={form.receiptFooterNote}
                 onChange={(e) => setForm((p) => ({...p, receiptFooterNote: e.target.value}))}
-                className="w-full min-h-[44px] rounded-xl border border-[#092D26]/20 px-3.5 text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[#0B192C]/20 px-3.5 text-sm"
               />
             </div>
           </div>
 
           <button
             type="submit"
-            className="min-h-[46px] px-7 rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
+            className="min-h-[46px] px-7 rounded-xl bg-[#1B3B6F] hover:bg-[#0B192C] text-white font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>{tr('تمام سیٹنگز محفوظ کریں', 'Save All Settings')}</span>
@@ -384,10 +384,10 @@ export const SettingsPage: React.FC = () => {
       </form>
 
       {/* Backup & Restore */}
-      <section className="rounded-2xl bg-[#092D26] text-white p-5 sm:p-6 border border-[#D4AF37]/40 space-y-4">
+      <section className="rounded-2xl bg-[#0B192C] text-white p-5 sm:p-6 border border-[#C9A962]/40 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-bold text-lg text-[#E4C56E]">
+            <h3 className="font-bold text-lg text-[#E5CF97]">
               {tr('ڈیٹا بیس بیک اپ اور بحالی', 'Database Backup & Restore')}
             </h3>
             <p className="text-xs text-white/75 mt-0.5">
@@ -418,7 +418,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="button"
             onClick={handleExportJson}
-            className="min-h-[46px] px-4 rounded-xl bg-[#D4AF37] text-[#092D26] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#E4C56E] cursor-pointer"
+            className="min-h-[46px] px-4 rounded-xl bg-[#C9A962] text-[#0B192C] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#E5CF97] cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>{tr('مکمل JSON بیک اپ', 'Full JSON Backup')}</span>
@@ -427,7 +427,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="min-h-[46px] px-4 rounded-xl bg-white/10 border border-[#D4AF37]/50 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-white/20 cursor-pointer"
+            className="min-h-[46px] px-4 rounded-xl bg-white/10 border border-[#C9A962]/50 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-white/20 cursor-pointer"
           >
             <Upload className="w-4 h-4" />
             <span>{tr('JSON بحال کریں', 'Restore JSON')}</span>
@@ -443,7 +443,7 @@ export const SettingsPage: React.FC = () => {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="min-h-[46px] px-4 rounded-xl bg-[#155C47] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#1a7057] cursor-pointer"
+            className="min-h-[46px] px-4 rounded-xl bg-[#1B3B6F] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#1a7057] cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4" />
             <span>{tr('CSV ایکسپورٹ', 'Export CSV')}</span>
@@ -452,23 +452,23 @@ export const SettingsPage: React.FC = () => {
       </section>
 
       {/* Audit Log */}
-      <section className="rounded-2xl bg-white border border-[#092D26]/10 overflow-hidden shadow-xs">
-        <div className="px-5 py-3.5 border-b border-[#092D26]/10 flex items-center gap-2">
-          <History className="w-4 h-4 text-[#155C47]" />
-          <h3 className="font-bold text-[#092D26]">
+      <section className="rounded-2xl bg-white border border-[#0B192C]/10 overflow-hidden shadow-xs">
+        <div className="px-5 py-3.5 border-b border-[#0B192C]/10 flex items-center gap-2">
+          <History className="w-4 h-4 text-[#1B3B6F]" />
+          <h3 className="font-bold text-[#0B192C]">
             {tr('تبدیلیوں کا ریکارڈ (Audit Log)', 'Audit Log')}
           </h3>
         </div>
         {auditLogs.length === 0 ? (
-          <div className="p-6 text-center text-xs text-[#092D26]/60">
+          <div className="p-6 text-center text-xs text-[#0B192C]/60">
             {tr('ابھی کوئی ریکارڈ نہیں۔', 'No records yet.')}
           </div>
         ) : (
-          <div className="divide-y divide-[#092D26]/8 max-h-64 overflow-y-auto">
+          <div className="divide-y divide-[#0B192C]/8 max-h-64 overflow-y-auto">
             {auditLogs.slice(0, 40).map((log) => (
               <div key={log.id} className="px-5 py-2.5 flex items-center justify-between gap-3 text-xs">
-                <span className="text-[#092D26]/85">{log.summary}</span>
-                <span className="text-[#092D26]/50 font-num whitespace-nowrap shrink-0">
+                <span className="text-[#0B192C]/85">{log.summary}</span>
+                <span className="text-[#0B192C]/50 font-num whitespace-nowrap shrink-0">
                   {formatDisplayDate(log.timestamp, settings.dateFormat)} ·{' '}
                   {formatDisplayTime(log.timestamp)}
                 </span>

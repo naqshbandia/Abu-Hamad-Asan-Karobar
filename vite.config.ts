@@ -32,8 +32,8 @@ export default defineConfig(() => {
           short_name: 'آسان کاروبار',
           description:
             'مکمل آف لائن کاروباری کھاتہ، چک کیلکولیٹر، 5 اور 10 روپے والا حساب، دیہاڑی دار مزدوری اور PDF رسیدوں کا نظام۔',
-          theme_color: '#092D26',
-          background_color: '#FFFFFF',
+          theme_color: '#0B192C',
+          background_color: '#0B192C',
           display: 'standalone',
           orientation: 'portrait-primary',
           dir: 'rtl',

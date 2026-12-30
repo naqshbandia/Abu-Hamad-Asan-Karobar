@@ -40,7 +40,7 @@ export function sanitizeClonedDocumentForHtml2Canvas(clonedDoc: Document): void 
       background: #FFFFFF !important;
       color: #111827 !important;
       direction: rtl;
-      font-family: "IBM Plex Sans Arabic", "Noto Nastaliq Urdu", system-ui, sans-serif;
+      font-family: "Noto Sans Arabic", system-ui, sans-serif;
     }
     table {
       border-collapse: collapse;

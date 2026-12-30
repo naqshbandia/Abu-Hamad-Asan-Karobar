@@ -89,8 +89,8 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
       title: tr('عام کھاتہ', 'General Ledger'),
       subtitle: tr('لیا · دیا · باقی', 'Given · Received · Balance'),
       icon: <BookOpenCheck className="w-7 h-7" />,
-      accent: 'bg-[#155C47] text-white',
-      cardBg: 'border-[#155C47]/20 hover:border-[#D4AF37]',
+      accent: 'bg-[#1B3B6F] text-white',
+      cardBg: 'border-[#1B3B6F]/20 hover:border-[#C9A962]',
       rec: stats.ledgerRec,
       bal: stats.ledgerBal,
       balMode: 'ledger',
@@ -105,8 +105,8 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
       title: tr('دیہاڑی کھاتہ', 'Daily Labour'),
       subtitle: tr('ٹائمنگ و مزدوری', 'Timing & Wages'),
       icon: <HardHat className="w-7 h-7" />,
-      accent: 'bg-[#092D26] text-[#E4C56E]',
-      cardBg: 'border-[#092D26]/20 hover:border-[#D4AF37]',
+      accent: 'bg-[#0B192C] text-[#E5CF97]',
+      cardBg: 'border-[#0B192C]/20 hover:border-[#C9A962]',
       rec: stats.labourRec,
       bal: stats.labourBal,
       balMode: 'work',
@@ -137,19 +137,19 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
                   {f.icon}
                 </div>
                 <div>
-                  <h2 className="text-sm sm:text-lg font-bold text-[#092D26] leading-snug">
+                  <h2 className="text-sm sm:text-lg font-bold text-[#0B192C] leading-snug">
                     {f.title}
                   </h2>
-                  <p className="text-[11px] sm:text-xs text-[#092D26]/60 mt-0.5">{f.subtitle}</p>
+                  <p className="text-[11px] sm:text-xs text-[#0B192C]/60 mt-0.5">{f.subtitle}</p>
                 </div>
               </div>
 
-              <div className="w-full pt-2 border-t border-[#092D26]/10 space-y-0.5 text-[11px] sm:text-xs tabular-nums">
+              <div className="w-full pt-2 border-t border-[#0B192C]/10 space-y-0.5 text-[11px] sm:text-xs tabular-nums">
                 {f.extraLine && (
-                  <div className="text-[#092D26]/65 font-medium truncate">{f.extraLine}</div>
+                  <div className="text-[#0B192C]/65 font-medium truncate">{f.extraLine}</div>
                 )}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 px-1">
-                  <span className="text-[#155C47] font-semibold">
+                  <span className="text-[#1B3B6F] font-semibold">
                     {f.recLabel}: {formatNumber(f.rec, 0)}
                   </span>
                   <span className={`font-bold ${info.colorClass}`}>
@@ -169,17 +169,17 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
           <button
             type="button"
             onClick={() => onNavigate('chak')}
-            className="w-full rounded-3xl bg-white p-3.5 sm:p-5 border border-[#D4AF37]/45 hover:border-[#155C47] shadow-sm hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-3 active:scale-[0.99]"
+            className="w-full rounded-3xl bg-white p-3.5 sm:p-5 border border-[#C9A962]/45 hover:border-[#1B3B6F] shadow-sm hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-3 active:scale-[0.99]"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#092D26] text-[#E4C56E] flex items-center justify-center shadow-xs shrink-0">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#0B192C] text-[#E5CF97] flex items-center justify-center shadow-xs shrink-0">
                 <Grid3x3 className="w-6 h-6 sm:w-7 sm:h-7" />
               </div>
               <div className={`${isEn ? 'text-left' : 'text-right'} min-w-0`}>
-                <h2 className="text-base sm:text-lg font-bold text-[#092D26] truncate">
+                <h2 className="text-base sm:text-lg font-bold text-[#0B192C] truncate">
                   {tr('چک کیلکولیٹر (چک حساب)', 'Chak Calculator')}
                 </h2>
-                <p className="text-[11px] sm:text-xs text-[#092D26]/65 truncate">
+                <p className="text-[11px] sm:text-xs text-[#0B192C]/65 truncate">
                   {tr(
                     'ناڑی · کانا · پشاوری چک (18 تا 5 فٹ خودکار کٹنگ)',
                     'Nari · Kana · Peshawari (18 to 5 ft auto cutting)'
@@ -189,10 +189,10 @@ export const HomePage: React.FC<HomePageProps> = ({onNavigate}) => {
             </div>
 
             <div className={`${isEn ? 'text-right' : 'text-left'} text-[11px] sm:text-xs tabular-nums shrink-0 space-y-0.5`}>
-              <div className="text-[#092D26]/65 font-medium">
+              <div className="text-[#0B192C]/65 font-medium">
                 {tr(`${stats.chakCount} بل`, `${stats.chakCount} bills`)}
               </div>
-              <div className="text-[#155C47] font-semibold">
+              <div className="text-[#1B3B6F] font-semibold">
                 {tr('وصول', 'Received')}: {formatNumber(stats.chakRec, 0)}
               </div>
               <div className={`font-bold ${chakInfo.colorClass}`}>

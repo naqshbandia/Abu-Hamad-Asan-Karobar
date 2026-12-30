@@ -141,7 +141,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({onRefresh, children
           transform: `translate(-50%, ${Math.max(0, pullDistance - 28)}px)`,
         }}
       >
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#092D26] text-[#E4C56E] border border-[#D4AF37]/60 px-3.5 py-1.5 text-xs font-bold shadow-xl">
+        <div className="inline-flex items-center gap-2 rounded-full bg-[#0B192C] text-[#E5CF97] border border-[#C9A962]/60 px-3.5 py-1.5 text-xs font-bold shadow-xl">
           <RefreshCw
             className={`w-3.5 h-3.5 shrink-0 ${refreshing ? 'animate-spin' : ''}`}
             style={

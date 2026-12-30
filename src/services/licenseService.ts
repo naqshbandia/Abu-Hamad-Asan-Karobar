@@ -92,6 +92,24 @@ export function normalizeDigits(value: string): string {
     .replace(/\D/g, '');
 }
 
+/**
+ * Extracts a 6-digit license code from direct typing or pasted WhatsApp text
+ * (supports Urdu/Arabic digits, spaces, and dashes such as "123 456" or "123-456").
+ */
+export function extractSixDigitCode(raw: string): string {
+  const ascii = (raw || '')
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+  const grouped = ascii.match(/(?<!\d)(\d[\s-]?){5}\d(?!\d)/);
+  if (grouped) {
+    const cleaned = grouped[0].replace(/\D/g, '');
+    if (cleaned.length === 6) return cleaned;
+  }
+  const exactSix = ascii.match(/\b(\d{6})\b/);
+  if (exactSix) return exactSix[1];
+  return ascii.replace(/\D/g, '').slice(0, 6);
+}
+
 export function normalizePhoneDigits(phone: string): string {
   return normalizeDigits(phone);
 }

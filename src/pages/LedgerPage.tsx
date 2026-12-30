@@ -163,7 +163,7 @@ const DirectionBadge: React.FC<{
   if (kind === 'dene') {
     return (
       <span
-        className={`${dim} rounded-full bg-[#155C47] text-white inline-flex items-center justify-center shrink-0 shadow-xs`}
+        className={`${dim} rounded-full bg-[#1B3B6F] text-white inline-flex items-center justify-center shrink-0 shadow-xs`}
         aria-hidden="true"
       >
         <ArrowUp className={iconDim} strokeWidth={2.5} />
@@ -172,7 +172,7 @@ const DirectionBadge: React.FC<{
   }
   return (
     <span
-      className={`${dim} rounded-full bg-[#F8F0DF] text-[#155C47] inline-flex items-center justify-center shrink-0 border border-[#D4AF37]/50`}
+      className={`${dim} rounded-full bg-[#F2EFE9] text-[#1B3B6F] inline-flex items-center justify-center shrink-0 border border-[#C9A962]/50`}
       aria-hidden="true"
     >
       <CheckCircle2 className={iconDim} strokeWidth={2.2} />
@@ -687,20 +687,20 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
   if (!selectedCustomer || !bal) {
     return (
       <div className="space-y-3.5 animate-enter">
-        <div className="rounded-3xl bg-white p-4 border border-[#092D26]/10 shadow-xs space-y-3">
+        <div className="rounded-3xl bg-white p-4 border border-[#0B192C]/10 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-[#092D26] text-[#E4C56E] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-[#0B192C] text-[#E5CF97] flex items-center justify-center">
                 <BookOpenCheck className="w-4 h-4" />
               </div>
-              <h2 className="text-base sm:text-lg font-bold text-[#092D26]">
+              <h2 className="text-base sm:text-lg font-bold text-[#0B192C]">
                 {tr('عام کھاتہ (مجموعی حساب)', 'General Ledger (Summary)')}
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setHideTotals((v) => !v)}
-              className="p-2 rounded-xl text-[#092D26]/65 hover:bg-[#F8F0DF] cursor-pointer"
+              className="p-2 rounded-xl text-[#0B192C]/65 hover:bg-[#F2EFE9] cursor-pointer"
               aria-label={
                 hideTotals
                   ? tr('رقم دکھائیں', 'Show amounts')
@@ -725,13 +725,13 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               </div>
             </div>
 
-            <div className="rounded-2xl bg-emerald-50/85 border border-emerald-200/80 p-3 flex items-center gap-2.5">
+            <div className="rounded-2xl bg-[#EDF2F9]/85 border border-[#C2D1E5]/80 p-3 flex items-center gap-2.5">
               <DirectionBadge kind="dene" />
               <div className="min-w-0">
-                <div className="text-base sm:text-lg font-bold text-[#155C47] tabular-nums truncate">
+                <div className="text-base sm:text-lg font-bold text-[#1B3B6F] tabular-nums truncate">
                   {hideTotals ? '••••' : tr(`${formatNumber(totalDene, 0)} روپے`, `Rs ${formatNumber(totalDene, 0)}`)}
                 </div>
-                <div className="inline-flex items-center gap-1 text-xs font-semibold text-[#155C47]/90">
+                <div className="inline-flex items-center gap-1 text-xs font-semibold text-[#1B3B6F]/90">
                   <HandCoins className="w-3.5 h-3.5 shrink-0" />
                   <span>{tr('دینے ہیں', 'Payable')}</span>
                 </div>
@@ -744,7 +744,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
         <div className="flex items-center gap-1.5">
           <div className="relative flex-1 min-w-0">
             <Search
-              className={`w-4 h-4 text-[#092D26]/45 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
+              className={`w-4 h-4 text-[#0B192C]/45 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
                 isEn ? 'left-3' : 'right-3'
               }`}
             />
@@ -753,7 +753,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               value={listQuery}
               onChange={(e) => setListQuery(e.target.value)}
               placeholder={tr('نام، گاؤں یا نمبر تلاش کریں...', 'Search name, village, or phone...')}
-              className={`w-full h-[38px] rounded-xl bg-white border border-[#092D26]/20 text-xs sm:text-sm focus:outline-none focus:border-[#155C47] ${
+              className={`w-full h-[38px] rounded-xl bg-white border border-[#0B192C]/20 text-xs sm:text-sm focus:outline-none focus:border-[#1B3B6F] ${
                 isEn ? 'pl-9 pr-3' : 'pr-9 pl-3'
               }`}
             />
@@ -762,7 +762,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
             <button
               type="button"
               onClick={() => setShowLinkPicker((v) => !v)}
-              className="h-[38px] px-2.5 rounded-xl bg-white border border-[#092D26]/20 text-[#092D26] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#F8F0DF] cursor-pointer shrink-0"
+              className="h-[38px] px-2.5 rounded-xl bg-white border border-[#0B192C]/20 text-[#0B192C] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#F2EFE9] cursor-pointer shrink-0"
               aria-label={tr('پرانا کسٹمر شامل کریں', 'Add existing customer')}
             >
               <Link2 className="w-3.5 h-3.5" />
@@ -783,7 +783,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
           <button
             type="button"
             onClick={() => setShowNewCustomer(true)}
-            className="h-[38px] px-3 rounded-xl bg-[#155C47] hover:bg-[#092D26] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+            className="h-[38px] px-3 rounded-xl bg-[#1B3B6F] hover:bg-[#0B192C] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
           >
             <UserPlus className="w-3.5 h-3.5" />
             <span>{tr('نیا کسٹمر', 'New Customer')}</span>
@@ -791,19 +791,19 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
         </div>
 
         {showLinkPicker && otherCustomers.length > 0 && (
-          <div className="rounded-2xl bg-white border border-[#D4AF37]/60 overflow-hidden shadow-xs">
-            <div className="px-3.5 py-2 bg-[#F8F0DF]/70 border-b border-[#092D26]/10 flex items-center justify-between text-xs font-bold">
+          <div className="rounded-2xl bg-white border border-[#C9A962]/60 overflow-hidden shadow-xs">
+            <div className="px-3.5 py-2 bg-[#F2EFE9]/70 border-b border-[#0B192C]/10 flex items-center justify-between text-xs font-bold">
               <span>{tr('دوسرے فولڈر سے کسٹمر شامل کریں', 'Add customer from another folder')}</span>
               <button
                 type="button"
                 onClick={() => setShowLinkPicker(false)}
-                className="p-1 text-[#092D26]/65 cursor-pointer"
+                className="p-1 text-[#0B192C]/65 cursor-pointer"
                 aria-label={tr('بند کریں', 'Close')}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
-            <div className="divide-y divide-[#092D26]/8 max-h-48 overflow-y-auto">
+            <div className="divide-y divide-[#0B192C]/8 max-h-48 overflow-y-auto">
               {otherCustomers.map((c) => (
                 <button
                   key={c.id}
@@ -813,12 +813,12 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                     setShowLinkPicker(false);
                     setCustomerId(c.id);
                   }}
-                  className={`w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-[#F8F0DF]/50 cursor-pointer ${
+                  className={`w-full px-3.5 py-2.5 flex items-center justify-between hover:bg-[#F2EFE9]/50 cursor-pointer ${
                     isEn ? 'text-left' : 'text-right'
                   }`}
                 >
-                  <span className="text-sm font-semibold text-[#092D26]">{c.name}</span>
-                  <span className="text-xs font-bold text-[#155C47]">{tr('+ شامل کریں', '+ Add')}</span>
+                  <span className="text-sm font-semibold text-[#0B192C]">{c.name}</span>
+                  <span className="text-xs font-bold text-[#1B3B6F]">{tr('+ شامل کریں', '+ Add')}</span>
                 </button>
               ))}
             </div>
@@ -826,17 +826,17 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
         )}
 
         {filteredCustomers.length === 0 ? (
-          <div className="rounded-3xl bg-white border border-[#092D26]/10 p-8 text-center shadow-xs space-y-3">
-            <div className="w-20 h-20 mx-auto rounded-3xl bg-[#F8F0DF] border-2 border-[#D4AF37]/60 flex items-center justify-center">
-              <BookOpenCheck className="w-10 h-10 text-[#155C47]" />
+          <div className="rounded-3xl bg-white border border-[#0B192C]/10 p-8 text-center shadow-xs space-y-3">
+            <div className="w-20 h-20 mx-auto rounded-3xl bg-[#F2EFE9] border-2 border-[#C9A962]/60 flex items-center justify-center">
+              <BookOpenCheck className="w-10 h-10 text-[#1B3B6F]" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-[#092D26]">
+              <h3 className="text-lg font-bold text-[#0B192C]">
                 {listQuery.trim()
                   ? tr('کوئی کسٹمر نہیں ملا', 'No customer found')
                   : tr('کھاتہ کسٹمر شامل کریں', 'Add Ledger Customer')}
               </h3>
-              <p className="text-xs sm:text-sm text-[#092D26]/65 mt-1">
+              <p className="text-xs sm:text-sm text-[#0B192C]/65 mt-1">
                 {tr(
                   'پہلا کسٹمر شامل کریں اور لینے دینے کا آسان حساب شروع کریں۔',
                   'Add your first customer to start tracking credit and payments easily.'
@@ -846,21 +846,21 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
             <button
               type="button"
               onClick={() => setShowNewCustomer(true)}
-              className="h-[44px] px-6 rounded-2xl bg-[#155C47] hover:bg-[#092D26] text-white text-sm font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer"
+              className="h-[44px] px-6 rounded-2xl bg-[#1B3B6F] hover:bg-[#0B192C] text-white text-sm font-bold inline-flex items-center gap-2 shadow-sm cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
               <span>{tr('نیا کسٹمر شامل کریں', 'Add New Customer')}</span>
             </button>
           </div>
         ) : (
-          <div className="rounded-2xl bg-white border border-[#092D26]/10 shadow-xs overflow-hidden divide-y divide-[#092D26]/8">
+          <div className="rounded-2xl bg-white border border-[#0B192C]/10 shadow-xs overflow-hidden divide-y divide-[#0B192C]/8">
             {filteredCustomers.map(({customer, balance, entryCount}) => {
               const kind = balance > 0 ? 'lene' : balance < 0 ? 'dene' : 'clear';
               const abs = formatNumber(Math.abs(balance), 0);
               return (
                 <div
                   key={customer.id}
-                  className="w-full px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-[#F8F0DF]/45 transition-colors"
+                  className="w-full px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-[#F2EFE9]/45 transition-colors"
                 >
                   <button
                     type="button"
@@ -870,14 +870,14 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-full bg-[#092D26] text-[#E4C56E] font-bold text-sm flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-[#0B192C] text-[#E5CF97] font-bold text-sm flex items-center justify-center shrink-0">
                         {customer.name.trim().slice(0, 1) || (isEn ? 'C' : 'ک')}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-sm sm:text-base font-bold text-[#092D26] truncate">
+                        <div className="text-sm sm:text-base font-bold text-[#0B192C] truncate">
                           {customer.name}
                         </div>
-                        <div className="text-[11px] text-[#092D26]/55 truncate">
+                        <div className="text-[11px] text-[#0B192C]/55 truncate">
                           {[customer.address, customer.phone].filter(Boolean).join(' · ') ||
                             customer.code}{' '}
                           · {entryCount} {tr('انٹریز', 'entries')}
@@ -895,14 +895,14 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                         )}
                         {kind === 'dene' && (
                           <>
-                            <div className="text-sm font-bold text-[#155C47]">{tr(`${abs} روپے`, `Rs ${abs}`)}</div>
-                            <div className="text-[10px] font-semibold text-[#155C47]">{tr('دینے ہیں', 'Payable')}</div>
+                            <div className="text-sm font-bold text-[#1B3B6F]">{tr(`${abs} روپے`, `Rs ${abs}`)}</div>
+                            <div className="text-[10px] font-semibold text-[#1B3B6F]">{tr('دینے ہیں', 'Payable')}</div>
                           </>
                         )}
                         {kind === 'clear' && (
                           <>
-                            <div className="text-sm font-bold text-[#092D26]/70">{tr('0 روپے', 'Rs 0')}</div>
-                            <div className="text-[10px] font-semibold text-[#155C47]">{tr('حساب برابر', 'Settled')}</div>
+                            <div className="text-sm font-bold text-[#0B192C]/70">{tr('0 روپے', 'Rs 0')}</div>
+                            <div className="text-[10px] font-semibold text-[#1B3B6F]">{tr('حساب برابر', 'Settled')}</div>
                           </>
                         )}
                       </div>
@@ -947,7 +947,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
   return (
     <div className="space-y-2.5 pb-[calc(126px+env(safe-area-inset-bottom))] lg:pb-24 animate-enter">
       {/* Top Customer Header */}
-      <div className="flex items-center justify-between gap-2 bg-white rounded-2xl px-3 py-2 border border-[#092D26]/10 shadow-xs">
+      <div className="flex items-center justify-between gap-2 bg-white rounded-2xl px-3 py-2 border border-[#0B192C]/10 shadow-xs">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -958,16 +958,16 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               setDetailQuery('');
               setFilterDate('');
             }}
-            className="w-9 h-9 rounded-xl bg-[#F8F0DF] text-[#092D26] flex items-center justify-center shrink-0 hover:bg-[#E4C56E]/50 cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-[#F2EFE9] text-[#0B192C] flex items-center justify-center shrink-0 hover:bg-[#E5CF97]/50 cursor-pointer"
             aria-label={tr('واپس', 'Back')}
           >
             <ArrowRight className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
           </button>
           <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-bold text-[#092D26] truncate">
+            <h2 className="text-sm sm:text-base font-bold text-[#0B192C] truncate">
               {selectedCustomer.name}
             </h2>
-            <div className="text-[10px] text-[#092D26]/60 font-num truncate">
+            <div className="text-[10px] text-[#0B192C]/60 font-num truncate">
               {selectedCustomer.phone || selectedCustomer.code}
             </div>
           </div>
@@ -976,7 +976,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
           <button
             type="button"
             onClick={openPdfReport}
-            className="h-[34px] px-2.5 rounded-xl bg-[#D4AF37] text-[#092D26] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#E4C56E] cursor-pointer"
+            className="h-[34px] px-2.5 rounded-xl bg-[#C9A962] text-[#0B192C] text-xs font-bold inline-flex items-center gap-1 hover:bg-[#E5CF97] cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>PDF</span>
@@ -1005,8 +1005,8 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
           balKind === 'lene'
             ? 'bg-red-50 border-red-200'
             : balKind === 'dene'
-            ? 'bg-emerald-50 border-emerald-200'
-            : 'bg-white border-[#092D26]/10'
+            ? 'bg-[#EDF2F9] border-[#C2D1E5]'
+            : 'bg-white border-[#0B192C]/10'
         }`}
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -1017,8 +1017,8 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 balKind === 'lene'
                   ? 'text-red-700'
                   : balKind === 'dene'
-                  ? 'text-[#155C47]'
-                  : 'text-[#092D26]/70'
+                  ? 'text-[#1B3B6F]'
+                  : 'text-[#0B192C]/70'
               }`}
             >
               <HandCoins className="w-3.5 h-3.5" />
@@ -1035,8 +1035,8 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 balKind === 'lene'
                   ? 'text-red-700'
                   : balKind === 'dene'
-                  ? 'text-[#155C47]'
-                  : 'text-[#092D26]'
+                  ? 'text-[#1B3B6F]'
+                  : 'text-[#0B192C]'
               }`}
             >
               {isEn ? (
@@ -1056,7 +1056,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
           <div className="text-red-700 font-semibold">
             {tr('دیے: ', 'Gave: ')}{formatNumber(bal.ledgerOpening + bal.ledgerCredit + bal.ledgerPaid, 0)}
           </div>
-          <div className="text-[#155C47] font-semibold">
+          <div className="text-[#1B3B6F] font-semibold">
             {tr('لیے: ', 'Got: ')}{formatNumber(bal.ledgerReceived, 0)}
           </div>
         </div>
@@ -1064,9 +1064,9 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
 
       {/* 3-Action Strip: Date | SMS | WhatsApp */}
       <div
-        className={`rounded-2xl bg-white border border-[#092D26]/10 shadow-xs grid grid-cols-3 divide-x ${
+        className={`rounded-2xl bg-white border border-[#0B192C]/10 shadow-xs grid grid-cols-3 divide-x ${
           isEn ? '' : 'divide-x-reverse'
-        } divide-[#092D26]/10`}
+        } divide-[#0B192C]/10`}
       >
         <button
           type="button"
@@ -1075,46 +1075,46 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
             isEn ? 'rounded-l-2xl' : 'rounded-r-2xl'
           } ${
             showDateFilter || filterDate
-              ? 'bg-[#F8F0DF] text-[#092D26]'
-              : 'text-[#092D26]/80 hover:bg-[#F8F0DF]/40'
+              ? 'bg-[#F2EFE9] text-[#0B192C]'
+              : 'text-[#0B192C]/80 hover:bg-[#F2EFE9]/40'
           }`}
         >
-          <Calendar className="w-4 h-4 text-[#8F6E17]" />
+          <Calendar className="w-4 h-4 text-[#8B6D2E]" />
           <span>{tr('تاریخ', 'Date')}</span>
         </button>
         <button
           type="button"
           onClick={handleSmsReminder}
-          className="py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-[#092D26]/80 hover:bg-[#F8F0DF]/40 cursor-pointer"
+          className="py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-[#0B192C]/80 hover:bg-[#F2EFE9]/40 cursor-pointer"
         >
-          <MessageSquare className="w-4 h-4 text-[#092D26]" />
+          <MessageSquare className="w-4 h-4 text-[#0B192C]" />
           <span>{tr('ایس ایم ایس', 'SMS')}</span>
         </button>
         <button
           type="button"
           onClick={() => openWhatsAppShare(selectedCustomer.phone, getShareMessage())}
-          className={`py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-[#155C47] hover:bg-emerald-50/60 cursor-pointer ${
+          className={`py-2.5 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-[#1B3B6F] hover:bg-[#EDF2F9]/60 cursor-pointer ${
             isEn ? 'rounded-r-2xl' : 'rounded-l-2xl'
           }`}
         >
-          <MessageCircle className="w-4 h-4 text-[#155C47]" />
+          <MessageCircle className="w-4 h-4 text-[#1B3B6F]" />
           <span>{tr('واٹس ایپ', 'WhatsApp')}</span>
         </button>
       </div>
 
       {showDateFilter && (
-        <div className="flex items-center gap-2 bg-white rounded-xl p-2 border border-[#D4AF37]/50">
+        <div className="flex items-center gap-2 bg-white rounded-xl p-2 border border-[#C9A962]/50">
           <input
             type="date"
             value={filterDate}
             onChange={(e) => setFilterDate(e.target.value)}
-            className="flex-1 h-[36px] rounded-lg border border-[#092D26]/20 px-2.5 text-xs font-num"
+            className="flex-1 h-[36px] rounded-lg border border-[#0B192C]/20 px-2.5 text-xs font-num"
           />
           {filterDate && (
             <button
               type="button"
               onClick={() => setFilterDate('')}
-              className="h-[36px] px-3 rounded-lg bg-[#F8F0DF] text-xs font-bold text-[#092D26] cursor-pointer"
+              className="h-[36px] px-3 rounded-lg bg-[#F2EFE9] text-xs font-bold text-[#0B192C] cursor-pointer"
             >
               {tr('صاف کریں', 'Clear')}
             </button>
@@ -1126,7 +1126,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
       <div className="grid grid-cols-[1fr_auto_auto] gap-1.5 items-center">
         <div className="relative min-w-0">
           <Search
-            className={`w-3.5 h-3.5 text-[#092D26]/45 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
+            className={`w-3.5 h-3.5 text-[#0B192C]/45 absolute top-1/2 -translate-y-1/2 pointer-events-none ${
               isEn ? 'left-2.5' : 'right-2.5'
             }`}
           />
@@ -1135,7 +1135,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
             value={detailQuery}
             onChange={(e) => setDetailQuery(e.target.value)}
             placeholder={tr('تفصیل یا رقم تلاش کریں...', 'Search details or amount...')}
-            className={`w-full h-[36px] rounded-xl bg-white border border-[#092D26]/15 text-xs focus:outline-none focus:border-[#155C47] ${
+            className={`w-full h-[36px] rounded-xl bg-white border border-[#0B192C]/15 text-xs focus:outline-none focus:border-[#1B3B6F] ${
               isEn ? 'pl-8 pr-2.5' : 'pr-8 pl-2.5'
             }`}
           />
@@ -1143,7 +1143,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
         <button
           type="button"
           onClick={() => setSortOrder((s) => (s === 'desc' ? 'asc' : 'desc'))}
-          className="h-[36px] w-[36px] rounded-xl bg-white border border-[#092D26]/15 flex items-center justify-center text-[#092D26] hover:bg-[#F8F0DF] cursor-pointer"
+          className="h-[36px] w-[36px] rounded-xl bg-white border border-[#0B192C]/15 flex items-center justify-center text-[#0B192C] hover:bg-[#F2EFE9] cursor-pointer"
           aria-label={tr('ترتیب بدلیں', 'Change sort order')}
         >
           <ArrowUpDown className="w-4 h-4" />
@@ -1151,7 +1151,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
         <button
           type="button"
           onClick={openPdfReport}
-          className="h-[36px] w-[36px] rounded-xl bg-white border border-[#092D26]/15 flex items-center justify-center text-[#092D26] hover:bg-[#F8F0DF] cursor-pointer"
+          className="h-[36px] w-[36px] rounded-xl bg-white border border-[#0B192C]/15 flex items-center justify-center text-[#0B192C] hover:bg-[#F2EFE9] cursor-pointer"
           aria-label={tr('PDF رپورٹ', 'PDF Report')}
         >
           <FileText className="w-4 h-4" />
@@ -1159,32 +1159,32 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
       </div>
 
       {/* 3-Column Ledger Table */}
-      <div className="rounded-2xl bg-white border border-[#092D26]/10 overflow-hidden shadow-xs">
-        <div className="grid grid-cols-[1.65fr_0.75fr_0.75fr] px-3 py-2 bg-[#F8F0DF]/75 border-b border-[#092D26]/10 text-[11px] font-bold text-[#092D26]/80">
+      <div className="rounded-2xl bg-white border border-[#0B192C]/10 overflow-hidden shadow-xs">
+        <div className="grid grid-cols-[1.65fr_0.75fr_0.75fr] px-3 py-2 bg-[#F2EFE9]/75 border-b border-[#0B192C]/10 text-[11px] font-bold text-[#0B192C]/80">
           <div>{tr('تاریخ و وقت', 'Date & Time')}</div>
           <div className="text-center text-red-700 inline-flex items-center justify-center gap-0.5">
             <ArrowUp className="w-3 h-3" />
             <span>{tr('میں نے دیے', 'I Gave')}</span>
           </div>
-          <div className="text-center text-[#155C47] inline-flex items-center justify-center gap-0.5">
+          <div className="text-center text-[#1B3B6F] inline-flex items-center justify-center gap-0.5">
             <ArrowDown className="w-3 h-3" />
             <span>{tr('میں نے لیے', 'I Got')}</span>
           </div>
         </div>
 
         {entriesWithBalance.length === 0 ? (
-          <div className="p-8 text-center text-xs sm:text-sm text-[#092D26]/55 space-y-1">
+          <div className="p-8 text-center text-xs sm:text-sm text-[#0B192C]/55 space-y-1">
             <p className="font-semibold">{tr('ابھی کوئی انٹری موجود نہیں۔', 'No entries yet.')}</p>
             <p className="text-[11px]">
               {tr('نیچے ', 'Tap ')}
               <strong className="text-red-700">{tr('میں نے دیے', 'I Gave')}</strong>
               {tr(' یا ', ' or ')}
-              <strong className="text-[#155C47]">{tr('میں نے لیے', 'I Got')}</strong>
+              <strong className="text-[#1B3B6F]">{tr('میں نے لیے', 'I Got')}</strong>
               {tr(' بٹن دبائیں۔', ' below.')}
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#092D26]/8">
+          <div className="divide-y divide-[#0B192C]/8">
             {entriesWithBalance.map((entry) => {
               const isTook = entry.type === 'received';
               const wk = getUrduWeekday(entry.date);
@@ -1195,14 +1195,14 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                   key={entry.id}
                   type="button"
                   onClick={() => setViewingEntryId(entry.id)}
-                  className={`w-full grid grid-cols-[1.65fr_0.75fr_0.75fr] items-stretch hover:bg-[#F8F0DF]/40 transition-colors cursor-pointer ${
+                  className={`w-full grid grid-cols-[1.65fr_0.75fr_0.75fr] items-stretch hover:bg-[#F2EFE9]/40 transition-colors cursor-pointer ${
                     isEn ? 'text-left' : 'text-right'
                   }`}
                 >
                   <div className="px-2.5 py-2.5 flex items-start gap-2 min-w-0">
                     <span
                       className={`mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
-                        isTook ? 'bg-emerald-50 text-[#155C47]' : 'bg-red-50 text-red-700'
+                        isTook ? 'bg-[#EDF2F9] text-[#1B3B6F]' : 'bg-red-50 text-red-700'
                       }`}
                     >
                       {isTook ? (
@@ -1212,11 +1212,11 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                       )}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[11px] font-semibold text-[#092D26]/85 leading-snug">
+                      <div className="text-[11px] font-semibold text-[#0B192C]/85 leading-snug">
                         <span className="font-num">{formatDisplayDate(entry.date, settings.dateFormat)}</span>
-                        {wk ? <span className={`text-[#8F6E17] ${isEn ? 'ml-1' : 'mr-1'}`}>({wk})</span> : null}
+                        {wk ? <span className={`text-[#8B6D2E] ${isEn ? 'ml-1' : 'mr-1'}`}>({wk})</span> : null}
                       </div>
-                      <div className="text-[10px] text-[#092D26]/55 font-num mt-0.5">
+                      <div className="text-[10px] text-[#0B192C]/55 font-num mt-0.5">
                         {formatDisplayTime(entry.timestamp)}
                       </div>
                       <span
@@ -1224,8 +1224,8 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                           rKind === 'lene'
                             ? 'bg-red-50 text-red-700'
                             : rKind === 'dene'
-                            ? 'bg-emerald-50 text-[#155C47]'
-                            : 'bg-[#F8F0DF] text-[#092D26]/70'
+                            ? 'bg-[#EDF2F9] text-[#1B3B6F]'
+                            : 'bg-[#F2EFE9] text-[#0B192C]/70'
                         }`}
                       >
                         {rKind === 'lene'
@@ -1249,17 +1249,17 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                         return (
                           <>
                             {f && (
-                              <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F8F0DF] border border-[#D4AF37]/45 text-[10px] font-bold text-[#092D26] font-num">
+                              <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F2EFE9] border border-[#C9A962]/45 text-[10px] font-bold text-[#0B192C] font-num">
                                 <span>{f.display}</span>
-                                <span className="text-[#8F6E17]">
+                                <span className="text-[#8B6D2E]">
                                   ({tr('تعداد', 'Qty')} {formatNumber(f.qty, 2)} · {tr('ریٹ', 'Rate')} {formatNumber(f.rate, 2)})
                                 </span>
                               </div>
                             )}
                             {(entry.description || entry.billImageDataUrl) && (
-                              <div className="text-[11px] text-[#092D26]/75 truncate mt-1 inline-flex items-center gap-1 max-w-full">
+                              <div className="text-[11px] text-[#0B192C]/75 truncate mt-1 inline-flex items-center gap-1 max-w-full">
                                 {entry.billImageDataUrl && (
-                                  <Camera className="w-3 h-3 text-[#8F6E17] shrink-0" />
+                                  <Camera className="w-3 h-3 text-[#8B6D2E] shrink-0" />
                                 )}
                                 <span className="truncate">{entry.description || tr('بل کی تصویر', 'Bill Photo')}</span>
                               </div>
@@ -1272,7 +1272,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
 
                   <div
                     className={`px-2 py-2.5 flex items-center justify-center text-sm font-bold tabular-nums ${
-                      !isTook ? 'bg-red-50/65 text-red-700' : 'text-[#092D26]/20'
+                      !isTook ? 'bg-red-50/65 text-red-700' : 'text-[#0B192C]/20'
                     }`}
                   >
                     {!isTook ? `${formatNumber(entry.amount, 0)}` : '—'}
@@ -1280,7 +1280,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
 
                   <div
                     className={`px-2 py-2.5 flex items-center justify-center text-sm font-bold tabular-nums ${
-                      isTook ? 'bg-emerald-50/70 text-[#155C47]' : 'text-[#092D26]/20'
+                      isTook ? 'bg-[#EDF2F9]/70 text-[#1B3B6F]' : 'text-[#0B192C]/20'
                     }`}
                   >
                     {isTook ? `${formatNumber(entry.amount, 0)}` : '—'}
@@ -1297,7 +1297,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
         createPortal(
           <div
             dir={dir}
-            className={`no-print fixed bottom-[calc(52px+env(safe-area-inset-bottom))] lg:bottom-0 right-0 left-0 z-30 bg-[#F8F0DF]/95 backdrop-blur-md border-t border-[#092D26]/10 px-3 py-2 ${
+            className={`no-print fixed bottom-[calc(52px+env(safe-area-inset-bottom))] lg:bottom-0 right-0 left-0 z-30 bg-[#F2EFE9]/95 backdrop-blur-md border-t border-[#0B192C]/10 px-3 py-2 ${
               isEn ? 'lg:left-64 xl:left-72' : 'lg:right-64 xl:right-72'
             }`}
           >
@@ -1315,7 +1315,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               <button
                 type="button"
                 onClick={() => openCalculator('took')}
-                className="h-[46px] rounded-2xl bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm sm:text-base shadow-md inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-all"
+                className="h-[46px] rounded-2xl bg-[#1B3B6F] hover:bg-[#0B192C] text-white font-bold text-sm sm:text-base shadow-md inline-flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-all"
               >
                 <span className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
                   <ArrowDown className="w-4 h-4" strokeWidth={2.5} />
@@ -1333,22 +1333,22 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
         createPortal(
           <div
             dir={dir}
-            className="fixed inset-0 z-[95] bg-[#F8F0DF] flex flex-col max-w-lg mx-auto shadow-2xl animate-fade-in"
+            className="fixed inset-0 z-[95] bg-[#F2EFE9] flex flex-col max-w-lg mx-auto shadow-2xl animate-fade-in"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-4 h-[54px] bg-white border-b border-[#092D26]/10 shrink-0">
+            <div className="flex items-center justify-between px-4 h-[54px] bg-white border-b border-[#0B192C]/10 shrink-0">
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={closeCalculator}
-                  className="w-9 h-9 rounded-xl bg-[#F8F0DF] text-[#092D26] flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 rounded-xl bg-[#F2EFE9] text-[#0B192C] flex items-center justify-center cursor-pointer"
                   aria-label={tr('واپس', 'Back')}
                 >
                   <ArrowRight className={`w-5 h-5 ${isEn ? 'rotate-180' : ''}`} />
                 </button>
                 <h3
                   className={`text-lg font-bold ${
-                    calcMode === 'gave' ? 'text-red-700' : 'text-[#155C47]'
+                    calcMode === 'gave' ? 'text-red-700' : 'text-[#1B3B6F]'
                   }`}
                 >
                   {editingId
@@ -1366,8 +1366,8 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                   onClick={() => setEntryType((t) => (t === 'opening' ? 'credit' : 'opening'))}
                   className={`h-[32px] px-2.5 rounded-xl text-[11px] font-bold border cursor-pointer ${
                     entryType === 'opening'
-                      ? 'bg-[#8F6E17] text-white border-[#8F6E17]'
-                      : 'bg-white text-[#092D26]/75 border-[#092D26]/20'
+                      ? 'bg-[#8B6D2E] text-white border-[#8B6D2E]'
+                      : 'bg-white text-[#0B192C]/75 border-[#0B192C]/20'
                   }`}
                 >
                   {entryType === 'opening' ? tr('پچھلا بقایا ✓', 'Opening ✓') : tr('پچھلا بقایا', 'Opening')}
@@ -1380,20 +1380,20 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               {/* Amount Calculator Display */}
               <div
                 className={`rounded-2xl bg-white border-2 px-4 py-3 shadow-xs ${
-                  calcMode === 'gave' ? 'border-red-300' : 'border-emerald-300'
+                  calcMode === 'gave' ? 'border-red-300' : 'border-[#9CB4D4]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
                     className={`text-sm font-bold ${
-                      calcMode === 'gave' ? 'text-red-700' : 'text-[#155C47]'
+                      calcMode === 'gave' ? 'text-red-700' : 'text-[#1B3B6F]'
                     }`}
                   >
                     {tr('روپے', 'Rs')}
                   </span>
                   <div
                     dir="ltr"
-                    className={`text-2xl font-bold text-[#092D26] font-num tracking-wide truncate ${
+                    className={`text-2xl font-bold text-[#0B192C] font-num tracking-wide truncate ${
                       isEn ? 'text-right' : 'text-left'
                     }`}
                   >
@@ -1402,7 +1402,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 </div>
                 {(hasOperator || activeFormula) && (
                   <div className="flex items-center justify-between gap-2 text-xs font-bold mt-0.5 tabular-nums">
-                    <span className="text-[#8F6E17]">
+                    <span className="text-[#8B6D2E]">
                       {activeFormula
                         ? tr(
                             `تعداد: ${formatNumber(activeFormula.qty, 2)} × ریٹ: ${formatNumber(activeFormula.rate, 2)}`,
@@ -1410,7 +1410,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                           )
                         : ''}
                     </span>
-                    <span className="text-[#155C47]">
+                    <span className="text-[#1B3B6F]">
                       = {formatMoney(computedAmount)}
                     </span>
                   </div>
@@ -1423,17 +1423,17 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={tr('تفصیل (اختیاری)', 'Details / Note (optional)')}
-                className="w-full h-[44px] rounded-2xl bg-white border border-[#092D26]/15 px-4 text-sm text-[#092D26] placeholder:text-[#092D26]/45 focus:outline-none focus:border-[#155C47]"
+                className="w-full h-[44px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm text-[#0B192C] placeholder:text-[#0B192C]/45 focus:outline-none focus:border-[#1B3B6F]"
               />
 
               {/* Date Pill + Add Bill Photo Pill */}
               <div className="grid grid-cols-2 gap-2.5">
-                <label className="relative h-[42px] rounded-full bg-white border border-[#092D26]/15 px-3 flex items-center justify-center gap-1.5 text-xs font-bold text-[#092D26] cursor-pointer shadow-xs overflow-hidden">
-                  <Calendar className="w-4 h-4 text-[#155C47] shrink-0" />
+                <label className="relative h-[42px] rounded-full bg-white border border-[#0B192C]/15 px-3 flex items-center justify-center gap-1.5 text-xs font-bold text-[#0B192C] cursor-pointer shadow-xs overflow-hidden">
+                  <Calendar className="w-4 h-4 text-[#1B3B6F] shrink-0" />
                   <span className="truncate font-num">
                     {formatDisplayDate(date, settings.dateFormat)}
                   </span>
-                  <span className="text-[10px] text-[#8F6E17] shrink-0">
+                  <span className="text-[10px] text-[#8B6D2E] shrink-0">
                     ({getUrduWeekday(date)})
                   </span>
                   <input
@@ -1450,8 +1450,8 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                   onClick={() => billInputRef.current?.click()}
                   className={`h-[42px] rounded-full border px-3 flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer shadow-xs ${
                     billImage
-                      ? 'bg-emerald-50 border-[#155C47]/40 text-[#155C47]'
-                      : 'bg-white border-[#092D26]/15 text-[#092D26]'
+                      ? 'bg-[#EDF2F9] border-[#1B3B6F]/40 text-[#1B3B6F]'
+                      : 'bg-white border-[#0B192C]/15 text-[#0B192C]'
                   }`}
                 >
                   <Camera className="w-4 h-4 shrink-0" />
@@ -1469,7 +1469,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
               </div>
 
               {billImage && (
-                <div className="relative rounded-2xl overflow-hidden border border-[#092D26]/15 bg-white p-1.5 inline-flex items-center gap-2">
+                <div className="relative rounded-2xl overflow-hidden border border-[#0B192C]/15 bg-white p-1.5 inline-flex items-center gap-2">
                   <img
                     src={billImage}
                     alt={tr('بل کی تصویر', 'Bill Photo')}
@@ -1487,14 +1487,14 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
             </div>
 
             {/* Bottom Save Button + Built-in Calculator Keypad */}
-            <div className="bg-white border-t border-[#092D26]/10 px-3 pt-3 pb-4 space-y-2.5 shrink-0">
+            <div className="bg-white border-t border-[#0B192C]/10 px-3 pt-3 pb-4 space-y-2.5 shrink-0">
               <button
                 type="button"
                 onClick={handleSaveEntry}
                 className={`w-full h-[46px] rounded-full text-white font-bold text-base shadow-md cursor-pointer active:scale-[0.99] transition-all ${
                   calcMode === 'gave'
                     ? 'bg-red-600 hover:bg-red-700'
-                    : 'bg-[#155C47] hover:bg-[#092D26]'
+                    : 'bg-[#1B3B6F] hover:bg-[#0B192C]'
                 }`}
               >
                 {editingId ? tr('اپڈیٹ کریں', 'Update') : tr('محفوظ کریں', 'Save')}
@@ -1505,28 +1505,28 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 <button
                   type="button"
                   onClick={() => pressKey('C')}
-                  className="h-[46px] rounded-xl bg-[#F8F0DF] text-[#092D26] font-bold text-lg hover:bg-[#E4C56E]/40 active:scale-95 cursor-pointer"
+                  className="h-[46px] rounded-xl bg-[#F2EFE9] text-[#0B192C] font-bold text-lg hover:bg-[#E5CF97]/40 active:scale-95 cursor-pointer"
                 >
                   C
                 </button>
                 <button
                   type="button"
                   onClick={() => pressKey('÷')}
-                  className="h-[46px] rounded-xl bg-[#F8F0DF] text-[#092D26] font-bold text-xl hover:bg-[#E4C56E]/40 active:scale-95 cursor-pointer"
+                  className="h-[46px] rounded-xl bg-[#F2EFE9] text-[#0B192C] font-bold text-xl hover:bg-[#E5CF97]/40 active:scale-95 cursor-pointer"
                 >
                   ÷
                 </button>
                 <button
                   type="button"
                   onClick={() => pressKey('×')}
-                  className="h-[46px] rounded-xl bg-[#F8F0DF] text-[#092D26] font-bold text-xl hover:bg-[#E4C56E]/40 active:scale-95 cursor-pointer"
+                  className="h-[46px] rounded-xl bg-[#F2EFE9] text-[#0B192C] font-bold text-xl hover:bg-[#E5CF97]/40 active:scale-95 cursor-pointer"
                 >
                   ×
                 </button>
                 <button
                   type="button"
                   onClick={() => pressKey('BACK')}
-                  className="h-[46px] rounded-xl bg-[#F8F0DF] text-[#092D26] flex items-center justify-center hover:bg-[#E4C56E]/40 active:scale-95 cursor-pointer"
+                  className="h-[46px] rounded-xl bg-[#F2EFE9] text-[#0B192C] flex items-center justify-center hover:bg-[#E5CF97]/40 active:scale-95 cursor-pointer"
                   aria-label={tr('مٹائیں', 'Backspace')}
                 >
                   <Delete className="w-5 h-5" />
@@ -1537,7 +1537,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                     key={d}
                     type="button"
                     onClick={() => pressKey(d)}
-                    className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                    className="h-[46px] rounded-xl bg-white border border-[#0B192C]/12 text-[#0B192C] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
                   >
                     {d}
                   </button>
@@ -1545,7 +1545,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 <button
                   type="button"
                   onClick={() => pressKey('-')}
-                  className="h-[46px] rounded-xl bg-[#092D26]/12 text-[#092D26] font-bold text-2xl active:scale-95 cursor-pointer"
+                  className="h-[46px] rounded-xl bg-[#0B192C]/12 text-[#0B192C] font-bold text-2xl active:scale-95 cursor-pointer"
                 >
                   −
                 </button>
@@ -1555,7 +1555,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                     key={d}
                     type="button"
                     onClick={() => pressKey(d)}
-                    className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                    className="h-[46px] rounded-xl bg-white border border-[#0B192C]/12 text-[#0B192C] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
                   >
                     {d}
                   </button>
@@ -1563,7 +1563,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 <button
                   type="button"
                   onClick={() => pressKey('+')}
-                  className="row-span-2 rounded-xl bg-[#092D26]/15 text-[#092D26] font-bold text-2xl active:scale-95 cursor-pointer"
+                  className="row-span-2 rounded-xl bg-[#0B192C]/15 text-[#0B192C] font-bold text-2xl active:scale-95 cursor-pointer"
                 >
                   +
                 </button>
@@ -1573,7 +1573,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                     key={d}
                     type="button"
                     onClick={() => pressKey(d)}
-                    className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                    className="h-[46px] rounded-xl bg-white border border-[#0B192C]/12 text-[#0B192C] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
                   >
                     {d}
                   </button>
@@ -1582,28 +1582,28 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 <button
                   type="button"
                   onClick={() => pressKey('0')}
-                  className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                  className="h-[46px] rounded-xl bg-white border border-[#0B192C]/12 text-[#0B192C] font-bold text-xl font-num active:scale-95 cursor-pointer shadow-2xs"
                 >
                   0
                 </button>
                 <button
                   type="button"
                   onClick={() => pressKey('00')}
-                  className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-lg font-num active:scale-95 cursor-pointer shadow-2xs"
+                  className="h-[46px] rounded-xl bg-white border border-[#0B192C]/12 text-[#0B192C] font-bold text-lg font-num active:scale-95 cursor-pointer shadow-2xs"
                 >
                   00
                 </button>
                 <button
                   type="button"
                   onClick={() => pressKey('.')}
-                  className="h-[46px] rounded-xl bg-white border border-[#092D26]/12 text-[#092D26] font-bold text-2xl font-num active:scale-95 cursor-pointer shadow-2xs"
+                  className="h-[46px] rounded-xl bg-white border border-[#0B192C]/12 text-[#0B192C] font-bold text-2xl font-num active:scale-95 cursor-pointer shadow-2xs"
                 >
                   .
                 </button>
                 <button
                   type="button"
                   onClick={() => pressKey('=')}
-                  className="h-[46px] rounded-xl bg-[#D4AF37] text-[#092D26] font-bold text-2xl active:scale-95 cursor-pointer"
+                  className="h-[46px] rounded-xl bg-[#C9A962] text-[#0B192C] font-bold text-2xl active:scale-95 cursor-pointer"
                 >
                   =
                 </button>
@@ -1619,22 +1619,22 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
         createPortal(
           <div
             dir={dir}
-            className="fixed inset-0 z-[94] bg-[#F8F0DF] flex flex-col max-w-lg mx-auto shadow-2xl animate-fade-in"
+            className="fixed inset-0 z-[94] bg-[#F2EFE9] flex flex-col max-w-lg mx-auto shadow-2xl animate-fade-in"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-4 h-[54px] bg-white border-b border-[#092D26]/10 shrink-0">
+            <div className="flex items-center justify-between px-4 h-[54px] bg-white border-b border-[#0B192C]/10 shrink-0">
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setViewingEntryId(null)}
-                  className="w-9 h-9 rounded-xl bg-[#F8F0DF] text-[#092D26] flex items-center justify-center cursor-pointer"
+                  className="w-9 h-9 rounded-xl bg-[#F2EFE9] text-[#0B192C] flex items-center justify-center cursor-pointer"
                   aria-label={tr('واپس', 'Back')}
                 >
                   <ArrowRight className={`w-5 h-5 ${isEn ? 'rotate-180' : ''}`} />
                 </button>
                 <h3
                   className={`text-lg font-bold ${
-                    viewingEntry.type === 'received' ? 'text-[#155C47]' : 'text-red-700'
+                    viewingEntry.type === 'received' ? 'text-[#1B3B6F]' : 'text-red-700'
                   }`}
                 >
                   {viewingEntry.type === 'received' ? tr('میں نے لیے', 'I Got') : tr('میں نے دیے', 'I Gave')}
@@ -1652,26 +1652,26 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
               {/* Compact Summary Boxes */}
-              <div className="rounded-2xl bg-white p-3.5 border border-[#092D26]/10 font-bold text-lg text-[#092D26] tabular-nums">
+              <div className="rounded-2xl bg-white p-3.5 border border-[#0B192C]/10 font-bold text-lg text-[#0B192C] tabular-nums">
                 {formatMoney(viewingEntry.amount, false)}
               </div>
 
-              <div className="inline-flex items-center gap-2 rounded-full bg-white border border-[#092D26]/10 px-3.5 py-2 text-xs font-bold text-[#092D26]">
-                <Calendar className="w-4 h-4 text-[#155C47]" />
+              <div className="inline-flex items-center gap-2 rounded-full bg-white border border-[#0B192C]/10 px-3.5 py-2 text-xs font-bold text-[#0B192C]">
+                <Calendar className="w-4 h-4 text-[#1B3B6F]" />
                 <span className="font-num">
                   {formatDisplayDate(viewingEntry.date, settings.dateFormat)}
                 </span>
-                <span className="text-[#8F6E17]">({getUrduWeekday(viewingEntry.date)})</span>
+                <span className="text-[#8B6D2E]">({getUrduWeekday(viewingEntry.date)})</span>
               </div>
 
               {viewingEntry.description && (
-                <div className="rounded-2xl bg-white p-3.5 border border-[#092D26]/10 text-sm text-[#092D26]">
+                <div className="rounded-2xl bg-white p-3.5 border border-[#0B192C]/10 text-sm text-[#0B192C]">
                   {viewingEntry.description}
                 </div>
               )}
 
               {viewingEntry.billImageDataUrl && (
-                <div className="rounded-2xl bg-white p-2 border border-[#092D26]/10">
+                <div className="rounded-2xl bg-white p-2 border border-[#0B192C]/10">
                   <img
                     src={viewingEntry.billImageDataUrl}
                     alt={tr('بل کی تصویر', 'Bill Photo')}
@@ -1682,7 +1682,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
 
               {/* Shareable Account Slip Card (Hex-only colors for html2canvas!) */}
               <div className="space-y-2 pt-1">
-                <div className="text-xs font-bold text-[#092D26]/65 px-1">
+                <div className="text-xs font-bold text-[#0B192C]/65 px-1">
                   {tr('حساب کا پرچہ', 'Account Slip')}
                 </div>
                 <div
@@ -1695,8 +1695,8 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                     overflow: 'hidden',
                     boxShadow: '0 4px 14px rgba(9,45,38,0.08)',
                     fontFamily: isEn
-                      ? "'Inter', system-ui, sans-serif"
-                      : "'IBM Plex Sans Arabic', 'Noto Nastaliq Urdu', system-ui, sans-serif",
+                      ? "'Noto Sans Arabic', system-ui, sans-serif"
+                      : "'Noto Sans Arabic', system-ui, sans-serif",
                   }}
                 >
                   <div style={{padding: '18px 20px 12px'}}>
@@ -1704,7 +1704,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                       style={{
                         fontSize: '20px',
                         fontWeight: 700,
-                        color: '#092D26',
+                        color: '#0B192C',
                       }}
                     >
                       {tr('حساب کا پرچہ', 'Account Slip')}
@@ -1714,14 +1714,14 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                       {formatDisplayDate(viewingEntry.date, settings.dateFormat)} ({tr('بروز ', '')}
                       {getUrduWeekday(viewingEntry.date)})
                     </div>
-                    <div style={{fontSize: '13px', fontWeight: 700, color: '#155C47', marginTop: '6px'}}>
+                    <div style={{fontSize: '13px', fontWeight: 700, color: '#1B3B6F', marginTop: '6px'}}>
                       {selectedCustomer.name}
                     </div>
                   </div>
 
                   <div
                     style={{
-                      backgroundColor: viewingEntry.type === 'received' ? '#155C47' : '#DC2626',
+                      backgroundColor: viewingEntry.type === 'received' ? '#1B3B6F' : '#DC2626',
                       color: '#FFFFFF',
                       padding: '16px 20px',
                       margin: '0 14px',
@@ -1794,7 +1794,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                         justifyContent: 'space-between',
                       }}
                     >
-                      <div style={{fontSize: '13px', fontWeight: 700, color: '#092D26'}}>
+                      <div style={{fontSize: '13px', fontWeight: 700, color: '#0B192C'}}>
                         {settings.shopName}
                       </div>
                       <BrandLogo customSrc={settings.logoDataUrl} size={28} />
@@ -1805,11 +1805,11 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
             </div>
 
             {/* Bottom Actions */}
-            <div className="bg-white border-t border-[#092D26]/10 p-3 grid grid-cols-2 gap-2.5 shrink-0">
+            <div className="bg-white border-t border-[#0B192C]/10 p-3 grid grid-cols-2 gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => openCalculator(viewingEntry.type === 'received' ? 'took' : 'gave', viewingEntry)}
-                className="h-[46px] rounded-full bg-white border-2 border-[#092D26]/20 text-[#092D26] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#F8F0DF] cursor-pointer"
+                className="h-[46px] rounded-full bg-white border-2 border-[#0B192C]/20 text-[#0B192C] font-bold text-sm inline-flex items-center justify-center gap-2 hover:bg-[#F2EFE9] cursor-pointer"
               >
                 <Edit3 className="w-4 h-4" />
                 <span>{tr('ترمیم کریں', 'Edit')}</span>
@@ -1818,7 +1818,7 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 type="button"
                 disabled={sharingParcha}
                 onClick={() => handleShareParcha(viewingEntry)}
-                className="h-[46px] rounded-full bg-[#155C47] hover:bg-[#092D26] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                className="h-[46px] rounded-full bg-[#1B3B6F] hover:bg-[#0B192C] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <Share2 className="w-4 h-4" />
                 <span>{sharingParcha ? tr('تیار ہو رہا ہے...', 'Preparing...') : tr('واٹس ایپ / شیئر', 'WhatsApp / Share')}</span>
