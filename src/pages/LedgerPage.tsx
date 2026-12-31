@@ -552,77 +552,113 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
 
     const orderedRows =
       sortOrder === 'desc' ? entriesWithBalance.slice().reverse() : entriesWithBalance;
-    const hasQtyRate = orderedRows.some(
-      (e) => extractQtyRateFromEntry(e.referenceNo, e.description, e.amount) !== null
-    );
+    const givenEntries = orderedRows.filter((e) => e.type !== 'received');
+    const receivedEntries = orderedRows.filter((e) => e.type === 'received');
+    const totalGave = bal.ledgerOpening + bal.ledgerCredit + bal.ledgerPaid;
 
     setReceipt({
       title: tr('عام کھاتہ اسٹیٹمنٹ', 'General Ledger Statement'),
+      badgeText: tr('لیا · دیا · باقی', 'Debit · Credit · Bal'),
       dateLabel: `${formatDisplayDate(todayISO(), settings.dateFormat)} (${tr('بروز ', '')}${getUrduWeekday(todayISO())})`,
       partyLabel: tr('کسٹمر کا نام', 'Customer Name'),
       partyName: selectedCustomer.name,
       partyPhone: selectedCustomer.phone,
       partyAddress: selectedCustomer.address,
-      summaryRows: [
+      dualTables: [
         {
-          label: tr('کل میں نے دیے', 'Total I Gave'),
-          value: formatMoney(bal.ledgerOpening + bal.ledgerCredit + bal.ledgerPaid),
-          tone: 'red',
+          title: tr('میں نے دیے / ادھار', 'I Gave / Credit'),
+          headerBg: '#0B192C',
+          headerTextColor: '#E5CF97',
+          borderColor: '#1B3B6F',
+          totalBg: '#E8EFF8',
+          totalTextColor: '#0B192C',
+          summaryBg: '#F4F7FC',
+          summaryBorderColor: '#B8CBE3',
+          headers: isEn ? ['Date', 'Details', 'Amount'] : ['تاریخ', 'تفصیل', 'رقم'],
+          rows: givenEntries.map((e) => {
+            const formula = extractQtyRateFromEntry(e.referenceNo, e.description, e.amount);
+            const desc =
+              [
+                e.description ||
+                  (e.type === 'opening' ? tr('پچھلا بقایا', 'Opening') : tr('میں نے دیے', 'I Gave')),
+                formula ? formula.display : '',
+              ]
+                .filter(Boolean)
+                .join('\n') || '-';
+            return [
+              formatDisplayDate(e.date, settings.dateFormat),
+              desc,
+              formatNumber(e.amount, 0),
+            ];
+          }),
+          emptyText: tr('کوئی ادھار / دیا اندراج نہیں', 'No credit entries'),
+          totalRow: [
+            tr('کل ٹوٹل', 'Total'),
+            `${givenEntries.length} ${tr('اندراجات', 'items')}`,
+            formatNumber(totalGave, 0),
+          ],
+          summaryLines: [
+            {
+              label: tr('کل رقم (میں نے دیے)', 'Total I Gave'),
+              value: formatMoney(totalGave),
+              bold: true,
+            },
+          ],
         },
         {
-          label: tr('کل میں نے لیے (وصول)', 'Total I Got (Received)'),
-          value: formatMoney(bal.ledgerReceived),
-          tone: 'green',
+          title: tr('میں نے لیے / وصولی', 'I Got / Received'),
+          headerBg: '#8B6D2E',
+          headerTextColor: '#FFFFFF',
+          borderColor: '#C9A962',
+          totalBg: '#FBF3E0',
+          totalTextColor: '#6E5218',
+          summaryBg: '#FDF9F0',
+          summaryBorderColor: '#DFC27D',
+          headers: isEn ? ['Date', 'Details', 'Amount'] : ['تاریخ', 'تفصیل / نوٹ', 'رقم'],
+          rows: receivedEntries.map((e) => {
+            const formula = extractQtyRateFromEntry(e.referenceNo, e.description, e.amount);
+            const desc =
+              [e.description || tr('وصول (لیے)', 'Received'), formula ? formula.display : '']
+                .filter(Boolean)
+                .join('\n') || '-';
+            return [
+              formatDisplayDate(e.date, settings.dateFormat),
+              desc,
+              formatNumber(e.amount, 0),
+            ];
+          }),
+          emptyText: tr('کوئی وصولی درج نہیں', 'No payments yet'),
+          totalRow: [
+            tr('کل ٹوٹل', 'Total'),
+            `${receivedEntries.length} ${tr('وصولیاں', 'items')}`,
+            formatNumber(bal.ledgerReceived, 0),
+          ],
+          summaryLines: [
+            {
+              label: tr('کل رقم (وصول / لیے)', 'Total I Got'),
+              value: formatMoney(bal.ledgerReceived),
+              bold: true,
+            },
+          ],
+        },
+      ],
+      metricBoxes: [
+        {
+          label: tr('مجموعی دیے (ادھار)', 'Total I Gave'),
+          value: formatNumber(totalGave, 0),
+          tone: 'sapphire',
+        },
+        {
+          label: tr('مجموعی لیے (وصول)', 'Total I Got'),
+          value: formatNumber(bal.ledgerReceived, 0),
+          tone: 'gold',
         },
         {
           label: tr('صافی بقایا', 'Net Balance'),
-          value: tr(`${absFormatted} روپے`, `Rs ${absFormatted}`),
-          highlight: true,
-          tone: balanceTone,
+          value: absFormatted,
+          tone: balanceTone === 'red' ? 'red' : 'default',
         },
       ],
-      tableHeaders: hasQtyRate
-        ? isEn
-          ? ['Date & Time', 'Details', 'Qty', 'Rate', 'Total (Gave)', 'Received', 'Balance']
-          : ['تاریخ و وقت', 'تفصیل', 'تعداد', 'ریٹ', 'کل رقم (دیے)', 'وصول (لیے)', 'بقایا']
-        : isEn
-        ? ['Date & Time', 'Details', 'I Gave', 'I Got', 'Balance']
-        : ['تاریخ و وقت', 'تفصیل', 'میں نے دیے', 'میں نے لیے', 'بقایا'],
-      tableRows: orderedRows.map((e) => {
-        const wk = getUrduWeekday(e.date);
-        const rLabel =
-          e.runningBalance > 0
-            ? tr('لینے ہیں', 'Receivable')
-            : e.runningBalance < 0
-            ? tr('دینے ہیں', 'Payable')
-            : tr('برابر', 'Settled');
-        const formula = extractQtyRateFromEntry(e.referenceNo, e.description, e.amount);
-        const dateText = `${formatDisplayDate(e.date, settings.dateFormat)}${wk ? ` (${wk})` : ''}\n${formatDisplayTime(e.timestamp)}`;
-        const descText =
-          e.description ||
-          (formula
-            ? `${formula.display}`
-            : e.type === 'opening'
-            ? tr('پچھلا بقایا', 'Opening Balance')
-            : e.type === 'received'
-            ? tr('وصول (لیے)', 'Received (Got)')
-            : tr('میں نے دیے', 'I Gave'));
-        const gaveText = e.type === 'received' ? '-' : formatNumber(e.amount, 2);
-        const recText = e.type === 'received' ? formatNumber(e.amount, 2) : '-';
-        const balText = `${rLabel}: ${formatNumber(Math.abs(e.runningBalance), 2)}`;
-        if (hasQtyRate) {
-          return [
-            dateText,
-            descText,
-            formula ? formatNumber(formula.qty, 2) : '-',
-            formula ? formatNumber(formula.rate, 2) : '-',
-            gaveText,
-            recText,
-            balText,
-          ];
-        }
-        return [dateText, descText, gaveText, recText, balText];
-      }),
       footerTotalLabel: statusLabel,
       footerTotalValue: tr(`${absFormatted} روپے`, `Rs ${absFormatted}`),
       fileNameBase: `aam-khata-${selectedCustomer.code}`,
@@ -1158,139 +1194,188 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
         </button>
       </div>
 
-      {/* 3-Column Ledger Table */}
-      <div className="rounded-2xl bg-white border border-[#0B192C]/10 overflow-hidden shadow-xs">
-        <div className="grid grid-cols-[1.65fr_0.75fr_0.75fr] px-3 py-2 bg-[#F2EFE9]/75 border-b border-[#0B192C]/10 text-[11px] font-bold text-[#0B192C]/80">
-          <div>{tr('تاریخ و وقت', 'Date & Time')}</div>
-          <div className="text-center text-red-700 inline-flex items-center justify-center gap-0.5">
-            <ArrowUp className="w-3 h-3" />
-            <span>{tr('میں نے دیے', 'I Gave')}</span>
-          </div>
-          <div className="text-center text-[#1B3B6F] inline-flex items-center justify-center gap-0.5">
-            <ArrowDown className="w-3 h-3" />
-            <span>{tr('میں نے لیے', 'I Got')}</span>
-          </div>
-        </div>
+      {/* Side-by-Side Dual Account Tables (I Gave vs I Got) */}
+      {(() => {
+        const givenRows = entriesWithBalance.filter((e) => e.type !== 'received');
+        const receivedRows = entriesWithBalance.filter((e) => e.type === 'received');
+        const totalGave = bal ? bal.ledgerOpening + bal.ledgerCredit + bal.ledgerPaid : 0;
+        const totalRec = bal ? bal.ledgerReceived : 0;
+        const absBal = formatNumber(Math.abs(netBalance), 0);
+        const netLabel =
+          netBalance > 0
+            ? tr('صافی بقایا (لینے ہیں)', 'Net Balance (Receivable)')
+            : netBalance < 0
+            ? tr('صافی بقایا (دینے ہیں)', 'Net Balance (Payable)')
+            : tr('حساب مکمل برابر', 'Account Settled');
 
-        {entriesWithBalance.length === 0 ? (
-          <div className="p-8 text-center text-xs sm:text-sm text-[#0B192C]/55 space-y-1">
-            <p className="font-semibold">{tr('ابھی کوئی انٹری موجود نہیں۔', 'No entries yet.')}</p>
-            <p className="text-[11px]">
-              {tr('نیچے ', 'Tap ')}
-              <strong className="text-red-700">{tr('میں نے دیے', 'I Gave')}</strong>
-              {tr(' یا ', ' or ')}
-              <strong className="text-[#1B3B6F]">{tr('میں نے لیے', 'I Got')}</strong>
-              {tr(' بٹن دبائیں۔', ' below.')}
-            </p>
-          </div>
-        ) : (
-          <div className="divide-y divide-[#0B192C]/8">
-            {entriesWithBalance.map((entry) => {
-              const isTook = entry.type === 'received';
-              const wk = getUrduWeekday(entry.date);
-              const rKind =
-                entry.runningBalance > 0 ? 'lene' : entry.runningBalance < 0 ? 'dene' : 'clear';
-              return (
-                <button
-                  key={entry.id}
-                  type="button"
-                  onClick={() => setViewingEntryId(entry.id)}
-                  className={`w-full grid grid-cols-[1.65fr_0.75fr_0.75fr] items-stretch hover:bg-[#F2EFE9]/40 transition-colors cursor-pointer ${
-                    isEn ? 'text-left' : 'text-right'
-                  }`}
-                >
-                  <div className="px-2.5 py-2.5 flex items-start gap-2 min-w-0">
-                    <span
-                      className={`mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
-                        isTook ? 'bg-[#EDF2F9] text-[#1B3B6F]' : 'bg-red-50 text-red-700'
-                      }`}
-                    >
-                      {isTook ? (
-                        <ArrowDown className="w-3.5 h-3.5" strokeWidth={2.5} />
-                      ) : (
-                        <ArrowUp className="w-3.5 h-3.5" strokeWidth={2.5} />
-                      )}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[11px] font-semibold text-[#0B192C]/85 leading-snug">
-                        <span className="font-num">{formatDisplayDate(entry.date, settings.dateFormat)}</span>
-                        {wk ? <span className={`text-[#8B6D2E] ${isEn ? 'ml-1' : 'mr-1'}`}>({wk})</span> : null}
-                      </div>
-                      <div className="text-[10px] text-[#0B192C]/55 font-num mt-0.5">
-                        {formatDisplayTime(entry.timestamp)}
-                      </div>
-                      <span
-                        className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${
-                          rKind === 'lene'
-                            ? 'bg-red-50 text-red-700'
-                            : rKind === 'dene'
-                            ? 'bg-[#EDF2F9] text-[#1B3B6F]'
-                            : 'bg-[#F2EFE9] text-[#0B192C]/70'
-                        }`}
-                      >
-                        {rKind === 'lene'
-                          ? tr(
-                              `بقایا لینے: ${formatNumber(Math.abs(entry.runningBalance), 0)} روپے`,
-                              `Bal Due: Rs ${formatNumber(Math.abs(entry.runningBalance), 0)}`
-                            )
-                          : rKind === 'dene'
-                          ? tr(
-                              `بقایا دینے: ${formatNumber(Math.abs(entry.runningBalance), 0)} روپے`,
-                              `Bal Payable: Rs ${formatNumber(Math.abs(entry.runningBalance), 0)}`
-                            )
-                          : tr('حساب برابر', 'Settled')}
-                      </span>
-                      {(() => {
+        return (
+          <div className="rounded-2xl bg-white border-2 border-[#0B192C] p-1 shadow-sm">
+            <div className="rounded-xl border border-[#C9A962] p-2 sm:p-3 space-y-2.5">
+              <div className="grid grid-cols-2 gap-1.5 sm:gap-2.5 items-start">
+                {/* Table 1: I Gave / Credit */}
+                <div className="min-w-0 rounded-lg border border-[#1B3B6F] overflow-hidden bg-white">
+                  <div className="bg-[#0B192C] text-[#E5CF97] px-2 py-1.5 text-[10px] sm:text-xs font-extrabold text-center truncate">
+                    {tr('میں نے دیے / ادھار', 'I Gave / Credit')}
+                  </div>
+                  <div className="grid grid-cols-[1.2fr_0.8fr] bg-[#0F223D] text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-1">
+                    <div>{tr('تاریخ و تفصیل', 'Date / Details')}</div>
+                    <div className="text-center">{tr('رقم', 'Amt')}</div>
+                  </div>
+                  {givenRows.length === 0 ? (
+                    <div className="p-3 text-center text-[10px] text-[#0B192C]/50">
+                      {tr('کوئی اندراج نہیں', 'No entries')}
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#0B192C]/10 max-h-[420px] overflow-y-auto">
+                      {givenRows.map((entry) => {
                         const f = extractQtyRateFromEntry(
                           entry.referenceNo,
                           entry.description,
                           entry.amount
                         );
                         return (
-                          <>
-                            {f && (
-                              <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F2EFE9] border border-[#C9A962]/45 text-[10px] font-bold text-[#0B192C] font-num">
-                                <span>{f.display}</span>
-                                <span className="text-[#8B6D2E]">
-                                  ({tr('تعداد', 'Qty')} {formatNumber(f.qty, 2)} · {tr('ریٹ', 'Rate')} {formatNumber(f.rate, 2)})
+                          <button
+                            key={entry.id}
+                            type="button"
+                            onClick={() => setViewingEntryId(entry.id)}
+                            className={`w-full grid grid-cols-[1.2fr_0.8fr] items-center gap-1 px-1.5 py-1.5 hover:bg-[#EDF2F9]/60 transition-colors cursor-pointer ${
+                              isEn ? 'text-left' : 'text-right'
+                            }`}
+                          >
+                            <div className="min-w-0 leading-tight">
+                              <div className="text-[10px] font-bold text-[#0B192C] font-num truncate">
+                                {formatDisplayDate(entry.date, settings.dateFormat)}
+                              </div>
+                              <div className="text-[9px] text-[#0B192C]/65 truncate mt-0.5 inline-flex items-center gap-0.5 max-w-full">
+                                {entry.billImageDataUrl && (
+                                  <Camera className="w-2.5 h-2.5 text-[#8B6D2E] shrink-0" />
+                                )}
+                                <span className="truncate">
+                                  {entry.description ||
+                                    (f
+                                      ? f.display
+                                      : entry.type === 'opening'
+                                      ? tr('پچھلا بقایا', 'Opening')
+                                      : tr('میں نے دیے', 'I Gave'))}
                                 </span>
                               </div>
-                            )}
-                            {(entry.description || entry.billImageDataUrl) && (
-                              <div className="text-[11px] text-[#0B192C]/75 truncate mt-1 inline-flex items-center gap-1 max-w-full">
-                                {entry.billImageDataUrl && (
-                                  <Camera className="w-3 h-3 text-[#8B6D2E] shrink-0" />
-                                )}
-                                <span className="truncate">{entry.description || tr('بل کی تصویر', 'Bill Photo')}</span>
-                              </div>
-                            )}
-                          </>
+                            </div>
+                            <div className="text-[11px] sm:text-xs font-extrabold text-[#0B192C] text-center tabular-nums">
+                              {formatNumber(entry.amount, 0)}
+                            </div>
+                          </button>
                         );
-                      })()}
+                      })}
                     </div>
+                  )}
+                  <div className="bg-[#E8EFF8] border-t border-[#1B3B6F] px-2 py-1.5 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-extrabold text-[#0B192C]">
+                    <span className="truncate">{tr('کل دیے', 'Total')}</span>
+                    <span className="tabular-nums">{formatNumber(totalGave, 0)}</span>
                   </div>
+                </div>
 
+                {/* Table 2: I Got / Received */}
+                <div className="min-w-0 rounded-lg border border-[#C9A962] overflow-hidden bg-white">
+                  <div className="bg-[#8B6D2E] text-white px-2 py-1.5 text-[10px] sm:text-xs font-extrabold text-center truncate">
+                    {tr('میں نے لیے / وصولی', 'I Got / Received')}
+                  </div>
+                  <div className="grid grid-cols-[1.2fr_0.8fr] bg-[#0F223D] text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-1">
+                    <div>{tr('تاریخ و نوٹ', 'Date / Note')}</div>
+                    <div className="text-center">{tr('رقم', 'Amt')}</div>
+                  </div>
+                  {receivedRows.length === 0 ? (
+                    <div className="p-3 text-center text-[10px] text-[#0B192C]/50">
+                      {tr('کوئی وصولی نہیں', 'No receipts')}
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#C9A962]/20 max-h-[420px] overflow-y-auto">
+                      {receivedRows.map((entry) => (
+                        <button
+                          key={entry.id}
+                          type="button"
+                          onClick={() => setViewingEntryId(entry.id)}
+                          className={`w-full grid grid-cols-[1.2fr_0.8fr] items-center gap-1 px-1.5 py-1.5 hover:bg-[#FDF8EC] transition-colors cursor-pointer ${
+                            isEn ? 'text-left' : 'text-right'
+                          }`}
+                        >
+                          <div className="min-w-0 leading-tight">
+                            <div className="text-[10px] font-bold text-[#0B192C] font-num truncate">
+                              {formatDisplayDate(entry.date, settings.dateFormat)}
+                            </div>
+                            <div className="text-[9px] text-[#6E5218] truncate mt-0.5 inline-flex items-center gap-0.5 max-w-full">
+                              {entry.billImageDataUrl && (
+                                <Camera className="w-2.5 h-2.5 text-[#8B6D2E] shrink-0" />
+                              )}
+                              <span className="truncate">
+                                {entry.description || tr('وصول (لیے)', 'Received')}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="text-[11px] sm:text-xs font-extrabold text-[#6E5218] text-center tabular-nums">
+                            {formatNumber(entry.amount, 0)}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="bg-[#FBF3E0] border-t border-[#C9A962] px-2 py-1.5 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-extrabold text-[#6E5218]">
+                    <span className="truncate">{tr('کل وصول', 'Total')}</span>
+                    <span className="tabular-nums">{formatNumber(totalRec, 0)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3 Summary Metric Boxes */}
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                <div className="rounded-lg border border-[#1B3B6F] bg-[#EDF2F9] px-2 py-1.5 text-center">
+                  <div className="text-[9px] sm:text-[10px] font-bold text-[#132E57] truncate">
+                    {tr('مجموعی دیے', 'Total Gave')}
+                  </div>
+                  <div className="text-xs sm:text-sm font-extrabold text-[#0B192C] tabular-nums">
+                    {formatNumber(totalGave, 0)}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-[#C9A962] bg-[#FDF8EC] px-2 py-1.5 text-center">
+                  <div className="text-[9px] sm:text-[10px] font-bold text-[#6E5218] truncate">
+                    {tr('مجموعی لیے', 'Total Got')}
+                  </div>
+                  <div className="text-xs sm:text-sm font-extrabold text-[#0B192C] tabular-nums">
+                    {formatNumber(totalRec, 0)}
+                  </div>
+                </div>
+                <div
+                  className={`rounded-lg border px-2 py-1.5 text-center ${
+                    netBalance > 0
+                      ? 'border-red-400 bg-red-50'
+                      : 'border-[#94A3B8] bg-[#F8FAFC]'
+                  }`}
+                >
                   <div
-                    className={`px-2 py-2.5 flex items-center justify-center text-sm font-bold tabular-nums ${
-                      !isTook ? 'bg-red-50/65 text-red-700' : 'text-[#0B192C]/20'
+                    className={`text-[9px] sm:text-[10px] font-bold truncate ${
+                      netBalance > 0 ? 'text-red-700' : 'text-[#475569]'
                     }`}
                   >
-                    {!isTook ? `${formatNumber(entry.amount, 0)}` : '—'}
+                    {tr('صافی بقایا', 'Net Bal')}
                   </div>
+                  <div className="text-xs sm:text-sm font-extrabold text-[#0B192C] tabular-nums">
+                    {absBal}
+                  </div>
+                </div>
+              </div>
 
-                  <div
-                    className={`px-2 py-2.5 flex items-center justify-center text-sm font-bold tabular-nums ${
-                      isTook ? 'bg-[#EDF2F9]/70 text-[#1B3B6F]' : 'text-[#0B192C]/20'
-                    }`}
-                  >
-                    {isTook ? `${formatNumber(entry.amount, 0)}` : '—'}
-                  </div>
-                </button>
-              );
-            })}
+              {/* Grand Total Banner */}
+              <div className="rounded-lg bg-[#0B192C] border-2 border-[#C9A962] px-3 py-2 flex items-center justify-between gap-2">
+                <span className="text-[11px] sm:text-xs font-extrabold text-[#E5CF97] truncate">
+                  {netLabel}
+                </span>
+                <span className="text-sm sm:text-base font-extrabold text-white tabular-nums shrink-0">
+                  {tr(`${absBal} روپے`, `Rs ${absBal}`)}
+                </span>
+              </div>
+            </div>
           </div>
-        )}
-      </div>
+        );
+      })()}
 
       {/* Pinned Bottom Dual Action Buttons */}
       {typeof document !== 'undefined' &&

@@ -1017,16 +1017,6 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
   const openWorkerPdf = (item: NonNullable<typeof activeWorker>) => {
     const abs = formatNumber(Math.abs(item.balance), 0);
     const phrases = getRolePhrases(item.role, isEn);
-    const tone: 'red' | 'green' | 'default' =
-      item.balance === 0
-        ? 'default'
-        : item.role === 'contractor'
-        ? item.balance > 0
-          ? 'green'
-          : 'red'
-        : item.balance > 0
-        ? 'red'
-        : 'green';
     const sublabel =
       item.balance > 0
         ? phrases.posPdf
@@ -1040,74 +1030,128 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
         ? phrases.negCardTitle
         : tr('حساب مکمل برابر', 'Account Settled');
 
+    const wageRowsData = activeRows.filter(
+      (r) =>
+        r.earned > 0 ||
+        (!r.isPaymentOnly && !r.isOpening && r.entry.status === 'absent')
+    );
+    const paymentRowsData = activeRows.filter((r) => r.received > 0);
+
+    const describeWageRow = (r: (typeof activeRows)[number]): string => {
+      if (r.isOpening) {
+        return r.notes || tr('سابقہ مزدوری', 'Opening Wages');
+      }
+      if (r.isBundle) {
+        const line1 = isEn
+          ? `Bundles: ${formatNumber(r.bundleQty, 2)} × ${formatNumber(r.bundleRate, 2)}`
+          : `بنڈل: ${formatNumber(r.bundleQty, 2)} × ${formatNumber(r.bundleRate, 2)}`;
+        const extra = r.notes && r.notes !== 'بنڈل چانٹی' && r.notes !== 'Bundle Sorting' ? r.notes : '';
+        return extra ? `${line1}\n${extra}` : line1;
+      }
+      if (r.entry.status === 'absent') {
+        return tr('غیر حاضر', 'Absent');
+      }
+      const startLbl = formatClockTime24To12(r.startTime);
+      const endLbl = formatClockTime24To12(r.endTime);
+      const durLbl = formatMinutesAsUrdu(r.workedMinutes);
+      const timingLine = `${startLbl}-${endLbl} (${durLbl})`;
+      const extra = [r.location, r.notes].filter(Boolean).join(' · ');
+      return extra ? `${timingLine}\n${extra}` : timingLine;
+    };
+
     setReceipt({
       title: tr('دیہاڑی و بنڈل کھاتہ اسٹیٹمنٹ', 'Daily Labour & Bundle Statement'),
+      badgeText: phrases.roleLabel,
       dateLabel: `${formatDisplayDate(todayISO(), settings.dateFormat)} (${tr('بروز ', '')}${getUrduWeekday(todayISO())})`,
       partyLabel: phrases.roleLabel,
       partyName: item.name,
       partyPhone: item.phone,
       lastColTone: 'labour',
-      summaryRows: [
+      dualTables: [
+        {
+          title: tr('مزدوری / حاضری / بنڈل', 'Wages / Work / Bundles'),
+          headerBg: '#0B192C',
+          headerTextColor: '#E5CF97',
+          borderColor: '#1B3B6F',
+          totalBg: '#E8EFF8',
+          totalTextColor: '#0B192C',
+          summaryBg: '#F4F7FC',
+          summaryBorderColor: '#B8CBE3',
+          headers: isEn ? ['Date', 'Work / Time', 'Wages'] : ['تاریخ', 'تفصیل / وقت', 'مزدوری'],
+          rows: wageRowsData.map((r) => [
+            formatDisplayDate(r.date, settings.dateFormat),
+            describeWageRow(r),
+            r.earned > 0 ? formatNumber(r.earned, 0) : '-',
+          ]),
+          emptyText: tr('کوئی مزدوری درج نہیں', 'No wage entries'),
+          totalRow: [
+            tr('کل ٹوٹل', 'Total'),
+            item.bundleQtyTotal > 0
+              ? `${item.days} ${tr('دن', 'd')} · ${formatNumber(item.bundleQtyTotal, 0)} ${tr('بنڈل', 'bdl')}`
+              : `${item.days} ${tr('دن', 'days')}`,
+            formatNumber(item.earned, 0),
+          ],
+          summaryLines: [
+            {
+              label: item.openingEarned > 0 ? tr('کل مزدوری (مع سابقہ)', 'Total Wages (incl. op.)') : tr('کل مزدوری', 'Total Wages'),
+              value: formatMoney(item.earned),
+              bold: true,
+            },
+          ],
+        },
+        {
+          title: tr('ادائیگی / وصولی / ایڈوانس', 'Paid / Received / Advance'),
+          headerBg: '#8B6D2E',
+          headerTextColor: '#FFFFFF',
+          borderColor: '#C9A962',
+          totalBg: '#FBF3E0',
+          totalTextColor: '#6E5218',
+          summaryBg: '#FDF9F0',
+          summaryBorderColor: '#DFC27D',
+          headers: isEn ? ['Date', 'Note / Type', 'Paid'] : ['تاریخ', 'تفصیل / نوٹ', 'رقم'],
+          rows: paymentRowsData.map((r) => [
+            formatDisplayDate(r.date, settings.dateFormat),
+            r.isOpening
+              ? r.notes || tr('سابقہ ایڈوانس', 'Opening Advance')
+              : r.notes || tr('ادائیگی / وصول', 'Paid / Received'),
+            formatNumber(r.received, 0),
+          ]),
+          emptyText: tr('کوئی ادائیگی درج نہیں', 'No payments yet'),
+          totalRow: [
+            tr('کل ٹوٹل', 'Total'),
+            `${paymentRowsData.length} ${tr('وصولیاں', 'items')}`,
+            formatNumber(item.received, 0),
+          ],
+          summaryLines: [
+            {
+              label: item.openingAdvance > 0 ? tr('کل وصولی (مع ایڈوانس)', 'Total Paid (incl. adv.)') : tr('کل ادائیگی / وصولی', 'Total Paid / Rec.'),
+              value: formatMoney(item.received),
+              bold: true,
+            },
+          ],
+        },
+      ],
+      metricBoxes: [
         {
           label: item.bundleQtyTotal > 0 ? tr('کل دن / بنڈل', 'Total Days / Bundles') : tr('کل دن', 'Total Days'),
           value:
             item.bundleQtyTotal > 0
-              ? `${item.days} ${tr('دن', 'days')} · ${formatNumber(item.bundleQtyTotal, 2)} ${tr('بنڈل', 'bundles')}`
+              ? `${item.days} ${tr('دن', 'd')} · ${formatNumber(item.bundleQtyTotal, 0)} ${tr('بنڈل', 'bdl')}`
               : `${item.days} ${tr('دن', 'days')}`,
+          tone: 'default',
         },
         {
-          label: item.openingEarned > 0 ? tr('کل مزدوری (بمعہ سابقہ)', 'Total Wages (incl. opening)') : tr('کل مزدوری', 'Total Wages'),
-          value: formatMoney(item.earned),
-          tone: 'red',
+          label: tr('مجموعی مزدوری', 'Total Wages'),
+          value: formatNumber(item.earned, 0),
+          tone: 'sapphire',
         },
         {
-          label: item.openingAdvance > 0 ? tr('ادائیگی / وصول (بمعہ ایڈوانس)', 'Paid / Rec (incl. adv)') : tr('ادائیگی / وصول', 'Paid / Received'),
-          value: formatMoney(item.received),
-          tone: 'green',
+          label: tr('مجموعی ادائیگی / وصولی', 'Total Paid / Rec.'),
+          value: formatNumber(item.received, 0),
+          tone: 'gold',
         },
-        {label: tr('صافی بقایا', 'Net Balance'), value: tr(`${abs} روپے`, `Rs ${abs}`), sublabel, highlight: true, tone},
       ],
-      tableHeaders: isEn
-        ? ['Date / Day', 'Details / Time / Bundle', 'Wages', 'Paid / Rec', 'Balance']
-        : ['تاریخ / بروز', 'تفصیل / وقت / بنڈل', 'مزدوری', 'ادائیگی / وصول', 'بقایا'],
-      tableRows: activeRows.map((r) => {
-        const wk = getUrduWeekday(r.date);
-        const rText =
-          r.runningBalance > 0
-            ? `${phrases.posPdfShort}: ${formatNumber(r.runningBalance, 0)}`
-            : r.runningBalance < 0
-            ? `${phrases.negPdfShort}: ${formatNumber(Math.abs(r.runningBalance), 0)}`
-            : tr('برابر', 'Settled');
-        return [
-          `${formatDisplayDate(r.date, settings.dateFormat)}${wk ? ` (${wk})` : ''}`,
-          r.isOpening
-            ? r.notes || (r.isPaymentOnly ? tr('سابقہ ایڈوانس', 'Opening Advance') : tr('سابقہ مزدوری', 'Opening Wages'))
-            : r.isBundle
-            ? (() => {
-                const line1 = isEn
-                  ? `Bundle Sorting: ${formatNumber(r.bundleQty, 2)} bundles × Rs ${formatNumber(r.bundleRate, 2)}`
-                  : `بنڈل چانٹی: ${formatNumber(r.bundleQty, 2)} بنڈل × ${formatNumber(r.bundleRate, 2)} روپے`;
-                const extra = r.notes && r.notes !== 'بنڈل چانٹی' && r.notes !== 'Bundle Sorting' ? r.notes : '';
-                return extra ? `${line1}\n${extra}` : line1;
-              })()
-            : r.isPaymentOnly
-            ? r.notes || tr('ادائیگی / وصول', 'Paid / Received')
-            : r.entry.status === 'absent'
-            ? tr('غیر حاضر', 'Absent')
-            : (() => {
-                const startLbl = formatClockTime24To12(r.startTime);
-                const endLbl = formatClockTime24To12(r.endTime);
-                const durLbl = formatMinutesAsUrdu(r.workedMinutes);
-                const timingLine = `${startLbl} ${tr('تا', 'to')} ${endLbl}${r.crossesMidnight ? tr(' (اگلا دن)', ' (+1 day)') : ''} (${durLbl})`;
-                const extra = [r.location, r.notes].filter(Boolean).join(' · ');
-                return extra ? `${timingLine}\n${extra}` : timingLine;
-              })(),
-          r.earned > 0 ? formatNumber(r.earned, 0) : '-',
-          r.received > 0 ? formatNumber(r.received, 0) : '-',
-          rText,
-        ];
-      }),
-      footerTotalLabel: label,
+      footerTotalLabel: `${label} — ${sublabel.replace(/[()]/g, '').trim()}`,
       footerTotalValue: tr(`${abs} روپے`, `Rs ${abs}`),
       whatsappText: getWorkerShareText(item),
       fileNameBase: item.name,
@@ -2056,142 +2100,183 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
         />
       </div>
 
-      {/* Clean Entry History Table */}
-      <div className="rounded-2xl bg-white border border-[#0B192C]/10 overflow-hidden shadow-xs">
-        <div className="grid grid-cols-[1.65fr_0.75fr_0.75fr] px-3 py-2 bg-[#F2EFE9]/75 border-b border-[#0B192C]/10 text-[11px] font-bold text-[#0B192C]/80">
-          <div>{tr('تاریخ و وقت', 'Date & Time')}</div>
-          <div className="text-center text-red-700">{tr('مزدوری', 'Wages')}</div>
-          <div className="text-center text-[#1B3B6F]">{tr('ادائیگی', 'Paid')}</div>
-        </div>
+      {/* Side-by-Side Dual Account Tables (Wages vs Paid/Advance) */}
+      {(() => {
+        const wageRows = activeRows.filter(
+          (r) => r.earned > 0 || (!r.isPaymentOnly && !r.isOpening && r.entry.status === 'absent')
+        );
+        const payRows = activeRows.filter((r) => r.received > 0);
+        const absBal = formatNumber(Math.abs(activeWorker.balance), 0);
+        const netLabel =
+          activeWorker.balance > 0
+            ? `${activePhrases.posCardTitle} (${activePhrases.posShort})`
+            : activeWorker.balance < 0
+            ? `${activePhrases.negCardTitle} (${activePhrases.negShort})`
+            : tr('حساب مکمل برابر', 'Account Settled');
 
-        {activeRows.length === 0 ? (
-          <div className="p-8 text-center text-xs sm:text-sm text-[#0B192C]/55 space-y-1">
-            <p className="font-semibold">{tr('ابھی کوئی حاضری یا ادائیگی درج نہیں۔', 'No attendance or payment entries yet.')}</p>
-            <p className="text-[11px]">
-              {tr('نیچے ', 'Tap ')}
-              <strong className="text-[#0B192C]">{tr('حاضری / دیہاڑی', 'Attendance / Wage')}</strong>
-              {tr(' یا ', ' or ')}
-              <strong className="text-[#1B3B6F]">{tr('ادائیگی / وصول', 'Pay / Receive')}</strong>
-              {tr(' بٹن دبائیں۔', ' below.')}
-            </p>
-          </div>
-        ) : (
-          <div className="divide-y divide-[#0B192C]/8">
-            {activeRows.map((row) => {
-              const wk = getUrduWeekday(row.date);
-              return (
-                <button
-                  key={row.rowKey}
-                  type="button"
-                  onClick={() =>
-                    openEntrySheet(
-                      row.isOpening
-                        ? 'opening'
-                        : row.isBundle
-                        ? 'bundle'
-                        : row.isPaymentOnly
-                        ? 'payment'
-                        : 'attendance',
-                      row
-                    )
-                  }
-                  className={`w-full grid grid-cols-[1.65fr_0.75fr_0.75fr] items-stretch hover:bg-[#F2EFE9]/40 transition-colors cursor-pointer ${
-                    isEn ? 'text-left' : 'text-right'
-                  }`}
-                >
-                  <div className="px-2.5 py-2.5 min-w-0 space-y-0.5">
-                    <div className="text-[11px] font-semibold text-[#0B192C] leading-snug">
-                      <span className="font-num">
-                        {formatDisplayDate(row.date, settings.dateFormat)}
-                      </span>
-                      {wk ? <span className={`text-[#8B6D2E] ${isEn ? 'ml-1' : 'mr-1'}`}>({wk})</span> : null}
+        return (
+          <div className="rounded-2xl bg-white border-2 border-[#0B192C] p-1 shadow-sm">
+            <div className="rounded-xl border border-[#C9A962] p-2 sm:p-3 space-y-2.5">
+              {/* Dual Tables Grid */}
+              <div className="grid grid-cols-2 gap-1.5 sm:gap-2.5 items-start">
+                {/* Table 1: Wages / Attendance / Bundles */}
+                <div className="min-w-0 rounded-lg border border-[#1B3B6F] overflow-hidden bg-white">
+                  <div className="bg-[#0B192C] text-[#E5CF97] px-2 py-1.5 text-[10px] sm:text-xs font-extrabold text-center truncate">
+                    {tr('مزدوری / حاضری / بنڈل', 'Wages / Work')}
+                  </div>
+                  <div className="grid grid-cols-[1.2fr_0.8fr] bg-[#0F223D] text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-1">
+                    <div>{tr('تاریخ و تفصیل', 'Date / Work')}</div>
+                    <div className="text-center">{tr('رقم', 'Amt')}</div>
+                  </div>
+                  {wageRows.length === 0 ? (
+                    <div className="p-3 text-center text-[10px] text-[#0B192C]/50">
+                      {tr('کوئی مزدوری درج نہیں', 'No wage entries')}
                     </div>
-
-                    {row.isOpening ? (
-                      <div className="text-[10px] font-bold text-[#8B6D2E] inline-flex items-center gap-1">
-                        <History className="w-3 h-3" />
-                        <span>
-                          {row.notes ||
-                            (row.isPaymentOnly
-                              ? tr('سابقہ / پرانا ایڈوانس', 'Previous Advance')
-                              : tr('سابقہ / پرانی مزدوری', 'Previous Wages'))}
-                        </span>
-                      </div>
-                    ) : row.isBundle ? (
-                      <div className="text-[10px] font-bold text-[#0B192C] inline-flex items-center gap-1 flex-wrap">
-                        <Package className="w-3 h-3 text-[#8B6D2E]" />
-                        <span>
-                          {tr(
-                            `بنڈل چانٹی: ${formatNumber(row.bundleQty, 2)} × ${formatNumber(row.bundleRate, 2)} روپے`,
-                            `Bundles: ${formatNumber(row.bundleQty, 2)} × Rs ${formatNumber(row.bundleRate, 2)}`
-                          )}
-                        </span>
-                      </div>
-                    ) : !row.isPaymentOnly ? (
-                      row.entry.status === 'absent' ? (
-                        <div className="text-[10px] font-bold text-red-600">{tr('غیر حاضر', 'Absent')}</div>
-                      ) : (
-                        <div className="text-[10px] text-[#0B192C]/65 inline-flex items-center gap-1 flex-wrap">
-                          <Clock className="w-3 h-3 text-[#1B3B6F]" />
-                          <span>
-                            {formatClockTime24To12(row.startTime)} {isEn ? '→' : '←'}{' '}
-                            {formatClockTime24To12(row.endTime)} ·{' '}
-                            {formatMinutesAsUrdu(row.workedMinutes)}
-                          </span>
-                        </div>
-                      )
-                    ) : (
-                      <div className="text-[10px] text-[#1B3B6F] font-semibold">
-                        {row.notes || activePhrases.payRowLabel}
-                      </div>
-                    )}
-
-                    {(row.location || (!row.isPaymentOnly && !row.isOpening && row.notes && (!row.isBundle || row.notes !== 'بنڈل چانٹی'))) && (
-                      <div className="text-[10px] text-[#0B192C]/60 truncate">
-                        {[row.location, !row.isPaymentOnly && (!row.isBundle || row.notes !== 'بنڈل چانٹی') ? row.notes : '']
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </div>
-                    )}
-
-                    <span
-                      className={`inline-block mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${
-                        row.runningBalance === 0
-                          ? 'bg-[#F2EFE9] text-[#0B192C]/70'
-                          : (activeWorker.role === 'contractor' ? row.runningBalance < 0 : row.runningBalance > 0)
-                          ? 'bg-red-50 text-red-700'
-                          : 'bg-[#EDF2F9] text-[#1B3B6F]'
-                      }`}
-                    >
-                      {row.runningBalance > 0
-                        ? `${activePhrases.posShort}: ${formatNumber(row.runningBalance, 0)}`
-                        : row.runningBalance < 0
-                        ? `${activePhrases.negShort}: ${formatNumber(Math.abs(row.runningBalance), 0)}`
-                        : tr('حساب برابر', 'Settled')}
-                    </span>
+                  ) : (
+                    <div className="divide-y divide-[#0B192C]/10 max-h-[420px] overflow-y-auto">
+                      {wageRows.map((row) => (
+                        <button
+                          key={`w-${row.rowKey}`}
+                          type="button"
+                          onClick={() =>
+                            openEntrySheet(
+                              row.isOpening ? 'opening' : row.isBundle ? 'bundle' : 'attendance',
+                              row
+                            )
+                          }
+                          className={`w-full grid grid-cols-[1.2fr_0.8fr] items-center gap-1 px-1.5 py-1.5 hover:bg-[#EDF2F9]/60 transition-colors cursor-pointer ${
+                            isEn ? 'text-left' : 'text-right'
+                          }`}
+                        >
+                          <div className="min-w-0 leading-tight">
+                            <div className="text-[10px] font-bold text-[#0B192C] font-num truncate">
+                              {formatDisplayDate(row.date, settings.dateFormat)}
+                            </div>
+                            <div className="text-[9px] text-[#0B192C]/65 truncate mt-0.5">
+                              {row.isOpening
+                                ? row.notes || tr('سابقہ مزدوری', 'Opening')
+                                : row.isBundle
+                                ? `${formatNumber(row.bundleQty, 0)}×${formatNumber(row.bundleRate, 2)}`
+                                : row.entry.status === 'absent'
+                                ? tr('غیر حاضر', 'Absent')
+                                : `${formatMinutesAsUrdu(row.workedMinutes)}${row.location ? ` · ${row.location}` : ''}`}
+                            </div>
+                          </div>
+                          <div className="text-[11px] sm:text-xs font-extrabold text-[#0B192C] text-center tabular-nums">
+                            {row.earned > 0 ? formatNumber(row.earned, 0) : '—'}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="bg-[#E8EFF8] border-t border-[#1B3B6F] px-2 py-1.5 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-extrabold text-[#0B192C]">
+                    <span className="truncate">{tr('کل مزدوری', 'Total')}</span>
+                    <span className="tabular-nums">{formatNumber(activeWorker.earned, 0)}</span>
                   </div>
+                </div>
 
-                  <div
-                    className={`px-1.5 py-2.5 flex items-center justify-center text-sm font-bold tabular-nums ${
-                      row.earned > 0 ? 'bg-red-50/60 text-red-700' : 'text-[#0B192C]/20'
-                    }`}
-                  >
-                    {row.earned > 0 ? formatNumber(row.earned, 0) : '—'}
+                {/* Table 2: Paid / Received / Advance */}
+                <div className="min-w-0 rounded-lg border border-[#C9A962] overflow-hidden bg-white">
+                  <div className="bg-[#8B6D2E] text-white px-2 py-1.5 text-[10px] sm:text-xs font-extrabold text-center truncate">
+                    {tr('ادائیگی / وصول / ایڈوانس', 'Paid / Advance')}
                   </div>
+                  <div className="grid grid-cols-[1.2fr_0.8fr] bg-[#0F223D] text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-1">
+                    <div>{tr('تاریخ و نوٹ', 'Date / Note')}</div>
+                    <div className="text-center">{tr('رقم', 'Amt')}</div>
+                  </div>
+                  {payRows.length === 0 ? (
+                    <div className="p-3 text-center text-[10px] text-[#0B192C]/50">
+                      {tr('کوئی ادائیگی درج نہیں', 'No payments yet')}
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#C9A962]/20 max-h-[420px] overflow-y-auto">
+                      {payRows.map((row) => (
+                        <button
+                          key={`p-${row.rowKey}`}
+                          type="button"
+                          onClick={() =>
+                            openEntrySheet(
+                              row.isOpening
+                                ? 'opening'
+                                : row.isBundle
+                                ? 'bundle'
+                                : row.isPaymentOnly
+                                ? 'payment'
+                                : 'attendance',
+                              row
+                            )
+                          }
+                          className={`w-full grid grid-cols-[1.2fr_0.8fr] items-center gap-1 px-1.5 py-1.5 hover:bg-[#FDF8EC] transition-colors cursor-pointer ${
+                            isEn ? 'text-left' : 'text-right'
+                          }`}
+                        >
+                          <div className="min-w-0 leading-tight">
+                            <div className="text-[10px] font-bold text-[#0B192C] font-num truncate">
+                              {formatDisplayDate(row.date, settings.dateFormat)}
+                            </div>
+                            <div className="text-[9px] text-[#6E5218] truncate mt-0.5">
+                              {row.isOpening
+                                ? row.notes || tr('سابقہ ایڈوانس', 'Opening Adv')
+                                : row.notes || activePhrases.payRowLabel}
+                            </div>
+                          </div>
+                          <div className="text-[11px] sm:text-xs font-extrabold text-[#6E5218] text-center tabular-nums">
+                            {formatNumber(row.received, 0)}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="bg-[#FBF3E0] border-t border-[#C9A962] px-2 py-1.5 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-extrabold text-[#6E5218]">
+                    <span className="truncate">{tr('کل وصولی', 'Total')}</span>
+                    <span className="tabular-nums">{formatNumber(activeWorker.received, 0)}</span>
+                  </div>
+                </div>
+              </div>
 
-                  <div
-                    className={`px-1.5 py-2.5 flex items-center justify-center text-sm font-bold tabular-nums ${
-                      row.received > 0 ? 'bg-[#EDF2F9]/65 text-[#1B3B6F]' : 'text-[#0B192C]/20'
-                    }`}
-                  >
-                    {row.received > 0 ? formatNumber(row.received, 0) : '—'}
+              {/* 3 Summary Metric Boxes */}
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                <div className="rounded-lg border border-[#94A3B8] bg-[#F8FAFC] px-2 py-1.5 text-center">
+                  <div className="text-[9px] sm:text-[10px] font-bold text-[#475569] truncate">
+                    {activeWorker.bundleQtyTotal > 0 ? tr('کل دن / بنڈل', 'Days / Bdls') : tr('کل دن', 'Total Days')}
                   </div>
-                </button>
-              );
-            })}
+                  <div className="text-xs sm:text-sm font-extrabold text-[#0B192C] tabular-nums">
+                    {activeWorker.bundleQtyTotal > 0
+                      ? `${activeWorker.days} / ${formatNumber(activeWorker.bundleQtyTotal, 0)}`
+                      : activeWorker.days}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-[#1B3B6F] bg-[#EDF2F9] px-2 py-1.5 text-center">
+                  <div className="text-[9px] sm:text-[10px] font-bold text-[#132E57] truncate">
+                    {tr('مجموعی مزدوری', 'Total Wages')}
+                  </div>
+                  <div className="text-xs sm:text-sm font-extrabold text-[#0B192C] tabular-nums">
+                    {formatNumber(activeWorker.earned, 0)}
+                  </div>
+                </div>
+                <div className="rounded-lg border border-[#C9A962] bg-[#FDF8EC] px-2 py-1.5 text-center">
+                  <div className="text-[9px] sm:text-[10px] font-bold text-[#6E5218] truncate">
+                    {tr('مجموعی وصولی', 'Total Paid')}
+                  </div>
+                  <div className="text-xs sm:text-sm font-extrabold text-[#0B192C] tabular-nums">
+                    {formatNumber(activeWorker.received, 0)}
+                  </div>
+                </div>
+              </div>
+
+              {/* Grand Total Banner */}
+              <div className="rounded-lg bg-[#0B192C] border-2 border-[#C9A962] px-3 py-2 flex items-center justify-between gap-2">
+                <span className="text-[11px] sm:text-xs font-extrabold text-[#E5CF97] truncate">
+                  {netLabel}
+                </span>
+                <span className="text-sm sm:text-base font-extrabold text-white tabular-nums shrink-0">
+                  {tr(`${absBal} روپے`, `Rs ${absBal}`)}
+                </span>
+              </div>
+            </div>
           </div>
-        )}
-      </div>
+        );
+      })()}
 
       {/* Pinned Bottom Buttons */}
       {typeof document !== 'undefined' &&

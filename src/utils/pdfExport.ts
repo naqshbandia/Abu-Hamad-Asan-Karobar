@@ -7,7 +7,10 @@ import {jsPDF} from 'jspdf';
  * only uses inline hex colors. Removing incompatible stylesheets inside the cloned document
  * keeps rendering 100% crisp and crash-free across mobile & desktop browsers.
  */
-export function sanitizeClonedDocumentForHtml2Canvas(clonedDoc: Document): void {
+export function sanitizeClonedDocumentForHtml2Canvas(
+  clonedDoc: Document,
+  dir: 'rtl' | 'ltr' = 'rtl'
+): void {
   const styles = Array.from(clonedDoc.querySelectorAll('style'));
   for (const styleEl of styles) {
     const cssText = styleEl.textContent || '';
@@ -35,12 +38,16 @@ export function sanitizeClonedDocumentForHtml2Canvas(clonedDoc: Document): void 
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      letter-spacing: 0 !important;
+      word-spacing: normal !important;
+      font-variant-ligatures: normal !important;
     }
     html, body {
       background: #FFFFFF !important;
       color: #111827 !important;
-      direction: rtl;
+      direction: ${dir};
       font-family: "Noto Sans Arabic", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
     }
     table {
       border-collapse: collapse;
@@ -52,13 +59,30 @@ export function sanitizeClonedDocumentForHtml2Canvas(clonedDoc: Document): void 
   clonedDoc.head.appendChild(reset);
 }
 
+export interface PdfLinkAnnotation {
+  xRatio: number;
+  yRatio: number;
+  wRatio: number;
+  hRatio: number;
+  url: string;
+}
+
 /**
- * Render an inline-styled hex DOM node to a crisp HTMLCanvasElement safely.
+ * Render an inline-styled hex DOM node to a crisp HTMLCanvasElement safely,
+ * also returning normalized bounding boxes for any clickable a[data-pdf-link] elements.
  */
 export async function captureElementToCanvas(
   element: HTMLElement,
   options?: {scale?: number; windowWidth?: number; forceWidth?: number}
 ): Promise<HTMLCanvasElement> {
+  const result = await captureElementToCanvasWithLinks(element, options);
+  return result.canvas;
+}
+
+export async function captureElementToCanvasWithLinks(
+  element: HTMLElement,
+  options?: {scale?: number; windowWidth?: number; forceWidth?: number}
+): Promise<{canvas: HTMLCanvasElement; links: PdfLinkAnnotation[]}> {
   if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
     try {
       await document.fonts.ready;
@@ -67,7 +91,10 @@ export async function captureElementToCanvas(
     }
   }
 
-  return html2canvas(element, {
+  const elemDir = element.getAttribute('dir') === 'ltr' ? 'ltr' : 'rtl';
+  const collectedLinks: PdfLinkAnnotation[] = [];
+
+  const canvas = await html2canvas(element, {
     scale: options?.scale ?? 2,
     useCORS: true,
     allowTaint: false,
@@ -75,19 +102,70 @@ export async function captureElementToCanvas(
     logging: false,
     windowWidth: options?.windowWidth ?? 820,
     onclone: (clonedDoc, clonedElement) => {
-      sanitizeClonedDocumentForHtml2Canvas(clonedDoc);
+      sanitizeClonedDocumentForHtml2Canvas(clonedDoc, elemDir);
       if (options?.forceWidth && clonedElement instanceof HTMLElement) {
+        clonedElement.style.boxSizing = 'border-box';
         clonedElement.style.width = `${options.forceWidth}px`;
         clonedElement.style.maxWidth = `${options.forceWidth}px`;
+        clonedElement.style.padding = '16px';
+        clonedElement.style.margin = '0';
+
+        // Measure clickable links inside the cloned fixed-width DOM
+        const rootRect = clonedElement.getBoundingClientRect();
+        if (rootRect.width > 0 && rootRect.height > 0) {
+          const anchors = clonedElement.querySelectorAll<HTMLAnchorElement>('a[data-pdf-link]');
+          anchors.forEach((a) => {
+            const url = a.getAttribute('data-pdf-link') || a.getAttribute('href') || '';
+            if (!url) return;
+            const r = a.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) {
+              collectedLinks.push({
+                xRatio: Math.max(0, (r.left - rootRect.left) / rootRect.width),
+                yRatio: Math.max(0, (r.top - rootRect.top) / rootRect.height),
+                wRatio: Math.min(1, r.width / rootRect.width),
+                hRatio: Math.min(1, r.height / rootRect.height),
+                url,
+              });
+            }
+          });
+        }
       }
     },
   });
+
+  // Fallback measurement from live DOM if onclone iframe had zero rects
+  if (collectedLinks.length === 0) {
+    const liveRoot = element.getBoundingClientRect();
+    if (liveRoot.width > 0 && liveRoot.height > 0) {
+      const anchors = element.querySelectorAll<HTMLAnchorElement>('a[data-pdf-link]');
+      anchors.forEach((a) => {
+        const url = a.getAttribute('data-pdf-link') || a.getAttribute('href') || '';
+        if (!url) return;
+        const r = a.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          collectedLinks.push({
+            xRatio: Math.max(0, (r.left - liveRoot.left) / liveRoot.width),
+            yRatio: Math.max(0, (r.top - liveRoot.top) / liveRoot.height),
+            wRatio: Math.min(1, r.width / liveRoot.width),
+            hRatio: Math.min(1, r.height / liveRoot.height),
+            url,
+          });
+        }
+      });
+    }
+  }
+
+  return {canvas, links: collectedLinks};
 }
 
 /**
- * Convert a captured canvas into a properly paginated portrait A4 jsPDF document + Blob.
+ * Convert a captured canvas into a properly paginated portrait A4 jsPDF document + Blob,
+ * embedding any clickable PDF link annotations at their exact scaled coordinates.
  */
-export function buildA4PdfFromCanvas(canvas: HTMLCanvasElement): {pdf: jsPDF; blob: Blob} {
+export function buildA4PdfFromCanvas(
+  canvas: HTMLCanvasElement,
+  links: PdfLinkAnnotation[] = []
+): {pdf: jsPDF; blob: Blob} {
   const pdf = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -102,6 +180,15 @@ export function buildA4PdfFromCanvas(canvas: HTMLCanvasElement): {pdf: jsPDF; bl
   if (imgHeight <= pageHeight - margin * 2) {
     const imgData = canvas.toDataURL('image/jpeg', 0.94);
     pdf.addImage(imgData, 'JPEG', margin, margin, printableWidth, imgHeight);
+    for (const l of links) {
+      pdf.link(
+        margin + l.xRatio * printableWidth,
+        margin + l.yRatio * imgHeight,
+        l.wRatio * printableWidth,
+        l.hRatio * imgHeight,
+        {url: l.url}
+      );
+    }
   } else {
     const pageCanvasHeight = ((pageHeight - margin * 2) * canvas.width) / printableWidth;
     let positionY = 0;
@@ -129,14 +216,30 @@ export function buildA4PdfFromCanvas(canvas: HTMLCanvasElement): {pdf: jsPDF; bl
       }
       const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.93);
       if (pageIndex > 0) pdf.addPage();
-      pdf.addImage(
-        sliceData,
-        'JPEG',
-        margin,
-        margin,
-        printableWidth,
-        (sliceHeight * printableWidth) / canvas.width
-      );
+      const slicePdfHeight = (sliceHeight * printableWidth) / canvas.width;
+      pdf.addImage(sliceData, 'JPEG', margin, margin, printableWidth, slicePdfHeight);
+
+      for (const l of links) {
+        const linkTopPx = l.yRatio * canvas.height;
+        const linkBottomPx = (l.yRatio + l.hRatio) * canvas.height;
+        const sliceBottomPx = positionY + sliceHeight;
+        if (linkBottomPx > positionY && linkTopPx < sliceBottomPx) {
+          const clippedTop = Math.max(linkTopPx, positionY) - positionY;
+          const clippedBottom = Math.min(linkBottomPx, sliceBottomPx) - positionY;
+          const yMm = margin + (clippedTop * printableWidth) / canvas.width;
+          const hMm = ((clippedBottom - clippedTop) * printableWidth) / canvas.width;
+          if (hMm > 0) {
+            pdf.link(
+              margin + l.xRatio * printableWidth,
+              yMm,
+              l.wRatio * printableWidth,
+              hMm,
+              {url: l.url}
+            );
+          }
+        }
+      }
+
       positionY += sliceHeight;
       pageIndex += 1;
     }

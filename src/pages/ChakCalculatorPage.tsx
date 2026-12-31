@@ -322,9 +322,22 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
         : t === 'کانا چک'
         ? tr('کانا چک', 'Kana Chak')
         : tr('پشاوری چک', 'Peshawari Chak');
+    const upperItems = bill.items.filter((it) => it.size >= 12);
+    const lowerItems = bill.items.filter((it) => it.size <= 11);
+    const sumGroup = (items: typeof bill.items) => {
+      const qty = items.reduce((s, it) => s + (it.qty || 0), 0);
+      const feet = items.reduce((s, it) => s + (it.totalFeet || 0), 0);
+      const hundreds = items.reduce((s, it) => s + (it.hundreds || 0), 0);
+      const amount = items.reduce((s, it) => s + (it.amount || 0), 0);
+      return {qty, feet, hundreds, amount};
+    };
+    const g1 = sumGroup(upperItems);
+    const g2 = sumGroup(lowerItems);
+
     setReceipt({
       title: tr('چک مزدوری بل رسید', 'Chak Labour Bill Receipt'),
-      subtitle: `${chakLabel(bill.chakType)}${bill.title ? ` · ${bill.title}` : ''}`,
+      subtitle: chakLabel(bill.chakType),
+      badgeText: chakLabel(bill.chakType),
       billNumber: bill.billNumber,
       dateLabel: `${formatDisplayDate(bill.date, settings.dateFormat)} (${tr('بروز ', '')}${getUrduWeekday(bill.date)})`,
       partyLabel: tr('کسٹمر کا نام', 'Customer Name'),
@@ -332,25 +345,106 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
       partyPhone: cust?.phone || '',
       partyAddress: cust?.address || '',
       lastColTone: 'labour',
-      summaryRows: [
-        {label: tr('کل تعداد', 'Total Qty'), value: `${formatNumber(bill.totalQty, 0)} ${tr('عدد', 'pcs')}`},
-        {label: tr('کل فٹ', 'Total Feet'), value: `${formatNumber(bill.totalFeet)} ${tr('فٹ', 'ft')}`},
-        {label: tr('کل سینکڑے', 'Total Hundreds'), value: formatNumber(bill.totalHundreds)},
-        {label: tr('ریٹ / سینکڑا', 'Rate / 100'), value: formatMoney(bill.ratePerHundred)},
+      dualTables: [
+        {
+          title: tr('سائز 18 تا 12 تک', 'Size 18 to 12 ft'),
+          headerBg: '#0B192C',
+          headerTextColor: '#E5CF97',
+          borderColor: '#1B3B6F',
+          totalBg: '#E8EFF8',
+          totalTextColor: '#0B192C',
+          summaryBg: '#F4F7FC',
+          summaryBorderColor: '#B8CBE3',
+          headers: isEn
+            ? ['Size', 'Cut', 'Qty', 'Feet', '100s']
+            : ['سائز', 'کٹنگ', 'تعداد', 'فٹواری', 'سینکڑے'],
+          rows: upperItems.map((it) => [
+            String(it.size),
+            String(it.cutting),
+            formatNumber(it.qty, 0),
+            formatNumber(it.totalFeet, 0),
+            formatNumber(it.hundreds, 2),
+          ]),
+          emptyText: tr('سائز 18 تا 12 کی کوئی مقدار نہیں', 'No items in 18–12 ft'),
+          totalRow: [
+            tr('کل ٹوٹل', 'Total'),
+            '',
+            formatNumber(g1.qty, 0),
+            formatNumber(g1.feet, 0),
+            formatNumber(g1.hundreds, 2),
+          ],
+          summaryLines: [
+            {
+              label: `${tr('فٹواری', 'Feet')} (${formatNumber(g1.feet, 0)}) | ${tr('ریٹ', 'Rate')} (${formatNumber(bill.ratePerHundred, 0)})`,
+              value: formatMoney(g1.amount),
+            },
+            {
+              label: tr('کل رقم (سائز 18 تا 12):', 'Total (Size 18–12):'),
+              value: formatMoney(g1.amount),
+              bold: true,
+            },
+          ],
+        },
+        {
+          title: tr('سائز 11 تا 5 تک', 'Size 11 to 5 ft'),
+          headerBg: '#8B6D2E',
+          headerTextColor: '#FFFFFF',
+          borderColor: '#C9A962',
+          totalBg: '#FBF3E0',
+          totalTextColor: '#6E5218',
+          summaryBg: '#FDF9F0',
+          summaryBorderColor: '#DFC27D',
+          headers: isEn
+            ? ['Size', 'Cut', 'Qty', 'Feet', '100s']
+            : ['سائز', 'کٹنگ', 'تعداد', 'فٹواری', 'سینکڑے'],
+          rows: lowerItems.map((it) => [
+            String(it.size),
+            String(it.cutting),
+            formatNumber(it.qty, 0),
+            formatNumber(it.totalFeet, 0),
+            formatNumber(it.hundreds, 2),
+          ]),
+          emptyText: tr('سائز 11 تا 5 کی کوئی مقدار نہیں', 'No items in 11–5 ft'),
+          totalRow: [
+            tr('کل ٹوٹل', 'Total'),
+            '',
+            formatNumber(g2.qty, 0),
+            formatNumber(g2.feet, 0),
+            formatNumber(g2.hundreds, 2),
+          ],
+          summaryLines: [
+            {
+              label: `${tr('فٹواری', 'Feet')} (${formatNumber(g2.feet, 0)}) | ${tr('ریٹ', 'Rate')} (${formatNumber(bill.ratePerHundred, 0)})`,
+              value: formatMoney(g2.amount),
+            },
+            {
+              label: tr('کل رقم (سائز 11 تا 5):', 'Total (Size 11–5):'),
+              value: formatMoney(g2.amount),
+              bold: true,
+            },
+          ],
+        },
       ],
-      tableHeaders: isEn
-        ? ['Size (ft)', 'Cutting', 'Qty', 'Total ft', '100s', 'Amount (Rs)']
-        : ['سائز (فٹ)', 'کٹنگ', 'تعداد', 'کل فٹ', 'سینکڑے', 'رقم (روپے)'],
-      tableRows: bill.items.map((it) => [
-        `${it.size} ${tr('فٹ', 'ft')}`,
-        String(it.cutting),
-        formatNumber(it.qty, 0),
-        formatNumber(it.totalFeet),
-        formatNumber(it.hundreds),
-        formatMoney(it.amount),
-      ]),
-      footerTotalLabel: tr('کل چک مزدوری', 'Total Chak Labour'),
+      metricBoxes: [
+        {
+          label: tr('مجموعی تعداد (نگ)', 'Total Qty (pcs)'),
+          value: formatNumber(bill.totalQty, 0),
+          tone: 'default',
+        },
+        {
+          label: tr('مجموعی فٹواری', 'Total Feet'),
+          value: formatNumber(bill.totalFeet, 0),
+          tone: 'sapphire',
+        },
+        {
+          label: tr('مجموعی سینکڑے', 'Total Hundreds'),
+          value: formatNumber(bill.totalHundreds, 2),
+          tone: 'gold',
+        },
+      ],
+      footerTotalLabel: tr('مجموعی کل بل رقم (قابلِ ادائیگی):', 'Grand Total Bill (Payable):'),
       footerTotalValue: formatMoney(bill.totalAmount),
+      notes: bill.title || undefined,
       showSignature: true,
       fileNameBase: `${cust?.name || (isEn ? 'chak-bill' : 'چک-بل')}-${bill.billNumber}`,
     });
@@ -359,47 +453,93 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
   const openCombinedChakReport = () => {
     if (!selectedCustomer || !bal) return;
     const abs = formatNumber(Math.abs(bal.chakBalance), 0);
-    const tone: 'red' | 'green' | 'default' =
-      bal.chakBalance > 0 ? 'red' : bal.chakBalance < 0 ? 'green' : 'default';
     setReceipt({
       title: tr('چک حساب اسٹیٹمنٹ', 'Chak Account Statement'),
       subtitle: tr(`کسٹمر کوڈ: ${selectedCustomer.code}`, `Customer Code: ${selectedCustomer.code}`),
+      badgeText: tr('چک کھاتہ', 'Chak Ledger'),
       dateLabel: `${formatDisplayDate(todayISO(), settings.dateFormat)} (${tr('بروز ', '')}${getUrduWeekday(todayISO())})`,
       partyLabel: tr('کسٹمر کا نام', 'Customer Name'),
       partyName: selectedCustomer.name,
       partyPhone: selectedCustomer.phone,
       partyAddress: selectedCustomer.address,
       lastColTone: 'labour',
-      summaryRows: [
-        {label: tr('کل چک بلز', 'Total Bills'), value: `${bal.chakBillCount} ${tr('بل', 'bills')}`},
-        {label: tr('کل چک مزدوری', 'Total Labour'), value: formatMoney(bal.chakTotal), tone: 'red'},
-        {label: tr('ادائیگی / وصول', 'Paid / Received'), value: formatMoney(bal.chakReceived), tone: 'green'},
+      dualTables: [
         {
-          label: tr('صافی بقایا', 'Net Balance'),
-          value: tr(`${abs} روپے`, `Rs ${abs}`),
-          sublabel:
-            bal.chakBalance > 0
-              ? tr('باقی حق (ہم نے دینی ہے)', 'Due (We Owe)')
-              : bal.chakBalance < 0
-              ? tr('ایڈوانس (آپ کے ذمہ)', 'Advance (Receivable)')
-              : tr('حساب برابر', 'Settled'),
-          highlight: true,
-          tone,
+          title: tr('چک بلز / مزدوری', 'Chak Bills / Labour'),
+          headerBg: '#0B192C',
+          headerTextColor: '#E5CF97',
+          borderColor: '#1B3B6F',
+          totalBg: '#E8EFF8',
+          totalTextColor: '#0B192C',
+          summaryBg: '#F4F7FC',
+          summaryBorderColor: '#B8CBE3',
+          headers: isEn ? ['Date', 'Bill / Feet', 'Amount'] : ['تاریخ', 'بل / تفصیل', 'رقم'],
+          rows: customerBills.map((b) => [
+            formatDisplayDate(b.date, settings.dateFormat),
+            `${b.chakType}${b.title ? ` · ${b.title}` : ''}\n${formatNumber(b.totalFeet, 0)} ${tr('فٹ', 'ft')} · ${formatNumber(b.totalHundreds, 2)} ${tr('سینکڑے', '100s')}`,
+            formatNumber(b.totalAmount, 0),
+          ]),
+          emptyText: tr('کوئی چک بل موجود نہیں', 'No bills yet'),
+          totalRow: [
+            tr('کل ٹوٹل', 'Total'),
+            `${customerBills.length} ${tr('بل', 'bills')}`,
+            formatNumber(bal.chakTotal, 0),
+          ],
+          summaryLines: [
+            {
+              label: tr('کل چک مزدوری', 'Total Chak Labour'),
+              value: formatMoney(bal.chakTotal),
+              bold: true,
+            },
+          ],
+        },
+        {
+          title: tr('وصولی / ادائیگی / ایڈوانس', 'Paid / Received / Advance'),
+          headerBg: '#8B6D2E',
+          headerTextColor: '#FFFFFF',
+          borderColor: '#C9A962',
+          totalBg: '#FBF3E0',
+          totalTextColor: '#6E5218',
+          summaryBg: '#FDF9F0',
+          summaryBorderColor: '#DFC27D',
+          headers: isEn ? ['Date', 'Note', 'Amount'] : ['تاریخ', 'تفصیل / نوٹ', 'رقم'],
+          rows: customerPayments.map((p) => [
+            formatDisplayDate(p.date, settings.dateFormat),
+            p.description || tr('ادائیگی / وصول', 'Paid / Received'),
+            formatNumber(p.amount, 0),
+          ]),
+          emptyText: tr('کوئی ادائیگی درج نہیں', 'No payments yet'),
+          totalRow: [
+            tr('کل ٹوٹل', 'Total'),
+            `${customerPayments.length} ${tr('وصولیاں', 'items')}`,
+            formatNumber(bal.chakReceived, 0),
+          ],
+          summaryLines: [
+            {
+              label: tr('کل ادائیگی / وصول', 'Total Paid / Rec.'),
+              value: formatMoney(bal.chakReceived),
+              bold: true,
+            },
+          ],
         },
       ],
-      tableHeaders: isEn
-        ? ['Bill #', 'Date', 'Type', 'Note', 'Total ft', '100s', 'Rate', 'Amount']
-        : ['بل نمبر', 'تاریخ', 'قسم', 'تفصیل', 'کل فٹ', 'سینکڑے', 'ریٹ', 'رقم'],
-      tableRows: customerBills.map((b) => [
-        b.billNumber,
-        formatDisplayDate(b.date, settings.dateFormat),
-        b.chakType,
-        b.title || '-',
-        formatNumber(b.totalFeet),
-        formatNumber(b.totalHundreds),
-        formatMoney(b.ratePerHundred, false),
-        formatMoney(b.totalAmount),
-      ]),
+      metricBoxes: [
+        {
+          label: tr('کل چک بلز', 'Total Bills'),
+          value: `${bal.chakBillCount}`,
+          tone: 'default',
+        },
+        {
+          label: tr('مجموعی مزدوری', 'Total Labour'),
+          value: formatNumber(bal.chakTotal, 0),
+          tone: 'sapphire',
+        },
+        {
+          label: tr('مجموعی وصولی / ایڈوانس', 'Total Paid / Adv.'),
+          value: formatNumber(bal.chakReceived, 0),
+          tone: 'gold',
+        },
+      ],
       footerTotalLabel:
         bal.chakBalance > 0
           ? tr('باقی رقم (ہم نے دینی ہے)', 'Balance Due (We Owe)')
@@ -953,94 +1093,163 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
         </button>
       </form>
 
-      {/* Combined History (Bills + Payments) */}
-      <div className="rounded-2xl bg-white border border-[#0B192C]/10 overflow-hidden shadow-xs">
-        <div className="px-4 py-3 border-b border-[#0B192C]/10 font-bold text-sm text-[#0B192C]">
-          {tr(
-            `مکمل چک ہسٹری (${customerBills.length} بل · ${customerPayments.length} وصولیاں)`,
-            `Full Chak History (${customerBills.length} bills · ${customerPayments.length} payments)`
-          )}
+      {/* Side-by-Side Dual Account Tables (Chak Bills vs Payments/Advance) */}
+      <div className="rounded-2xl bg-white border-2 border-[#0B192C] p-1 shadow-sm">
+        <div className="rounded-xl border border-[#C9A962] p-2 sm:p-3 space-y-2.5">
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2.5 items-start">
+            {/* Table 1: Chak Bills / Labour */}
+            <div className="min-w-0 rounded-lg border border-[#1B3B6F] overflow-hidden bg-white">
+              <div className="bg-[#0B192C] text-[#E5CF97] px-2 py-1.5 text-[10px] sm:text-xs font-extrabold text-center truncate">
+                {tr('چک بلز / مزدوری', 'Bills / Labour')}
+              </div>
+              <div className="grid grid-cols-[1fr_auto] bg-[#0F223D] text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-1">
+                <div>{tr('بل / تاریخ', 'Bill / Date')}</div>
+                <div className="text-center">{tr('رقم', 'Amt')}</div>
+              </div>
+              {customerBills.length === 0 ? (
+                <div className="p-3 text-center text-[10px] text-[#0B192C]/50">
+                  {tr('کوئی چک بل نہیں', 'No bills yet')}
+                </div>
+              ) : (
+                <div className="divide-y divide-[#0B192C]/10 max-h-[420px] overflow-y-auto">
+                  {customerBills.map((bill) => (
+                    <div key={bill.id} className="p-1.5 hover:bg-[#EDF2F9]/50 space-y-1">
+                      <div className="flex items-start justify-between gap-1">
+                        <div className="min-w-0 leading-tight">
+                          <div className="text-[10px] font-bold text-[#0B192C] truncate">
+                            {bill.chakType}
+                          </div>
+                          <div className="text-[9px] text-[#0B192C]/65 font-num truncate">
+                            {formatDisplayDate(bill.date, settings.dateFormat)} · {formatNumber(bill.totalFeet, 0)}{tr('ف', 'ft')}
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-extrabold text-[#0B192C] tabular-nums shrink-0">
+                          {formatNumber(bill.totalAmount, 0)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openBillReceipt(bill)}
+                          className="p-1 rounded bg-[#C9A962]/25 text-[#0B192C] cursor-pointer"
+                          aria-label={tr('رسید', 'Receipt')}
+                        >
+                          <FileText className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => loadBillForEdit(bill)}
+                          className="p-1 rounded text-[#0B192C]/70 hover:bg-[#F2EFE9] cursor-pointer"
+                          aria-label={tr('ترمیم', 'Edit')}
+                        >
+                          <Edit3 className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteBillTarget(bill)}
+                          className="p-1 rounded text-red-700 hover:bg-red-50 cursor-pointer"
+                          aria-label={tr('حذف', 'Delete')}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="bg-[#E8EFF8] border-t border-[#1B3B6F] px-2 py-1.5 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-extrabold text-[#0B192C]">
+                <span className="truncate">{tr('کل مزدوری', 'Total')}</span>
+                <span className="tabular-nums">{formatNumber(bal.chakTotal, 0)}</span>
+              </div>
+            </div>
+
+            {/* Table 2: Payments / Received / Advance */}
+            <div className="min-w-0 rounded-lg border border-[#C9A962] overflow-hidden bg-white">
+              <div className="bg-[#8B6D2E] text-white px-2 py-1.5 text-[10px] sm:text-xs font-extrabold text-center truncate">
+                {tr('وصولی / ادائیگی / ایڈوانس', 'Paid / Advance')}
+              </div>
+              <div className="grid grid-cols-[1fr_auto] bg-[#0F223D] text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-1">
+                <div>{tr('تاریخ و نوٹ', 'Date / Note')}</div>
+                <div className="text-center">{tr('رقم', 'Amt')}</div>
+              </div>
+              {customerPayments.length === 0 ? (
+                <div className="p-3 text-center text-[10px] text-[#0B192C]/50">
+                  {tr('کوئی وصولی نہیں', 'No payments yet')}
+                </div>
+              ) : (
+                <div className="divide-y divide-[#C9A962]/20 max-h-[420px] overflow-y-auto">
+                  {customerPayments.map((p) => (
+                    <div key={p.id} className="p-1.5 hover:bg-[#FDF8EC] flex items-center justify-between gap-1">
+                      <div className="min-w-0 leading-tight">
+                        <div className="text-[10px] font-bold text-[#0B192C] font-num truncate">
+                          {formatDisplayDate(p.date, settings.dateFormat)}
+                        </div>
+                        <div className="text-[9px] text-[#6E5218] truncate mt-0.5">
+                          {p.description || tr('ادائیگی / وصول', 'Paid / Received')}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        <span className="text-[11px] font-extrabold text-[#6E5218] tabular-nums">
+                          {formatNumber(p.amount, 0)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setDeletePayTarget(p)}
+                          className="p-1 rounded text-red-700 hover:bg-red-50 cursor-pointer"
+                          aria-label={tr('حذف', 'Delete')}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="bg-[#FBF3E0] border-t border-[#C9A962] px-2 py-1.5 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-extrabold text-[#6E5218]">
+                <span className="truncate">{tr('کل وصولی', 'Total')}</span>
+                <span className="tabular-nums">{formatNumber(bal.chakReceived, 0)}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* 3 Summary Metric Boxes */}
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+            <div className="rounded-lg border border-[#94A3B8] bg-[#F8FAFC] px-2 py-1.5 text-center">
+              <div className="text-[9px] sm:text-[10px] font-bold text-[#475569] truncate">
+                {tr('کل چک بلز', 'Total Bills')}
+              </div>
+              <div className="text-xs sm:text-sm font-extrabold text-[#0B192C] tabular-nums">
+                {customerBills.length}
+              </div>
+            </div>
+            <div className="rounded-lg border border-[#1B3B6F] bg-[#EDF2F9] px-2 py-1.5 text-center">
+              <div className="text-[9px] sm:text-[10px] font-bold text-[#132E57] truncate">
+                {tr('مجموعی مزدوری', 'Total Labour')}
+              </div>
+              <div className="text-xs sm:text-sm font-extrabold text-[#0B192C] tabular-nums">
+                {formatNumber(bal.chakTotal, 0)}
+              </div>
+            </div>
+            <div className="rounded-lg border border-[#C9A962] bg-[#FDF8EC] px-2 py-1.5 text-center">
+              <div className="text-[9px] sm:text-[10px] font-bold text-[#6E5218] truncate">
+                {tr('مجموعی وصولی', 'Total Paid')}
+              </div>
+              <div className="text-xs sm:text-sm font-extrabold text-[#0B192C] tabular-nums">
+                {formatNumber(bal.chakReceived, 0)}
+              </div>
+            </div>
+          </div>
+
+          {/* Grand Total Banner */}
+          <div className="rounded-lg bg-[#0B192C] border-2 border-[#C9A962] px-3 py-2 flex items-center justify-between gap-2">
+            <span className="text-[11px] sm:text-xs font-extrabold text-[#E5CF97] truncate">
+              {balInfo.label}
+            </span>
+            <span className="text-sm sm:text-base font-extrabold text-white tabular-nums shrink-0">
+              {tr(`${balInfo.formattedAbs} روپے`, `Rs ${balInfo.formattedAbs}`)}
+            </span>
+          </div>
         </div>
-
-        {customerBills.length === 0 && customerPayments.length === 0 ? (
-          <div className="p-6 text-center text-xs text-[#0B192C]/60">
-            {tr(
-              'ابھی کوئی انٹری نہیں۔ اوپر سائز، تعداد یا وصولی درج کرکے محفوظ کریں۔',
-              'No entries yet. Enter size, quantity, or payment above and save.'
-            )}
-          </div>
-        ) : (
-          <div className="divide-y divide-[#0B192C]/8">
-            {customerBills.map((bill) => (
-              <div key={bill.id} className="px-4 py-3 flex items-center justify-between gap-2 hover:bg-[#F2EFE9]/30">
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-[#0B192C] truncate">
-                    {bill.chakType} · {bill.title || bill.billNumber}
-                  </div>
-                  <div className="text-[11px] text-[#0B192C]/65 tabular-nums">
-                    {formatDisplayDate(bill.date, settings.dateFormat)} · {formatNumber(bill.totalFeet)} {tr('فٹ', 'ft')} · {formatNumber(bill.totalHundreds)} {tr('سینکڑے', '100s')}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <span className={`text-sm font-bold text-[#0B192C] tabular-nums ${isEn ? 'mr-1' : 'ml-1'}`}>
-                    {formatNumber(bill.totalAmount)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => openBillReceipt(bill)}
-                    className="p-1.5 rounded-lg bg-[#C9A962]/25 text-[#0B192C] cursor-pointer"
-                    aria-label={tr('رسید', 'Receipt')}
-                  >
-                    <FileText className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => loadBillForEdit(bill)}
-                    className="p-1.5 rounded-lg text-[#0B192C]/70 hover:bg-[#F2EFE9] cursor-pointer"
-                    aria-label={tr('ترمیم', 'Edit')}
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteBillTarget(bill)}
-                    className="p-1.5 rounded-lg text-red-700 hover:bg-red-50 cursor-pointer"
-                    aria-label={tr('حذف', 'Delete')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-
-            {customerPayments.map((p) => (
-              <div key={p.id} className="px-4 py-3 flex items-center justify-between gap-2 bg-[#EDF2F9]/35">
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-[#1B3B6F] truncate">
-                    {tr('ادائیگی / وصول', 'Paid / Received')}
-                    {p.description && p.description !== 'ادائیگی / وصول' ? ` · ${p.description}` : ''}
-                  </div>
-                  <div className="text-[11px] text-[#0B192C]/60 font-num">
-                    {formatDisplayDate(p.date, settings.dateFormat)}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <span className={`text-sm font-bold text-[#1B3B6F] tabular-nums ${isEn ? 'mr-1' : 'ml-1'}`}>
-                    {formatNumber(p.amount)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setDeletePayTarget(p)}
-                    className="p-1.5 rounded-lg text-red-700 hover:bg-red-50 cursor-pointer"
-                    aria-label={tr('حذف', 'Delete')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       <ConfirmModal
