@@ -18,6 +18,7 @@ import {ConfirmModal} from '../components/ConfirmModal';
 import {CustomerFormModal} from '../components/CustomerFormModal';
 import {FolderCustomersList} from '../components/FolderCustomersList';
 import {ReceiptPreviewModal, type ReceiptPreviewData} from '../components/ReceiptPreviewModal';
+import {VoiceInputButton} from '../components/VoiceInputButton';
 import {useAppData} from '../context/AppDataContext';
 import {useLanguage} from '../i18n/LanguageContext';
 import type {ChakBill, ChakPayment, ChakType, Customer} from '../types/business';
@@ -1062,14 +1063,22 @@ export const ChakCalculatorPage: React.FC<{initialCustomerId?: string}> = ({init
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <input
-            type="text"
-            value={quickTitle}
-            onChange={(e) => setQuickTitle(e.target.value)}
-            placeholder={tr('ایک لفظ نوٹ (اختیاری)', 'Short note (optional)')}
-            className="flex-1 min-w-[140px] h-[48px] rounded-xl border border-[#0B192C]/20 px-3.5 text-sm sm:text-base focus:outline-none focus:border-[#1B3B6F]"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex-1 min-w-[160px] flex items-center gap-1.5">
+            <input
+              type="text"
+              value={quickTitle}
+              onChange={(e) => setQuickTitle(e.target.value)}
+              placeholder={tr('ایک لفظ نوٹ (اختیاری)', 'Short note (optional)')}
+              className="flex-1 min-w-0 h-[48px] rounded-xl border border-[#0B192C]/20 px-3.5 text-sm sm:text-base focus:outline-none focus:border-[#1B3B6F]"
+            />
+            <VoiceInputButton
+              onTranscript={(spoken) =>
+                setQuickTitle((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken))
+              }
+              className="w-[46px] h-[48px]"
+            />
+          </div>
           <button
             type="submit"
             className="h-[48px] px-7 rounded-xl bg-[#1B3B6F] hover:bg-[#0B192C] text-white font-bold text-sm sm:text-base cursor-pointer whitespace-nowrap"

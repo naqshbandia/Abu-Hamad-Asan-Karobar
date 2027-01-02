@@ -9,7 +9,8 @@ import {jsPDF} from 'jspdf';
  */
 export function sanitizeClonedDocumentForHtml2Canvas(
   clonedDoc: Document,
-  dir: 'rtl' | 'ltr' = 'rtl'
+  dir: 'rtl' | 'ltr' = 'rtl',
+  stripExternalAssets = false
 ): void {
   const styles = Array.from(clonedDoc.querySelectorAll('style'));
   for (const styleEl of styles) {
@@ -26,9 +27,19 @@ export function sanitizeClonedDocumentForHtml2Canvas(
   const links = Array.from(clonedDoc.querySelectorAll('link[rel="stylesheet"]'));
   for (const linkEl of links) {
     const href = linkEl.getAttribute('href') || '';
-    // Keep Google Fonts links so Urdu webfonts stay available; remove bundled Tailwind CSS sheets
-    if (!href.includes('fonts.googleapis.com')) {
+    // When offline or retrying, strip all external font sheets so html2canvas never hangs or throws
+    if (stripExternalAssets || !href.includes('fonts.googleapis.com')) {
       linkEl.remove();
+    }
+  }
+
+  if (stripExternalAssets) {
+    const imgs = Array.from(clonedDoc.querySelectorAll('img'));
+    for (const img of imgs) {
+      const src = img.getAttribute('src') || '';
+      if (/^https?:\/\//i.test(src) && !src.startsWith(window.location.origin)) {
+        img.remove();
+      }
     }
   }
 
@@ -46,7 +57,7 @@ export function sanitizeClonedDocumentForHtml2Canvas(
       background: #FFFFFF !important;
       color: #111827 !important;
       direction: ${dir};
-      font-family: "Noto Sans Arabic", system-ui, sans-serif;
+      font-family: "Noto Sans Arabic", "Noto Naskh Arabic", system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
     table {
@@ -67,6 +78,18 @@ export interface PdfLinkAnnotation {
   url: string;
 }
 
+async function waitForFontsWithTimeout(timeoutMs = 900): Promise<void> {
+  if (typeof document === 'undefined' || !document.fonts?.ready) return;
+  try {
+    await Promise.race([
+      document.fonts.ready,
+      new Promise<void>((resolve) => window.setTimeout(resolve, timeoutMs)),
+    ]);
+  } catch {
+    // Continue even if fonts API rejects offline
+  }
+}
+
 /**
  * Render an inline-styled hex DOM node to a crisp HTMLCanvasElement safely,
  * also returning normalized bounding boxes for any clickable a[data-pdf-link] elements.
@@ -83,55 +106,61 @@ export async function captureElementToCanvasWithLinks(
   element: HTMLElement,
   options?: {scale?: number; windowWidth?: number; forceWidth?: number}
 ): Promise<{canvas: HTMLCanvasElement; links: PdfLinkAnnotation[]}> {
-  if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
-    try {
-      await document.fonts.ready;
-    } catch {
-      // Continue even if fonts API rejects
-    }
-  }
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  await waitForFontsWithTimeout(isOffline ? 250 : 900);
 
   const elemDir = element.getAttribute('dir') === 'ltr' ? 'ltr' : 'rtl';
   const collectedLinks: PdfLinkAnnotation[] = [];
 
-  const canvas = await html2canvas(element, {
-    scale: options?.scale ?? 2,
-    useCORS: true,
-    allowTaint: false,
-    backgroundColor: '#FFFFFF',
-    logging: false,
-    windowWidth: options?.windowWidth ?? 820,
-    onclone: (clonedDoc, clonedElement) => {
-      sanitizeClonedDocumentForHtml2Canvas(clonedDoc, elemDir);
-      if (options?.forceWidth && clonedElement instanceof HTMLElement) {
-        clonedElement.style.boxSizing = 'border-box';
-        clonedElement.style.width = `${options.forceWidth}px`;
-        clonedElement.style.maxWidth = `${options.forceWidth}px`;
-        clonedElement.style.padding = '16px';
-        clonedElement.style.margin = '0';
+  const runCapture = async (stripExternal: boolean, useCors: boolean) => {
+    collectedLinks.length = 0;
+    return html2canvas(element, {
+      scale: options?.scale ?? 2,
+      useCORS: useCors,
+      allowTaint: false,
+      backgroundColor: '#FFFFFF',
+      logging: false,
+      imageTimeout: stripExternal ? 1500 : 4000,
+      windowWidth: options?.windowWidth ?? 820,
+      onclone: (clonedDoc, clonedElement) => {
+        sanitizeClonedDocumentForHtml2Canvas(clonedDoc, elemDir, stripExternal);
+        if (options?.forceWidth && clonedElement instanceof HTMLElement) {
+          clonedElement.style.boxSizing = 'border-box';
+          clonedElement.style.width = `${options.forceWidth}px`;
+          clonedElement.style.maxWidth = `${options.forceWidth}px`;
+          clonedElement.style.padding = '16px';
+          clonedElement.style.margin = '0';
 
-        // Measure clickable links inside the cloned fixed-width DOM
-        const rootRect = clonedElement.getBoundingClientRect();
-        if (rootRect.width > 0 && rootRect.height > 0) {
-          const anchors = clonedElement.querySelectorAll<HTMLAnchorElement>('a[data-pdf-link]');
-          anchors.forEach((a) => {
-            const url = a.getAttribute('data-pdf-link') || a.getAttribute('href') || '';
-            if (!url) return;
-            const r = a.getBoundingClientRect();
-            if (r.width > 0 && r.height > 0) {
-              collectedLinks.push({
-                xRatio: Math.max(0, (r.left - rootRect.left) / rootRect.width),
-                yRatio: Math.max(0, (r.top - rootRect.top) / rootRect.height),
-                wRatio: Math.min(1, r.width / rootRect.width),
-                hRatio: Math.min(1, r.height / rootRect.height),
-                url,
-              });
-            }
-          });
+          const rootRect = clonedElement.getBoundingClientRect();
+          if (rootRect.width > 0 && rootRect.height > 0) {
+            const anchors = clonedElement.querySelectorAll<HTMLAnchorElement>('a[data-pdf-link]');
+            anchors.forEach((a) => {
+              const url = a.getAttribute('data-pdf-link') || a.getAttribute('href') || '';
+              if (!url) return;
+              const r = a.getBoundingClientRect();
+              if (r.width > 0 && r.height > 0) {
+                collectedLinks.push({
+                  xRatio: Math.max(0, (r.left - rootRect.left) / rootRect.width),
+                  yRatio: Math.max(0, (r.top - rootRect.top) / rootRect.height),
+                  wRatio: Math.min(1, r.width / rootRect.width),
+                  hRatio: Math.min(1, r.height / rootRect.height),
+                  url,
+                });
+              }
+            });
+          }
         }
-      }
-    },
-  });
+      },
+    });
+  };
+
+  let canvas: HTMLCanvasElement;
+  try {
+    canvas = await runCapture(isOffline, !isOffline);
+  } catch {
+    // Offline/CORS retry: strip external assets so PDF always exports locally
+    canvas = await runCapture(true, false);
+  }
 
   // Fallback measurement from live DOM if onclone iframe had zero rects
   if (collectedLinks.length === 0) {
@@ -250,8 +279,8 @@ export function buildA4PdfFromCanvas(
 }
 
 /**
- * Download a Blob reliably on Android Chrome, iOS Safari, and desktop browsers.
- * Delays URL revocation so mobile download managers have enough time to read the Blob.
+ * Download a Blob reliably on Android Chrome, iOS Safari, PWAs, and desktop browsers (including offline).
+ * Keeps the object URL alive for 60s so slower mobile download managers finish reading the PDF completely.
  */
 export function downloadBlobReliably(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
@@ -263,7 +292,7 @@ export function downloadBlobReliably(blob: Blob, fileName: string): void {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 15000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 /**

@@ -4,6 +4,15 @@ import App from './App.tsx';
 import './index.css';
 
 if (typeof window !== 'undefined') {
+  let swRefreshing = false;
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swRefreshing) return;
+      swRefreshing = true;
+      window.location.reload();
+    });
+  }
+
   const updateSW = registerSW({
     immediate: true,
     onRegisteredSW(_swUrl, registration) {
@@ -13,11 +22,13 @@ if (typeof window !== 'undefined') {
           void registration.update().catch(() => {});
         }
       };
+      // Check immediately when online so installed PWAs pick up new features right away
+      checkForUpdate();
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') checkForUpdate();
       });
       window.addEventListener('online', checkForUpdate);
-      window.setInterval(checkForUpdate, 30 * 60 * 1000);
+      window.setInterval(checkForUpdate, 15 * 60 * 1000);
     },
     onNeedRefresh() {
       void updateSW(true);

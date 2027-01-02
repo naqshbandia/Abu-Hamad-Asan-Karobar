@@ -33,6 +33,7 @@ import {BrandLogo} from '../components/BrandLogo';
 import {ConfirmModal} from '../components/ConfirmModal';
 import {ContactPickerButton} from '../components/ContactPickerButton';
 import {CustomerFormModal} from '../components/CustomerFormModal';
+import {VoiceInputButton} from '../components/VoiceInputButton';
 import {ReceiptPreviewModal, type ReceiptPreviewData} from '../components/ReceiptPreviewModal';
 import {useAppData} from '../context/AppDataContext';
 import {useLanguage} from '../i18n/LanguageContext';
@@ -1502,14 +1503,22 @@ export const LedgerPage: React.FC<{initialCustomerId?: string}> = ({initialCusto
                 )}
               </div>
 
-              {/* Description */}
-              <input
-                type="text"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder={tr('تفصیل (اختیاری)', 'Details / Note (optional)')}
-                className="w-full h-[44px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm text-[#0B192C] placeholder:text-[#0B192C]/45 focus:outline-none focus:border-[#1B3B6F]"
-              />
+              {/* Description + Voice Typing */}
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder={tr('تفصیل (اختیاری)', 'Details / Note (optional)')}
+                  className="flex-1 min-w-0 h-[44px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm text-[#0B192C] placeholder:text-[#0B192C]/45 focus:outline-none focus:border-[#1B3B6F]"
+                />
+                <VoiceInputButton
+                  onTranscript={(spoken) =>
+                    setDescription((prev) => (prev.trim() ? `${prev.trim()} ${spoken}` : spoken))
+                  }
+                  className="w-[44px] h-[44px] rounded-2xl"
+                />
+              </div>
 
               {/* Date Pill + Add Bill Photo Pill */}
               <div className="grid grid-cols-2 gap-2.5">

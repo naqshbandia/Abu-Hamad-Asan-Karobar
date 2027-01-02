@@ -149,6 +149,7 @@ export interface LabourEntry {
   contractorName?: string;
   location?: string;
   linkedPaymentId?: string;
+  isEdited?: boolean;
   createdAt: string;
   updatedAt: string;
 }

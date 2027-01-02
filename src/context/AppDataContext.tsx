@@ -812,6 +812,7 @@ export const AppDataProvider: React.FC<{children: React.ReactNode}> = ({children
         timestamp: existing ? existing.timestamp : now,
         amount: round2(input.amount),
         description: input.description.trim(),
+        isEdited: existing ? true : Boolean(input.isEdited),
         createdAt: existing ? existing.createdAt : now,
         updatedAt: now,
       };

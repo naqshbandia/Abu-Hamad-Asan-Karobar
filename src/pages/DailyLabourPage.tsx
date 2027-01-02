@@ -29,6 +29,7 @@ import {ConfirmModal} from '../components/ConfirmModal';
 import {ContactPickerButton} from '../components/ContactPickerButton';
 import {CustomerFormModal} from '../components/CustomerFormModal';
 import {ReceiptPreviewModal, type ReceiptPreviewData} from '../components/ReceiptPreviewModal';
+import {VoiceInputButton} from '../components/VoiceInputButton';
 import {useAppData} from '../context/AppDataContext';
 import {useLanguage} from '../i18n/LanguageContext';
 import type {AttendanceStatus, Customer, CustomerRole, LabourEntry, LabourWorker} from '../types/business';
@@ -85,6 +86,12 @@ const isBundleEntry = (e: LabourEntry): boolean =>
   e.entrySubtype === 'bundle' ||
   e.location === BUNDLE_LOCATION_TAG ||
   (Boolean(e.bundleQty) && Boolean(e.bundleRate));
+
+const isEntryEdited = (e?: LabourEntry): boolean =>
+  Boolean(e && (e.isEdited || (e.updatedAt && e.createdAt && e.updatedAt !== e.createdAt)));
+
+const appendSpokenText = (prev: string, spoken: string): string =>
+  prev.trim() ? `${prev.trim()} ${spoken}` : spoken;
 
 const getRolePhrases = (role: CustomerRole, isEn = false) => {
   if (role === 'contractor') {
@@ -1059,6 +1066,34 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
       return extra ? `${timingLine}\n${extra}` : timingLine;
     };
 
+    const editedWageIndices: number[] = [];
+    const wageTableRows = wageRowsData.map((r, idx) => {
+      const edited = isEntryEdited(r.entry);
+      if (edited) editedWageIndices.push(idx);
+      const baseDesc = describeWageRow(r);
+      const editedTag = edited ? `\n${tr('(ترمیم شدہ)', '(Edited)')}` : '';
+      return [
+        formatDisplayDate(r.date, settings.dateFormat),
+        `${baseDesc}${editedTag}`,
+        r.earned > 0 ? formatNumber(r.earned, 0) : '-',
+      ];
+    });
+
+    const editedPayIndices: number[] = [];
+    const payTableRows = paymentRowsData.map((r, idx) => {
+      const edited = isEntryEdited(r.linkedPayment || r.entry);
+      if (edited) editedPayIndices.push(idx);
+      const baseDesc = r.isOpening
+        ? r.notes || tr('سابقہ ایڈوانس', 'Opening Advance')
+        : r.notes || tr('ادائیگی / وصول', 'Paid / Received');
+      const editedTag = edited ? `\n${tr('(ترمیم شدہ)', '(Edited)')}` : '';
+      return [
+        formatDisplayDate(r.date, settings.dateFormat),
+        `${baseDesc}${editedTag}`,
+        formatNumber(r.received, 0),
+      ];
+    });
+
     setReceipt({
       title: tr('دیہاڑی و بنڈل کھاتہ اسٹیٹمنٹ', 'Daily Labour & Bundle Statement'),
       badgeText: phrases.roleLabel,
@@ -1078,11 +1113,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           summaryBg: '#F4F7FC',
           summaryBorderColor: '#B8CBE3',
           headers: isEn ? ['Date', 'Work / Time', 'Wages'] : ['تاریخ', 'تفصیل / وقت', 'مزدوری'],
-          rows: wageRowsData.map((r) => [
-            formatDisplayDate(r.date, settings.dateFormat),
-            describeWageRow(r),
-            r.earned > 0 ? formatNumber(r.earned, 0) : '-',
-          ]),
+          rows: wageTableRows,
+          editedRowIndices: editedWageIndices,
           emptyText: tr('کوئی مزدوری درج نہیں', 'No wage entries'),
           totalRow: [
             tr('کل ٹوٹل', 'Total'),
@@ -1109,13 +1141,8 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
           summaryBg: '#FDF9F0',
           summaryBorderColor: '#DFC27D',
           headers: isEn ? ['Date', 'Note / Type', 'Paid'] : ['تاریخ', 'تفصیل / نوٹ', 'رقم'],
-          rows: paymentRowsData.map((r) => [
-            formatDisplayDate(r.date, settings.dateFormat),
-            r.isOpening
-              ? r.notes || tr('سابقہ ایڈوانس', 'Opening Advance')
-              : r.notes || tr('ادائیگی / وصول', 'Paid / Received'),
-            formatNumber(r.received, 0),
-          ]),
+          rows: payTableRows,
+          editedRowIndices: editedPayIndices,
           emptyText: tr('کوئی ادائیگی درج نہیں', 'No payments yet'),
           totalRow: [
             tr('کل ٹوٹل', 'Total'),
@@ -2134,39 +2161,51 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     </div>
                   ) : (
                     <div className="divide-y divide-[#0B192C]/10 max-h-[420px] overflow-y-auto">
-                      {wageRows.map((row) => (
-                        <button
-                          key={`w-${row.rowKey}`}
-                          type="button"
-                          onClick={() =>
-                            openEntrySheet(
-                              row.isOpening ? 'opening' : row.isBundle ? 'bundle' : 'attendance',
-                              row
-                            )
-                          }
-                          className={`w-full grid grid-cols-[1.2fr_0.8fr] items-center gap-1 px-1.5 py-1.5 hover:bg-[#EDF2F9]/60 transition-colors cursor-pointer ${
-                            isEn ? 'text-left' : 'text-right'
-                          }`}
-                        >
-                          <div className="min-w-0 leading-tight">
-                            <div className="text-[10px] font-bold text-[#0B192C] font-num truncate">
-                              {formatDisplayDate(row.date, settings.dateFormat)}
+                      {wageRows.map((row) => {
+                        const edited = isEntryEdited(row.entry);
+                        return (
+                          <button
+                            key={`w-${row.rowKey}`}
+                            type="button"
+                            onClick={() =>
+                              openEntrySheet(
+                                row.isOpening ? 'opening' : row.isBundle ? 'bundle' : 'attendance',
+                                row
+                              )
+                            }
+                            className={`w-full grid grid-cols-[1.2fr_0.8fr] items-center gap-1 px-1.5 py-1.5 transition-colors cursor-pointer ${
+                              edited ? 'bg-red-50/70 hover:bg-red-50' : 'hover:bg-[#EDF2F9]/60'
+                            } ${isEn ? 'text-left' : 'text-right'}`}
+                          >
+                            <div className="min-w-0 leading-tight">
+                              <div className="text-[10px] font-bold text-[#0B192C] font-num truncate">
+                                {formatDisplayDate(row.date, settings.dateFormat)}
+                              </div>
+                              <div className={`text-[9px] truncate mt-0.5 ${edited ? 'text-red-700 font-semibold' : 'text-[#0B192C]/65'}`}>
+                                {row.isOpening
+                                  ? row.notes || tr('سابقہ مزدوری', 'Opening')
+                                  : row.isBundle
+                                  ? `${formatNumber(row.bundleQty, 0)}×${formatNumber(row.bundleRate, 2)}`
+                                  : row.entry.status === 'absent'
+                                  ? tr('غیر حاضر', 'Absent')
+                                  : `${formatMinutesAsUrdu(row.workedMinutes)}${row.location ? ` · ${row.location}` : ''}`}
+                              </div>
+                              {edited && (
+                                <span className="inline-block text-[8px] font-bold text-red-600 mt-0.5">
+                                  {tr('ترمیم شدہ', 'Edited')}
+                                </span>
+                              )}
                             </div>
-                            <div className="text-[9px] text-[#0B192C]/65 truncate mt-0.5">
-                              {row.isOpening
-                                ? row.notes || tr('سابقہ مزدوری', 'Opening')
-                                : row.isBundle
-                                ? `${formatNumber(row.bundleQty, 0)}×${formatNumber(row.bundleRate, 2)}`
-                                : row.entry.status === 'absent'
-                                ? tr('غیر حاضر', 'Absent')
-                                : `${formatMinutesAsUrdu(row.workedMinutes)}${row.location ? ` · ${row.location}` : ''}`}
+                            <div
+                              className={`text-[11px] sm:text-xs font-extrabold text-center tabular-nums ${
+                                edited ? 'text-red-600' : 'text-[#0B192C]'
+                              }`}
+                            >
+                              {row.earned > 0 ? formatNumber(row.earned, 0) : '—'}
                             </div>
-                          </div>
-                          <div className="text-[11px] sm:text-xs font-extrabold text-[#0B192C] text-center tabular-nums">
-                            {row.earned > 0 ? formatNumber(row.earned, 0) : '—'}
-                          </div>
-                        </button>
-                      ))}
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                   <div className="bg-[#E8EFF8] border-t border-[#1B3B6F] px-2 py-1.5 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-extrabold text-[#0B192C]">
@@ -2190,41 +2229,53 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     </div>
                   ) : (
                     <div className="divide-y divide-[#C9A962]/20 max-h-[420px] overflow-y-auto">
-                      {payRows.map((row) => (
-                        <button
-                          key={`p-${row.rowKey}`}
-                          type="button"
-                          onClick={() =>
-                            openEntrySheet(
-                              row.isOpening
-                                ? 'opening'
-                                : row.isBundle
-                                ? 'bundle'
-                                : row.isPaymentOnly
-                                ? 'payment'
-                                : 'attendance',
-                              row
-                            )
-                          }
-                          className={`w-full grid grid-cols-[1.2fr_0.8fr] items-center gap-1 px-1.5 py-1.5 hover:bg-[#FDF8EC] transition-colors cursor-pointer ${
-                            isEn ? 'text-left' : 'text-right'
-                          }`}
-                        >
-                          <div className="min-w-0 leading-tight">
-                            <div className="text-[10px] font-bold text-[#0B192C] font-num truncate">
-                              {formatDisplayDate(row.date, settings.dateFormat)}
+                      {payRows.map((row) => {
+                        const edited = isEntryEdited(row.linkedPayment || row.entry);
+                        return (
+                          <button
+                            key={`p-${row.rowKey}`}
+                            type="button"
+                            onClick={() =>
+                              openEntrySheet(
+                                row.isOpening
+                                  ? 'opening'
+                                  : row.isBundle
+                                  ? 'bundle'
+                                  : row.isPaymentOnly
+                                  ? 'payment'
+                                  : 'attendance',
+                                row
+                              )
+                            }
+                            className={`w-full grid grid-cols-[1.2fr_0.8fr] items-center gap-1 px-1.5 py-1.5 transition-colors cursor-pointer ${
+                              edited ? 'bg-red-50/70 hover:bg-red-50' : 'hover:bg-[#FDF8EC]'
+                            } ${isEn ? 'text-left' : 'text-right'}`}
+                          >
+                            <div className="min-w-0 leading-tight">
+                              <div className="text-[10px] font-bold text-[#0B192C] font-num truncate">
+                                {formatDisplayDate(row.date, settings.dateFormat)}
+                              </div>
+                              <div className={`text-[9px] truncate mt-0.5 ${edited ? 'text-red-700 font-semibold' : 'text-[#6E5218]'}`}>
+                                {row.isOpening
+                                  ? row.notes || tr('سابقہ ایڈوانس', 'Opening Adv')
+                                  : row.notes || activePhrases.payRowLabel}
+                              </div>
+                              {edited && (
+                                <span className="inline-block text-[8px] font-bold text-red-600 mt-0.5">
+                                  {tr('ترمیم شدہ', 'Edited')}
+                                </span>
+                              )}
                             </div>
-                            <div className="text-[9px] text-[#6E5218] truncate mt-0.5">
-                              {row.isOpening
-                                ? row.notes || tr('سابقہ ایڈوانس', 'Opening Adv')
-                                : row.notes || activePhrases.payRowLabel}
+                            <div
+                              className={`text-[11px] sm:text-xs font-extrabold text-center tabular-nums ${
+                                edited ? 'text-red-600' : 'text-[#6E5218]'
+                              }`}
+                            >
+                              {formatNumber(row.received, 0)}
                             </div>
-                          </div>
-                          <div className="text-[11px] sm:text-xs font-extrabold text-[#6E5218] text-center tabular-nums">
-                            {formatNumber(row.received, 0)}
-                          </div>
-                        </button>
-                      ))}
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                   <div className="bg-[#FBF3E0] border-t border-[#C9A962] px-2 py-1.5 flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-extrabold text-[#6E5218]">
@@ -2497,23 +2548,35 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       <label className="block text-xs font-semibold text-[#0B192C]/70 mb-1">
                         {tr('کام کی جگہ (اختیاری)', 'Work Site (optional)')}
                       </label>
-                      <input
-                        type="text"
-                        value={location}
-                        onChange={(e) => setLocation(e.target.value)}
-                        placeholder={tr('جگہ...', 'Site...')}
-                        className="w-full h-[42px] rounded-xl border border-[#0B192C]/20 bg-[#F2EFE9]/35 px-3 text-sm"
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={location}
+                          onChange={(e) => setLocation(e.target.value)}
+                          placeholder={tr('جگہ...', 'Site...')}
+                          className="flex-1 min-w-0 h-[42px] rounded-xl border border-[#0B192C]/20 bg-[#F2EFE9]/35 px-3 text-sm"
+                        />
+                        <VoiceInputButton
+                          onTranscript={(spoken) => setLocation((prev) => appendSpokenText(prev, spoken))}
+                          className="w-[38px] h-[38px]"
+                        />
+                      </div>
                     </div>
                   </div>
 
-                  <input
-                    type="text"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder={tr('نوٹ (اختیاری)', 'Note (optional)')}
-                    className="w-full h-[44px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm"
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder={tr('نوٹ (اختیاری)', 'Note (optional)')}
+                      className="flex-1 min-w-0 h-[44px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm"
+                    />
+                    <VoiceInputButton
+                      onTranscript={(spoken) => setNotes((prev) => appendSpokenText(prev, spoken))}
+                      className="w-[44px] h-[44px] rounded-2xl"
+                    />
+                  </div>
 
                   {/* Live Summary Strip with Previous Balance Carry-Forward */}
                   <div className="rounded-2xl bg-[#0B192C] text-white p-3.5 border border-[#C9A962]/50 space-y-2.5">
@@ -2626,13 +2689,18 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     </span>
                   </div>
 
-                  <input
-                    type="text"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder={tr('تفصیل (مثلاً: بنڈل چانٹی)', 'Note (e.g., Bundle Sorting)')}
-                    className="w-full h-[40px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm focus:outline-none focus:border-[#1B3B6F]"
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder={tr('تفصیل (مثلاً: بنڈل چانٹی)', 'Note (e.g., Bundle Sorting)')}
+                      className="flex-1 min-w-0 h-[40px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm focus:outline-none focus:border-[#1B3B6F]"
+                    />
+                    <VoiceInputButton
+                      onTranscript={(spoken) => setNotes((prev) => appendSpokenText(prev, spoken))}
+                    />
+                  </div>
 
                   <div className="rounded-2xl bg-[#0B192C] text-white px-3.5 py-2.5 border border-[#C9A962]/50 flex items-center justify-between text-xs font-bold">
                     <span className="text-[#E5CF97]">
@@ -2706,17 +2774,22 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                     )}
                   </div>
 
-                  <input
-                    type="text"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder={
-                      openingType === 'earned'
-                        ? tr('تفصیل (مثلاً: پچھلے ہفتے کی باقی مزدوری)', 'Note (e.g., Last week wages due)')
-                        : tr('تفصیل (مثلاً: پہلے دی گئی پیشگی رقم)', 'Note (e.g., Earlier advance paid)')
-                    }
-                    className="w-full h-[40px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm focus:outline-none focus:border-[#1B3B6F]"
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder={
+                        openingType === 'earned'
+                          ? tr('تفصیل (مثلاً: پچھلے ہفتے کی باقی مزدوری)', 'Note (e.g., Last week wages due)')
+                          : tr('تفصیل (مثلاً: پہلے دی گئی پیشگی رقم)', 'Note (e.g., Earlier advance paid)')
+                      }
+                      className="flex-1 min-w-0 h-[40px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm focus:outline-none focus:border-[#1B3B6F]"
+                    />
+                    <VoiceInputButton
+                      onTranscript={(spoken) => setNotes((prev) => appendSpokenText(prev, spoken))}
+                    />
+                  </div>
 
                   <div className="rounded-2xl bg-[#0B192C] text-white px-3.5 py-2.5 border border-[#C9A962]/50 flex items-center justify-between text-xs font-bold">
                     <span className="text-[#E5CF97]">
@@ -2748,13 +2821,19 @@ export const DailyLabourPage: React.FC<{initialCustomerId?: string}> = ({initial
                       className="w-full h-[50px] rounded-xl bg-[#F2EFE9]/40 px-3 text-2xl font-bold text-[#0B192C] font-num focus:outline-none"
                     />
                   </div>
-                  <input
-                    type="text"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder={tr('تفصیل (مثلاً: ادائیگی، وصول، پیشگی، مکمل حساب)', 'Note (e.g., payment, advance, settlement)')}
-                    className="w-full h-[46px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm"
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder={tr('تفصیل (مثلاً: ادائیگی، وصول، پیشگی، مکمل حساب)', 'Note (e.g., payment, advance, settlement)')}
+                      className="flex-1 min-w-0 h-[46px] rounded-2xl bg-white border border-[#0B192C]/15 px-4 text-sm"
+                    />
+                    <VoiceInputButton
+                      onTranscript={(spoken) => setNotes((prev) => appendSpokenText(prev, spoken))}
+                      className="w-[46px] h-[46px] rounded-2xl"
+                    />
+                  </div>
                   {/* Live Carry-Forward Preview for Payment */}
                   <div className="rounded-2xl bg-[#0B192C] text-white p-3.5 border border-[#C9A962]/50 space-y-1.5 text-xs">
                     <div className="flex items-center justify-between">

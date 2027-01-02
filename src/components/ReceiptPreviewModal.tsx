@@ -24,6 +24,7 @@ export interface ReceiptDualTable {
   headers: string[];
   rows: string[][];
   emptyText?: string;
+  editedRowIndices?: number[];
   totalRow?: string[];
   summaryLines?: Array<{label: string; value: string; bold?: boolean}>;
 }
@@ -295,6 +296,7 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                   >
                     {row.map((cell, cIdx) => {
                       const isAmtCol = cIdx === cols - 1;
+                      const isEditedRow = Boolean(table.editedRowIndices?.includes(rIdx));
                       return (
                         <td
                           key={cIdx}
@@ -303,8 +305,17 @@ export const ReceiptPreviewModal: React.FC<ReceiptPreviewModalProps> = ({data, o
                             textAlign: 'center',
                             verticalAlign: 'middle',
                             borderLeft: cIdx > 0 ? '0.75px solid #E5E7EB' : 'none',
-                            color: isAmtCol ? (isGold ? '#6E5218' : '#0B192C') : '#1F2937',
-                            fontWeight: isAmtCol || cIdx === 0 ? 700 : 500,
+                            backgroundColor: isEditedRow && isAmtCol ? '#FEF2F2' : 'transparent',
+                            color: isEditedRow && isAmtCol
+                              ? '#DC2626'
+                              : isAmtCol
+                              ? isGold
+                                ? '#6E5218'
+                                : '#0B192C'
+                              : isEditedRow && cIdx === 1
+                              ? '#B91C1C'
+                              : '#1F2937',
+                            fontWeight: isAmtCol || cIdx === 0 || isEditedRow ? 700 : 500,
                             whiteSpace: 'pre-line',
                             wordBreak: 'break-word',
                             lineHeight: 1.45,
